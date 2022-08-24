@@ -1,6 +1,7 @@
 #![feature(once_cell)]
 
 mod args;
+mod config;
 mod error;
 mod logger;
 mod theming;

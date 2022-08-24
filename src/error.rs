@@ -13,6 +13,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+use crate::config::ConfigValue;
+
 use std::error::Error as StdError;
 use std::fmt;
 use std::io;
@@ -21,6 +23,7 @@ use std::io;
 pub(crate) enum Error {
     IOError(io::Error),
     UnableToCreateConfigDir,
+    InvalidConfigValueType(ConfigValue),
 }
 
 impl fmt::Display for Error {
@@ -28,6 +31,7 @@ impl fmt::Display for Error {
         match self {
             Error::IOError(e) => write!(f, "io error: {}", e),
             Error::UnableToCreateConfigDir => write!(f, "Unable to create config dir"),
+            Error::InvalidConfigValueType(err) => write!(f, "Invalid ConfigValue type: {}", err),
         }
     }
 }

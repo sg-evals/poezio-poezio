@@ -18,6 +18,8 @@ use crate::error::Error;
 use std::cell::LazyCell;
 use std::collections::HashMap;
 use std::fmt;
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::str::FromStr;
 
@@ -121,10 +123,45 @@ impl<'a> Config<'a> {
         Ok(())
     }
 
-    fn write(&self, _key: &str, _value: ConfigValue, _section: &str) -> Result<(), Error> {
-        // TODO: Copy the file and parse it manually. If the key exists, edit it in place during
-        // parsing. If it doesn't, add it at the end of the section. Replace the original file
-        // atomically.
+    /// Write config file with the least modification to the original file, and replace the
+    /// original.
+    fn write(&self, key: &str, value: ConfigValue, _section: &str) -> Result<(), Error> {
+        // Copy the file
+        let tempfile = self.filename.clone().with_extension("tmp");
+        fs::copy(self.filename.clone(), tempfile.clone())?;
+
+        {
+            // Parse the file, get seek offset
+            let mut file = fs::File::open(tempfile.clone())?;
+            let mut reader = BufReader::new(file);
+            let mut line = String::new();
+            let mut clear_offset: u64 = 0;
+
+            let linestart = format!("{} ", key);
+            loop {
+                let len = reader.read_line(&mut line)?;
+                if line.trim().starts_with(linestart.as_str()) {
+                    // Found offset
+                    break;
+                }
+                clear_offset = clear_offset + u64::try_from(len)?;  // This can fail?
+            }
+
+            // Keep remainder of the file in memory
+            let mut remainder = String::new();
+            reader.read_to_string(&mut remainder);
+
+            let mut file = reader.into_inner();
+
+            // Clear file after the found offset. If not offset was found, clears after EOF, and
+            // the remainder is empty.
+            file.set_len(clear_offset);
+            file.write(format!("{} = {}\n", key, value).as_bytes());
+            file.write(remainder.as_bytes());
+        }
+
+        fs::rename(tempfile, self.filename.clone());
+
         Ok(())
     }
 

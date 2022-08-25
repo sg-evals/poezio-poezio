@@ -24,6 +24,7 @@ pub(crate) enum Error {
     IOError(io::Error),
     UnableToCreateConfigDir,
     InvalidConfigValueType(ConfigValue),
+    InvalidValueType(String),
 }
 
 impl fmt::Display for Error {
@@ -32,6 +33,7 @@ impl fmt::Display for Error {
             Error::IOError(e) => write!(f, "io error: {}", e),
             Error::UnableToCreateConfigDir => write!(f, "Unable to create config dir"),
             Error::InvalidConfigValueType(err) => write!(f, "Invalid ConfigValue type: {}", err),
+            Error::InvalidValueType(err) => write!(f, "Invalid value type: {}", err),
         }
     }
 }

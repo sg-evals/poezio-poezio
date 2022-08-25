@@ -18,6 +18,7 @@ use crate::config::ConfigValue;
 use std::error::Error as StdError;
 use std::fmt;
 use std::io;
+use std::path::PathBuf;
 
 #[derive(Debug)]
 pub(crate) enum Error {
@@ -25,6 +26,7 @@ pub(crate) enum Error {
     UnableToCreateConfigDir,
     InvalidConfigValueType(ConfigValue),
     InvalidValueType(String),
+    UnableToOpenConfigFile(PathBuf),
 }
 
 impl fmt::Display for Error {
@@ -34,6 +36,9 @@ impl fmt::Display for Error {
             Error::UnableToCreateConfigDir => write!(f, "Unable to create config dir"),
             Error::InvalidConfigValueType(err) => write!(f, "Invalid ConfigValue type: {}", err),
             Error::InvalidValueType(err) => write!(f, "Invalid value type: {}", err),
+            Error::UnableToOpenConfigFile(err) => {
+                write!(f, "Unable to open config file: {}", err.display())
+            }
         }
     }
 }

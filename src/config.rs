@@ -92,15 +92,18 @@ impl<'a> Config<'a> {
         filename: P,
         defaults: HashMap<&'a str, HashMap<&'a str, ConfigValue>>,
         default_section: Option<&'a str>,
-    ) -> Self {
-        // TODO: read ini file.
+    ) -> Result<Self, Error> {
+        let filename: PathBuf = filename.into();
+        let mut ini = Ini::new();
+        ini.load(filename.clone())
+            .map_err(|_| Error::UnableToOpenConfigFile(filename.clone()))?;
 
-        Config {
-            filename: filename.into(),
+        Ok(Config {
+            filename,
             defaults,
             default_section: default_section.unwrap_or("default"),
             ini: Ini::new(),
-        }
+        })
     }
 
     /// Sets a key/value pair in memory and updates the config file.

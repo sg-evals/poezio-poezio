@@ -10,7 +10,7 @@ authors = [
 description = "A console XMPP client"
 
 [dependencies]
-pyo3 = { version = "0.16", features = ["extension-module"] }
+pyo3 = { version = "0.17", features = ["extension-module"] }
 nom = "7.1"
 chrono = "0.4"
 ncurses = "5"

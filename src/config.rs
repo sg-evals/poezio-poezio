@@ -84,20 +84,11 @@ impl fmt::Display for ConfigValue {
     }
 }
 
+#[derive(Debug)]
 struct ConfigParsed {
     section_found: bool,
     key_found: bool,
     offset: u64,
-}
-
-impl fmt::Debug for ConfigParsed {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("ConfigParsed")
-            .field("section_found", &self.section_found)
-            .field("key_found", &self.key_found)
-            .field("offset", &self.offset)
-            .finish()
-    }
 }
 
 fn parse_section(i: &str) -> IResult<&str, &str> {

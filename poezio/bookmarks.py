@@ -44,7 +44,7 @@ from slixmpp import (
 from slixmpp.exceptions import IqError, IqTimeout
 from slixmpp.plugins.xep_0048 import Bookmarks, Conference, URL
 from poezio.connection import Connection
-from poezio.config import config
+from poezio.config import Config
 
 log = logging.getLogger(__name__)
 
@@ -158,7 +158,7 @@ class Bookmark:
 
 
 class BookmarkList:
-    def __init__(self):
+    def __init__(self, config: Config):
         self.config = config
         self.bookmarks: List[Bookmark] = []
         preferred = self.config.getstr('use_bookmarks_method').lower()

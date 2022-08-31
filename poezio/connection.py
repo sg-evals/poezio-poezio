@@ -28,7 +28,7 @@ from slixmpp.util import FileSystemCache
 from poezio import common
 from poezio import fixes
 from poezio.libpoezio import XDG
-from poezio.config import config
+from poezio.config import Config
 
 
 class Connection(slixmpp.ClientXMPP):
@@ -38,7 +38,7 @@ class Connection(slixmpp.ClientXMPP):
     """
     __init = False
 
-    def __init__(self, custom_version=''):
+    def __init__(self, config: Config, custom_version=''):
         self.config = config
 
         keyfile = self.config.getstr('keyfile')

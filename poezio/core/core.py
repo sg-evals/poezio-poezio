@@ -148,12 +148,12 @@ class Core:
         status = POSSIBLE_SHOW.get(status) or ''
         self.status = Status(show=status, message=self.config.getstr('status_message'))
         self.custom_version = custom_version
-        self.xmpp = connection.Connection(custom_version)
+        self.xmpp = connection.Connection(self.config, custom_version)
         self.xmpp.core = self
         self.keyboard = keyboard.Keyboard()
         roster.set_node(self.xmpp.client_roster)
         decorators.refresh_wrapper.core = self
-        self.bookmarks = BookmarkList()
+        self.bookmarks = BookmarkList(self.config)
         self.remote_fifo = None
         self.avatar_cache = FileSystemPerJidCache(
             str(XDG.cache_dir), 'avatars', binary=True)

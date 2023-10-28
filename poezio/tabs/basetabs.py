@@ -542,6 +542,7 @@ class ChatTab(Tab):
         self.key_func['M-h'] = self.scroll_separator
         self.key_func['M-/'] = self.last_words_completion
         self.key_func['^M'] = self.on_enter
+        self.key_func['kUP5'] = self.correct_up
         self.register_command(
             'say',
             self.command_say,
@@ -816,6 +817,15 @@ class ChatTab(Tab):
                 '',
                 quotify=False)
         return True
+
+    def correct_up(self) -> None:
+        """Go one message up in the correct history"""
+        if self.last_sent_message:
+            body = self.last_sent_message['body']
+            self.input.key_up()
+            if not self.input.text.startswith('/correct '):
+                self.input.text = '/correct ' + self.input.text
+            self.input.key_end()
 
     @property
     def inactive(self) -> bool:

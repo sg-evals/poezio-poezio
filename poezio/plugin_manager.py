@@ -85,10 +85,10 @@ class PluginManager:
 
         try:
             module = None
-            loader = self.finder.find_module(name, self.load_path)
-            if loader:
-                log.debug('Found candidate loader for plugin %s: %r', name, loader)
-                module = loader.load_module()
+            finder = self.finder.find_spec(name, self.load_path)
+            if finder and finder.loader:
+                log.debug('Found candidate loader for plugin %s: %r', name, finder.loader)
+                module = finder.loader.load_module()
                 if module is None:
                     log.debug('Failed to load plugin %s from loader', name)
             else:

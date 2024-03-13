@@ -80,6 +80,10 @@ class UserList(Win):
             y = 0
 
         for user in users[self.pos:self.pos + self.height]:
+            # User is disconnected. Skip.
+            if user.role == "none" or not user.role:
+                continue
+
             self.draw_role_affiliation(y, user)
             self.draw_status_chatstate(y, user)
             self.addstr(y, 2, poopt.cut_by_columns(user.nick, self.width - 2),

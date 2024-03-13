@@ -1077,6 +1077,14 @@ class MucTab(ChatTab):
                          }
         self.add_message(cls(kick_msg))
 
+    async def remove_disconnected_user(self, user):
+        await asyncio.sleep(60)  # TODO: Add config variable
+        try:
+            self.users.remove(user)
+            log.debug('User %r was removed from self.users', user)
+        except ValueError:
+            pass
+
     def on_user_leave_groupchat(self,
                                 user: User,
                                 jid: JID,
@@ -1087,7 +1095,17 @@ class MucTab(ChatTab):
         """
         When a user leaves a groupchat
         """
+
+        log.debug('User %r left the room', user)
+
         self.users.remove(user)
+        # Mark user as disconnected
+        user.update('', '', '', 'none')
+        bisect.insort_left(self.users, user)
+
+        # Schedule removal from the user list
+        asyncio.create_task(self.remove_disconnected_user(user))
+
         if self.own_nick == user.nick:
             # We are now out of the room.
             # Happens with some buggy (? not sure) servers

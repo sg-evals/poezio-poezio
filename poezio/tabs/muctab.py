@@ -1078,7 +1078,11 @@ class MucTab(ChatTab):
         self.add_message(cls(kick_msg))
 
     async def remove_disconnected_user(self, user):
-        await asyncio.sleep(60)  # TODO: Add config variable
+        buffer_leave = config.get_by_tabname(
+            'buffer_leave', self.general_jid, default=0,
+        )
+        await asyncio.sleep(buffer_leave)
+
         try:
             self.users.remove(user)
             log.debug('User %r was removed from self.users', user)

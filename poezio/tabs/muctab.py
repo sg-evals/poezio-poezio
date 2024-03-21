@@ -111,6 +111,8 @@ class MucTab(ChatTab):
         self.presence_buffer: List[Presence] = []
         # userlist
         self.users: List[User] = []
+        # handlers for removal from the userlist
+        self.pending_user_cancellations: Dict[str, Any] = {}
         # private conversations
         self.privates: List[Tab] = []
         self.topic = ''
@@ -769,7 +771,7 @@ class MucTab(ChatTab):
         non_member = 322 in status_codes and typ == 'unavailable'
         user = self.get_user_by_name(from_nick)
         # New user
-        if not user and typ != "unavailable":
+        if (not user or user.nick in self.pending_user_cancellations) and typ != "unavailable":
             user_color = self.search_for_color(from_nick)
             self.core.events.trigger('muc_join', presence, self)
             self.on_user_join(from_nick, affiliation, show, status, role, jid,
@@ -841,6 +843,10 @@ class MucTab(ChatTab):
         """
         When a new user joins the groupchat
         """
+        if from_nick in self.pending_user_cancellations:
+            log.debug('Joining user %r already in the pending list, cancelling the task', from_nick)
+            self.pending_user_cancellations[from_nick].cancel()
+
         user = User(from_nick, affiliation, show, status, role, jid,
                     color)
         bisect.insort_left(self.users, user)
@@ -896,6 +902,9 @@ class MucTab(ChatTab):
             user.change_color(color)
         self.users.remove(user)
         bisect.insort_left(self.users, user)
+
+        if user.nick in self.pending_user_cancellations:
+            self.pending_user_cancellations[user.nick].cancel()
 
         if config.get_by_tabname('display_user_color_in_join_part',
                                  self.general_jid):
@@ -1081,9 +1090,15 @@ class MucTab(ChatTab):
         buffer_leave = config.get_by_tabname(
             'buffer_leave', self.general_jid, default=0,
         )
-        await asyncio.sleep(buffer_leave)
 
         try:
+            await asyncio.sleep(buffer_leave)
+        except asyncio.CancelledError:
+            log.debug('Removal for User %r was cancelled', user)
+            raise
+
+        try:
+            del self.pending_user_cancellations[user.nick]
             self.users.remove(user)
             log.debug('User %r was removed from self.users', user)
         except ValueError:
@@ -1103,12 +1118,6 @@ class MucTab(ChatTab):
         log.debug('User %r left the room', user)
 
         self.users.remove(user)
-        # Mark user as disconnected
-        user.update('', '', '', 'none')
-        bisect.insort_left(self.users, user)
-
-        # Schedule removal from the user list
-        asyncio.create_task(self.remove_disconnected_user(user))
 
         if self.own_nick == user.nick:
             # We are now out of the room.
@@ -1116,6 +1125,18 @@ class MucTab(ChatTab):
             self.disconnect()
             self.core.disable_private_tabs(from_room.bare)
             self.refresh_tab_win()
+
+        # Mark user as disconnected
+        user.update(user.affiliation, '', '', 'none')
+        bisect.insort_left(self.users, user)
+
+        # Schedule removal from the user list
+        if user.nick in self.pending_user_cancellations:
+            log.debug('Leaving user %r already in the pending list, cancelling the task', user)
+            self.pending_user_cancellations[user.nick].cancel()
+
+        self.pending_user_cancellations[user.nick] = asyncio.create_task(self.remove_disconnected_user(user))
+        log.debug('Task %r added for User %r to the pending list', self.pending_user_cancellations[user.nick], user)
 
         hide_exit_join = config.get_by_tabname('hide_exit_join',
                                                self.general_jid)

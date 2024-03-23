@@ -843,9 +843,11 @@ class MucTab(ChatTab):
         """
         When a new user joins the groupchat
         """
-        if from_nick in self.pending_user_cancellations:
+        found_user = self.get_user_by_name(from_nick)
+        if found_user is not None and from_nick in self.pending_user_cancellations:
             log.debug('Joining user %r already in the pending list, cancelling the task', from_nick)
             self.pending_user_cancellations[from_nick].cancel()
+            self.users.remove(found_user)
 
         user = User(from_nick, affiliation, show, status, role, jid,
                     color)
@@ -897,14 +899,18 @@ class MucTab(ChatTab):
             self.core.handler.on_muc_own_nickchange(self)
             user.change_nick(new_nick)
         else:
+            # Look for an existing User, which is likely to be an object kept
+            # around that is soon to be removed. Remove it now.
+            found_user = self.get_user_by_name(new_nick)
+            if found_user is not None and user.nick in self.pending_user_cancellations:
+                self.pending_user_cancellations[user.nick].cancel()
+                self.users.remove(found_user)
+
             user.change_nick(new_nick)
             color = config.getstr(new_nick, section='muc_colors') or None
             user.change_color(color)
         self.users.remove(user)
         bisect.insort_left(self.users, user)
-
-        if user.nick in self.pending_user_cancellations:
-            self.pending_user_cancellations[user.nick].cancel()
 
         if config.get_by_tabname('display_user_color_in_join_part',
                                  self.general_jid):

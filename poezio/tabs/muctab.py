@@ -1776,8 +1776,12 @@ class MucTab(ChatTab):
         colors["participant"] = dump_tuple(theme.COLOR_USER_PARTICIPANT)
         color_other = dump_tuple(theme.COLOR_USER_NONE)
 
-        buff = ['Users: %s \n' % len(self.users)]
-        for user in self.users:
+        users = [
+            user for user in self.users
+            if (user.role != "" and user.role != "none")
+        ]
+        buff = ['Users: %s \n' % len(users)]
+        for user in users:
             affiliation = aff.get(user.affiliation,
                                   theme.CHAR_AFFILIATION_NONE)
             color = colors.get(user.role, color_other)

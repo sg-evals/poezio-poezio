@@ -355,6 +355,10 @@ class MucTab(ChatTab):
                 inf, dump_tuple(theme.COLOR_MUC_JID), user.jid, inf)
         else:
             user_jid = ''
+        # Default to 'Available' only if connected
+        user_show = user.show or 'Available'
+        if not user.role or user.role == 'none':
+            user_show = ''
         info = ('\x19%(user_col)s}%(nick)s\x19o%(jid)s%(info)s: show: '
                 '\x19%(show_col)s}%(show)s\x19o%(info)s, affiliation: '
                 '\x19%(role_col)s}%(affiliation)s\x19o%(info)s, role: '
@@ -364,7 +368,7 @@ class MucTab(ChatTab):
                     'jid': user_jid,
                     'info': inf,
                     'show_col': dump_tuple(theme.color_show(user.show)),
-                    'show': user.show or 'Available',
+                    'show': user_show,
                     'role_col': dump_tuple(theme.color_role(user.role)),
                     'affiliation': user.affiliation or 'None',
                     'role': user.role or 'None',

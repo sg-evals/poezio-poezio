@@ -775,7 +775,8 @@ class MucTab(ChatTab):
         non_member = 322 in status_codes and typ == 'unavailable'
         user = self.get_user_by_name(from_nick)
         # New user
-        if (not user or user.nick in self.pending_user_cancellations) and typ != "unavailable":
+        if ((user and user.nick in self.pending_user_cancellations) or not user) \
+           and typ != "unavailable":
             user_color = self.search_for_color(from_nick)
             self.core.events.trigger('muc_join', presence, self)
             self.on_user_join(from_nick, affiliation, show, status, role, jid,

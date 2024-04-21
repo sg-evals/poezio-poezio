@@ -402,16 +402,18 @@ class CommandCore:
             config_nick = True
             nick = self.core.own_nick
 
+        room = JID(room)
+
         # a password is provided
         if len(args) == 2:
             password = args[1]
         else:
-            password = config.get_by_tabname('password', room, fallback=False)
+            password = config.get_by_tabname('password', room.full, fallback=False)
 
         if room in self.core.pending_invites:
             del self.core.pending_invites[room]
 
-        tab = self.core.tabs.by_name_and_class(room, tabs.MucTab)
+        tab = self.core.tabs.by_name_and_class(room.full, tabs.MucTab)
         # New tab
         if tab is None:
             tab = self.core.open_new_room(room, nick, password=password)
@@ -426,11 +428,11 @@ class CommandCore:
                 tab.password = password
                 tab.join()
 
-        if config.getbool('synchronise_open_rooms') and room not in self.core.bookmarks:
+        if config.getbool('synchronise_open_rooms') and room.full not in self.core.bookmarks:
             method = 'remote' if config.getbool(
                 'use_remote_bookmarks') else 'local'
             await self._add_bookmark(
-                room=room,
+                room=room.full,
                 nick=nick if not config_nick else None,
                 autojoin=True,
                 password=password,

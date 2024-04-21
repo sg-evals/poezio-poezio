@@ -174,7 +174,7 @@ class Plugin(BasePlugin):
         await asyncio.gather(*joins)
 
     async def initial_connect(self) -> None:
-        gateway: str = self.config.getstr('gateway')
+        gateway: JID = JID(self.config.getstr('gateway'))
         sections: List[str] = self.config.sections()
 
         sections_jid = []
@@ -192,7 +192,7 @@ class Plugin(BasePlugin):
             sections_jid.append(sect_jid)
 
         for section in sections_jid:
-            room_suffix = '%{}@{}'.format(section, gateway)
+            room_suffix = '%{}@{}'.format(section, gateway.full)
 
             already_opened = False
             for tab in self.core.tabs:

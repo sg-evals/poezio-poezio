@@ -325,7 +325,7 @@ class HandlerCore:
                 '%s says: %s' % (message['from'], message['body']), 'Headline')
 
         use_xhtml = config.get_by_tabname('enable_xhtml_im',
-                                          message['from'].bare)
+                                          JID(message['from'], bare=True))
         tmp_dir = get_image_cache()
         if not xhtml.get_body_from_message_stanza(
                 message, use_xhtml=use_xhtml, extract_images_to=tmp_dir):
@@ -345,11 +345,13 @@ class HandlerCore:
         else:
             return
 
+        conv_bare = JID(conv_jid, bare=True)
+
         conversation = self.core.get_conversation_by_jid(conv_jid, create=False)
         if conversation is None:
             conversation = tabs.DynamicConversationTab(
                 self.core,
-                JID(conv_jid.bare),
+                conv_bare,
                 initial=message,
             )
             self.core.tabs.append(conversation)
@@ -357,7 +359,7 @@ class HandlerCore:
             await conversation.handle_message(message)
 
         if not own and 'private' in config.getstr('beep_on').split():
-            if not config.get_by_tabname('disable_beep', conv_jid.bare):
+            if not config.get_by_tabname('disable_beep', conv_bare):
                 curses.beep()
         if self.core.tabs.current_tab is not conversation:
             if not own:
@@ -473,16 +475,16 @@ class HandlerCore:
         """
         Triggered whenever a message is received from a multi-user chat room.
         """
-        room_from = message['from'].bare
+        room_from = JID(message['from'], bare=True)
 
         if message['type'] == 'error':  # Check if it's an error
-            self.core.room_error(message, room_from)
+            self.core.room_error(message, room_from.full)
             return
 
-        tab = self.core.tabs.by_name_and_class(room_from, tabs.MucTab)
+        tab = self.core.tabs.by_name_and_class(room_from.full, tabs.MucTab)
         if not tab:
             self.core.information(
-                "message received for a non-existing room: %s" % (room_from))
+                "message received for a non-existing room: %s" % (room_from.full))
             muc.leave_groupchat(
                 self.core.xmpp, room_from, self.core.own_nick, msg='')
             return
@@ -508,11 +510,8 @@ class HandlerCore:
             await self.on_groupchat_message(message)
             return
 
-        room_from = jid.bare
-        use_xhtml = config.get_by_tabname(
-            'enable_xhtml_im',
-            jid.bare
-        )
+        room_from = JID(jid, bare=True)
+        use_xhtml = config.get_by_tabname('enable_xhtml_im', room_from)
         tmp_dir = get_image_cache()
         body = xhtml.get_body_from_message_stanza(
             message, use_xhtml=use_xhtml, extract_images_to=tmp_dir)
@@ -541,7 +540,7 @@ class HandlerCore:
             await tab.handle_message(message)
 
         if not sent and 'private' in config.getstr('beep_on').split():
-            if not config.get_by_tabname('disable_beep', jid.full):
+            if not config.get_by_tabname('disable_beep', jid):
                 curses.beep()
         if tab is self.core.tabs.current_tab:
             self.core.refresh_window()

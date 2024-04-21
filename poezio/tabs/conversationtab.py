@@ -120,7 +120,7 @@ class ConversationTab(OneToOneTab):
 
         use_xhtml = config.get_by_tabname(
             'enable_xhtml_im',
-            message['from'].bare
+            JID(message['from'], bare=True),
         )
         tmp_dir = get_image_cache()
 
@@ -153,7 +153,7 @@ class ConversationTab(OneToOneTab):
         if message.get_plugin('replace', check=True):
             replaced_id = message['replace']['id']
             if replaced_id and config.get_by_tabname('group_corrections',
-                                                     conv_jid.bare):
+                                                     JID(conv_jid, bare=True)):
                 try:
                     replaced = self.modify_message(
                         body,

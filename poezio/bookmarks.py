@@ -307,7 +307,7 @@ class BookmarkList:
             else:
                 nick = None
             passwd = config.get_by_tabname(
-                'password', jid.bare, fallback=False) or None
+                'password', JID(jid, bare=True), fallback=False) or None
             b = Bookmark(
                 jid.bare,
                 jid.user,

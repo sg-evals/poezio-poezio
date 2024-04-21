@@ -265,8 +265,8 @@ class Config:
         """
         if self.default and (not default) and fallback:
             default = self.default.get(self.default_section, {}).get(option, '')
-        if tabname.full in self.sections():
-            if option in self.options(tabname.full):
+        if tabname in self.sections():
+            if option in self.options(tabname):
                 # We go the tab-specific option
                 return self.get(option, default, tabname.full)
         if fallback_server:

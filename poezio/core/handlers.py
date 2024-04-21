@@ -511,7 +511,7 @@ class HandlerCore:
         room_from = jid.bare
         use_xhtml = config.get_by_tabname(
             'enable_xhtml_im',
-            JID(jid, bare=True)
+            jid.bare
         )
         tmp_dir = get_image_cache()
         body = xhtml.get_body_from_message_stanza(

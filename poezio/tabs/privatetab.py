@@ -149,10 +149,10 @@ class PrivateTab(OneToOneTab):
         sender_nick = with_nick
         if sent:
             sender_nick = (self.own_nick or self.core.own_nick)
-        room_from = jid.bare
+        room_from = JID(jid, bare=True)
         use_xhtml = config.get_by_tabname(
             'enable_xhtml_im',
-            jid.bare
+            room_from,
         )
         tmp_dir = get_image_cache()
         if not sent:

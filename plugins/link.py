@@ -89,13 +89,13 @@ from poezio import tabs
 
 url_pattern = re.compile(
     r'\b'
-    '(?:http[s]?://(?:\S+))|'
-    '(?:magnet:\?(?:\S+))|'
-    '(?:aesgcm://(?:\S+))|'
-    '(?:gopher://(?:\S+))|'
-    '(?:gemini://(?:\S+))'
-    '\b',
-     re.I | re.U
+    r'(?:http[s]?://(?:\S+))|'
+    r'(?:magnet:\?(?:\S+))|'
+    r'(?:aesgcm://(?:\S+))|'
+    r'(?:gopher://(?:\S+))|'
+    r'(?:gemini://(?:\S+))'
+    r'\b',
+    re.I | re.U
 )
 
 app_mapping = {
@@ -114,7 +114,7 @@ class Plugin(BasePlugin):
                 usage='[num] [command]',
                 help=
                 'Opens the last link from the conversation into a browser.\n\
-                    If [num] is given, then it will\open the num-th link displayed. \
+                    If [num] is given, then it will open the num-th link displayed. \
                     Use a [command] argument to override the configured browser value.',
                 short='Open links into a browser')
 

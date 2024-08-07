@@ -41,8 +41,8 @@ class Plugin(BasePlugin):
                 flag = re.match('^[a-z][a-z]$', alias) and "flag" in e["tags"]
                 if not flag:
                     self.ascii_to_emoji[':%s:' % alias] = e['emoji']
-        self.emoji_pattern = re.compile('|'.join(self.emoji_to_ascii.keys()).replace('*', '\*'))
-        self.alias_pattern = re.compile('|'.join(self.ascii_to_emoji.keys()).replace('+', '\+'))
+        self.emoji_pattern = re.compile('|'.join(self.emoji_to_ascii.keys()).replace('*', r'\*'))
+        self.alias_pattern = re.compile('|'.join(self.ascii_to_emoji.keys()).replace('+', r'\+'))
 
         self.api.add_event_handler('muc_msg', self.emoji2alias)
         self.api.add_event_handler('conversation_msg', self.emoji2alias)

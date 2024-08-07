@@ -35,7 +35,7 @@ class Plugin(BasePlugin):
         if randint(1, 100) > self.config.get('frequency'):
             return
         words = [
-            word for word in re.split('\W+', msg['body']) if len(word) > 3
+            word for word in re.split(r'\W+', msg['body']) if len(word) > 3
         ]
         if words:
             word = choice(words)

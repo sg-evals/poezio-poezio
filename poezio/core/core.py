@@ -11,7 +11,7 @@ import logging
 import asyncio
 import curses
 import os
-import pipes
+import shlex
 import sys
 import shutil
 import time
@@ -778,7 +778,7 @@ class Core:
         example) from the local machine (where poezio is not running). A
         very simple daemon (daemon.py) reads on that fifo, and executes any
         command that is read in it. Since we can only write strings to that
-        fifo, each argument has to be pipes.quote()d. That way the
+        fifo, each argument has to be shlex.quote()d. That way the
         shlex.split on the reading-side of the daemon will be safe.
 
         You cannot use a real command line with pipes, redirections etc, but
@@ -807,7 +807,7 @@ class Core:
                         'file for writing: %s' % exc, 'Error')
                     return
 
-            args = (pipes.quote(arg.replace('\n', ' ')) for arg in command)
+            args = (shlex.quote(arg.replace('\n', ' ')) for arg in command)
             command_str = ' '.join(args) + '\n'
             try:
                 self.remote_fifo.write(command_str)

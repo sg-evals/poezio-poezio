@@ -677,14 +677,21 @@ class MucTab(ChatTab):
         from_nick, _, affiliation, show, status, role, jid, typ = dissected_presence
         if typ == 'unavailable':
             return
-        user_color = self.search_for_color(from_nick)
-        new_user = User(from_nick, affiliation, show, status, role, jid,
+        # Prevent wonky situation when joining a room with spotty connectivity
+        # and which could lead to multiple presences of the same user if we are
+        # unlucky.
+        user = self.get_user_by_name(from_nick)
+        if not user:
+            user_color = self.search_for_color(from_nick)
+            user = User(from_nick, affiliation, show, status, role, jid,
                         user_color)
-        self.users.append(new_user)
+            self.users.append(user)
+        else:
+            user.update(affiliation, show, status, role)
         self.core.events.trigger('muc_join', presence, self)
         if own:
             status_codes = presence['muc']['status_codes']
-            self.own_join(from_nick, new_user, status_codes)
+            self.own_join(from_nick, user, status_codes)
 
     def own_join(self, from_nick: str, new_user: User, status_codes: Set[int]) -> None:
         """

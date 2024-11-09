@@ -20,7 +20,7 @@ from poezio.config import config
 from poezio.xhtml import clean_text
 from poezio.ui.types import Message, BaseMessage, LoggableTrait
 from slixmpp import JID
-from poezio.types import TypedDict
+from poezio.poezio_types import TypedDict
 
 import logging
 

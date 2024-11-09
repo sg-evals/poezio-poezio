@@ -3,7 +3,7 @@ from typing import Callable, List, Optional
 from poezio.core.commands import CommandCore
 from poezio.core.completions import CompletionCore
 from poezio.plugin_manager import PluginManager
-from poezio.types import TypedDict
+from poezio.poezio_types import TypedDict
 
 
 CommandDict = TypedDict(

@@ -1,2 +1,4 @@
-__version__ = '0.14'
-__version_info__ = (0, 14, 0)
+__all__ = ["__version__", "__version_tuple__", "version", "version_tuple"]
+
+__version__ = version = '0.14.1'
+__version_tuple__ = version_tuple = (0, 14, 1)

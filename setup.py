@@ -19,7 +19,6 @@ except ImportError:
 
 current_dir = os.path.dirname(__file__)
 
-from poezio.version import __version__
 
 def get_relative_dir(folder, stopper):
     """
@@ -35,13 +34,14 @@ def get_relative_dir(folder, stopper):
     return os.path.join(*acc[::-1]) if acc else ''
 
 def find_doc(before, path):
+    to_strip = os.path.dirname(os.path.abspath(__file__)) + "/"
     _files = []
     stop = os.path.basename(path)
     for root, dirs, files in os.walk(os.path.join(current_dir, 'doc', path)):
         files_path = []
         relative_root = get_relative_dir(root, stop)
         for name in files:
-            files_path.append(os.path.join(root, name))
+            files_path.append(os.path.join(root, name).removeprefix(to_strip))
         _files.append((os.path.join(before, relative_root), files_path))
     return _files
 
@@ -100,57 +100,12 @@ if not os.path.exists(os.path.join(current_dir, 'poezio', 'default_config.cfg'))
     os.link(os.path.join(current_dir, 'data', 'default_config.cfg'),
          os.path.join(current_dir, 'poezio', 'default_config.cfg'))
 
-# identify the git version
-git_dir = os.path.join(current_dir, '.git')
-if os.path.exists(git_dir):
-    try:
-        result = subprocess.Popen(['git', '--git-dir', git_dir, 'describe'],
-                                  stdout=subprocess.PIPE,
-                                  stderr=subprocess.DEVNULL)
-        result.wait()
-        data = result.stdout.read().decode('utf-8', errors='ignore')
-        version = '.dev' + data.split('-')[1]
-    except:
-        version = '.dev1'
-else:
-    version = ''
-
 with open('README.rst', encoding='utf-8') as readme_fd:
     LONG_DESCRIPTION = readme_fd.read()
 
 setup(
-    name="poezio",
-    version=__version__ + version,
-    description="A console XMPP client",
     long_description=LONG_DESCRIPTION,
     ext_modules=[module_poopt],
-    url='https://poez.io/',
-    license='GPL-3.0-or-later',
-    download_url='https://codeberg.org/poezio/poezio/tags',
-
-    author='Florent Le Coz',
-    author_email='louiz@louiz.org',
-
-    maintainer='Mathieu Pasquet',
-    maintainer_email='mathieui@mathieui.net',
-
-    classifiers=['Development Status :: 5 - Production/Stable',
-        'Topic :: Communications :: Chat',
-        'Topic :: Internet :: XMPP',
-        'Environment :: Console :: Curses',
-        'Intended Audience :: End Users/Desktop',
-        'License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)',
-        'Natural Language :: English',
-        'Operating System :: Unix',
-        'Programming Language :: Python :: 3.13',
-        'Programming Language :: Python :: 3.12',
-        'Programming Language :: Python :: 3.11',
-        'Programming Language :: Python :: 3.10',
-        'Programming Language :: Python :: 3.9',
-        'Programming Language :: Python :: 3.8',
-        'Programming Language :: Python :: 3.7',
-        'Programming Language :: Python :: 3 :: Only'],
-    keywords=['jabber', 'xmpp', 'client', 'chat', 'im', 'console'],
     packages=['poezio', 'poezio.core', 'poezio.tabs', 'poezio.windows',
         'poezio.ui', 'poezio_plugins', 'poezio_themes'],
     package_dir={'poezio': 'poezio',
@@ -169,10 +124,6 @@ setup(
         + find_doc('share/doc/poezio/html', 'build/html')
         + sphinx_files_found
     ),
-    install_requires=['slixmpp>=1.6.0', 'aiodns', 'pyasn1_modules', 'pyasn1', 'typing_extensions', 'setuptools'],
-    extras_require={
-        'Screen autoaway plugin': 'pyinotify==0.9.4',
-        'Avoiding cython': 'cffi'},
     cmdclass=cmdclass,
     command_options={
         'build_man' : {

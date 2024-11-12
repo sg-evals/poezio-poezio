@@ -9,7 +9,11 @@ from pathlib import Path
 from shutil import copy2
 from typing import Tuple
 
-from poezio.version import __version__
+try:
+    from poezio.version import __version__
+except ImportError:
+    # No version file, running from git without local install?
+    __version__ = "dev"
 from poezio import xdg
 
 

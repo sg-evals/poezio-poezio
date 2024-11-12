@@ -11,7 +11,7 @@ conversations and roster changes
 
 import mmap
 import re
-from typing import List, Dict, Optional, IO, Any, Union, Generator
+from typing import List, Dict, Optional, IO, Any, Union, Generator, TypedDict
 from datetime import datetime
 from pathlib import Path
 
@@ -20,7 +20,6 @@ from poezio.config import config
 from poezio.xhtml import clean_text
 from poezio.ui.types import Message, BaseMessage, LoggableTrait
 from slixmpp import JID
-from poezio.poezio_types import TypedDict
 
 import logging
 

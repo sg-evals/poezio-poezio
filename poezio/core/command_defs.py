@@ -1,9 +1,8 @@
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, TypedDict
 
 from poezio.core.commands import CommandCore
 from poezio.core.completions import CompletionCore
 from poezio.plugin_manager import PluginManager
-from poezio.poezio_types import TypedDict
 
 
 CommandDict = TypedDict(

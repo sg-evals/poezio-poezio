@@ -113,7 +113,7 @@ class Plugin(BasePlugin):
         self.do_notify(message, fro)
 
     def on_conversation_msg(self, message, tab):
-        fro = message['from'].bare
+        fro = message['from']
         if fro.bare != self.core.xmpp.boundjid.bare:
             self.do_notify(message, fro)
 

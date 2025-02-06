@@ -598,7 +598,7 @@ class ChatTab(Tab):
 
     @property
     def jid(self) -> JID:
-        return copy(self._jid)
+        return JID(self._jid)
 
     @jid.setter
     def jid(self, value: JID) -> None:

@@ -17,7 +17,6 @@ import os
 import random
 import re
 import functools
-from copy import copy
 from dataclasses import dataclass
 from datetime import datetime
 from typing import (
@@ -320,7 +319,7 @@ class MucTab(ChatTab):
             return
 
         try:
-            target_jid = copy(self.jid)
+            target_jid = JID(self.jid)
             target_jid.resource = nick
         except InvalidJID:
             self.core.information('Invalid nick', 'Info')
@@ -1602,7 +1601,7 @@ class MucTab(ChatTab):
         nick = args[0]
         try:
             if nick in {user.nick for user in self.users}:
-                jid = copy(self.jid)
+                jid = JID(self.jid)
                 jid.resource = nick
             else:
                 jid = JID(nick)
@@ -1627,7 +1626,7 @@ class MucTab(ChatTab):
             return
         current_status = self.core.get_status()
         try:
-            target_jid = copy(self.jid)
+            target_jid = JID(self.jid)
             target_jid.resource = nick
         except InvalidJID:
             self.core.information('Invalid nick', 'Info')

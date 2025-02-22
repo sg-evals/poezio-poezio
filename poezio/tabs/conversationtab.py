@@ -225,50 +225,50 @@ class ConversationTab(OneToOneTab):
         self.cancel_paused_delay()
 
     @command_args_parser.quoted(0, 1)
-    def command_last_activity(self, args):
+    async def command_last_activity(self, args):
         """
         /last_activity [jid]
         """
         if args and args[0]:
-            return self.core.command.last_activity(args[0])
+            return await self.core.command.last_activity(args[0])
 
-        def callback(iq):
-            if iq['type'] != 'result':
-                if iq['error']['type'] == 'auth':
-                    self.core.information(
-                        'You are not allowed to see the activity of this contact.',
-                        'Error')
-                else:
-                    self.core.information('Error retrieving the activity',
-                                          'Error')
-                return
-            seconds = iq['last_activity']['seconds']
-            status = iq['last_activity']['status']
-            from_ = iq['from']
-            msg = '\x19%s}The last activity of %s was %s ago%s'
-            user = ''
-            try:
-                user = JID(from_).user
-            except InvalidJID:
-                pass
-
-            if not user:
-                msg = '\x19%s}The uptime of %s is %s.' % (
-                    dump_tuple(get_theme().COLOR_INFORMATION_TEXT), from_,
-                    common.parse_secs_to_str(seconds))
+        iq = await self.core.xmpp.plugin['xep_0012'].get_last_activity(
+            self.get_dest_jid(),
+        )
+        if iq['type'] != 'result':
+            if iq['error']['type'] == 'auth':
+                self.core.information(
+                    'You are not allowed to see the activity of this contact.',
+                    'Error')
             else:
-                msg = '\x19%s}The last activity of %s was %s ago%s' % (
-                    dump_tuple(get_theme().COLOR_INFORMATION_TEXT),
-                    from_,
-                    common.parse_secs_to_str(seconds),
-                    (' and their last status was %s' % status)
-                    if status else '',
-                )
-            self.add_message(InfoMessage(msg))
-            self.core.refresh_window()
+                self.core.information('Error retrieving the activity',
+                                      'Error')
+            return
+        seconds = iq['last_activity']['seconds']
+        status = iq['last_activity']['status']
+        from_ = iq['from']
+        msg = '\x19%s}The last activity of %s was %s ago%s'
+        user = ''
+        try:
+            user = JID(from_).user
+        except InvalidJID:
+            pass
 
-        self.core.xmpp.plugin['xep_0012'].get_last_activity(
-            self.get_dest_jid(), callback=callback)
+        if not user:
+            msg = '\x19%s}The uptime of %s is %s.' % (
+                dump_tuple(get_theme().COLOR_INFORMATION_TEXT), from_,
+                common.parse_secs_to_str(seconds))
+        else:
+            msg = '\x19%s}The last activity of %s was %s ago%s' % (
+                dump_tuple(get_theme().COLOR_INFORMATION_TEXT),
+                from_,
+                common.parse_secs_to_str(seconds),
+                (' and their last status was %s' % status)
+                if status else '',
+            )
+        self.add_message(InfoMessage(msg))
+        self.core.refresh_window()
+
 
     @refresh_wrapper.conditional
     @command_args_parser.ignored

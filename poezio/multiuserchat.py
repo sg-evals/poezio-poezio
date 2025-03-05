@@ -13,7 +13,6 @@ slix plugin
 from __future__ import annotations
 
 import asyncio
-from xml.etree import ElementTree as ET
 from typing import (
     Optional,
     Union,
@@ -23,9 +22,9 @@ from typing import (
 from slixmpp import (
     JID,
     ClientXMPP,
-    Iq,
     Presence,
 )
+from slixmpp.exceptions import IqError, IqTimeout
 
 import logging
 log = logging.getLogger(__name__)
@@ -66,10 +65,13 @@ def change_nick(
     Change our own nick in a room
     """
     xmpp = core.xmpp
-    presence: Presence = xmpp.make_presence(
-        pshow=show, pstatus=status, pto=JID('%s/%s' % (jid, nick)))
-    core.events.trigger('changing_nick', presence)
-    presence.send()
+    pargs = {'pshow': show, 'pstatus': status}
+    asyncio.create_task(xmpp.plugin['xep_0045'].set_self_nick(
+        jid,
+        nick,
+        presence_options=pargs
+    ))
+    core.events.trigger('changing_nick', jid, nick)
 
 
 def join_groupchat(
@@ -83,35 +85,33 @@ def join_groupchat(
     tab: Optional['MucTab'] = None
 ) -> None:
     xmpp = core.xmpp
-    stanza: Presence = xmpp.make_presence(
-        pto='%s/%s' % (jid, nick), pstatus=status, pshow=show)
-    x = ET.Element('{http://jabber.org/protocol/muc}x')
-    if passwd:
-        passelement = ET.Element('password')
-        passelement.text = passwd
-        x.append(passelement)
 
-    def on_disco(iq: Iq) -> None:
-        if ('urn:xmpp:mam:2' in iq['disco_info'].get_features()
-                or (tab and tab._text_buffer.last_message)):
-            history = ET.Element('{http://jabber.org/protocol/muc}history')
-            history.attrib['seconds'] = str(0)
-            x.append(history)
+    async def disco_and_join() -> None:
+        has_mam = False
+        try:
+            iq = await xmpp.plugin['xep_0030'].get_info(jid=jid)
+            has_mam = 'urn:xmpp:mam:2' in iq['disco_info'].get_features()
+        except (IqError, IqTimeout):
+            pass
+        if has_mam or (tab and tab._text_buffer.last_message):
+            secs = 0
         else:
-            if seconds is not None:
-                history = ET.Element('{http://jabber.org/protocol/muc}history')
-                history.attrib['seconds'] = str(seconds)
-                x.append(history)
-        stanza.append(x)
-        core.events.trigger('joining_muc', stanza)
-        to = stanza["to"]
-        stanza.send()
-        xmpp.plugin['xep_0045'].rooms[jid] = {}
-        xmpp.plugin['xep_0045'].our_nicks[jid] = to.resource
+            secs = seconds
+        core.events.trigger('joining_muc', jid)
+        pargs = {}
+        if status:
+            pargs['pstatus'] = status
+        if show:
+            pargs['pshow'] = show
+        await xmpp.plugin['xep_0045'].join_muc_wait(
+            room=jid,
+            nick=nick,
+            seconds=secs,
+            password=passwd,
+            presence_options=pargs
+        )
 
-    asyncio.create_task(
-        xmpp.plugin['xep_0030'].get_info(jid=jid, callback=on_disco)
-    )
+    asyncio.create_task(disco_and_join())
 
 
 def leave_groupchat(

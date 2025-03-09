@@ -290,7 +290,7 @@ class CommandCore:
             try:
                 jid = JID(args[0])
             except InvalidJID:
-                return self.core.information('Invalid server %r' % jid, 'Error')
+                return self.core.information('Invalid server %r' % args[0], 'Error')
         else:
             if not isinstance(self.core.tabs.current_tab, tabs.MucTab):
                 return self.core.information('Please provide a server',
@@ -756,6 +756,7 @@ class CommandCore:
         """
         /set [module|][section] <option> [value]
         """
+        info = ("", "")
         if len(args) == 3 and args[1] == '=':
             args = [args[0], args[2]]
         if args is None or len(args) == 0:

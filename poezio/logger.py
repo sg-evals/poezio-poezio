@@ -375,6 +375,7 @@ def iterate_messages_reverse(filepath: Path) -> Generator[LogDict, None, None]:
             with mmap.mmap(fd.fileno(), 0, prot=mmap.PROT_READ) as m:
                 # start of messages begin with MI or MR, after a \n
                 pos = m.rfind(b"\nM") + 1
+                lines = []
                 if pos != -1:
                     lines = parse_log_lines(
                         m[pos:-1].decode(errors='replace').splitlines()

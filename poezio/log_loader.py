@@ -287,6 +287,7 @@ class LogLoader:
         try:
             messages = await fetch_history(tab, amount=nb)
             last_message_exists = False
+            last_message = None
             if tab._text_buffer.messages:
                 last_message = tab._text_buffer.messages[0]
                 last_message_exists = True

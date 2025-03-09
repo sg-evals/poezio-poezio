@@ -1363,6 +1363,7 @@ class HandlerCore:
             return self.core.information(
                 "An error occurred while executing the command")
 
+        on_validate = on_cancel = lambda *args, **kwargs: False
         if status == 'executing':
             if not form:
                 self.core.information(

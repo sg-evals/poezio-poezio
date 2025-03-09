@@ -195,7 +195,7 @@ class XMLTab(Tab):
         try:
             jid = JID(jid_str)
         except InvalidJID:
-            return self.core.information('Invalid JID: %s' % jid, 'Error')
+            return self.core.information('Invalid JID: %s' % jid_str, 'Error')
 
         self.update_filters(MatchJID(jid, dest='to'))
         self.refresh()
@@ -206,7 +206,7 @@ class XMLTab(Tab):
         try:
             jid = JID(jid_str)
         except InvalidJID:
-            return self.core.information('Invalid JID: %s' % jid, 'Error')
+            return self.core.information('Invalid JID: %s' % jid_str, 'Error')
 
         self.update_filters(MatchJID(jid, dest='from'))
         self.refresh()
@@ -217,7 +217,7 @@ class XMLTab(Tab):
         try:
             jid = JID(jid_str)
         except InvalidJID:
-            return self.core.information('Invalid JID: %s' % jid, 'Error')
+            return self.core.information('Invalid JID: %s' % jid_str, 'Error')
 
         self.update_filters(MatchJID(jid))
         self.refresh()

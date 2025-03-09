@@ -255,7 +255,7 @@ class Connection(slixmpp.ClientXMPP):
         Overrides XMLStream.send_raw, with an event added
         """
         if self.core:
-            self.core.handler.outgoing_stanza(data)
+            self.core.handler.outgoing_stanza(data)  # pylint: disable=E1101
         slixmpp.ClientXMPP.send_raw(self, data)
 
 

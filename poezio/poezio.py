@@ -52,7 +52,7 @@ def test_env():
 
 
 def test_unicode():
-    from . import poopt
+    from poezio import poopt
     try:
         poopt.wcswidth('✔')
     except UnicodeError:

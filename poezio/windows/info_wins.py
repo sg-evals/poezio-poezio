@@ -253,7 +253,7 @@ class ConversationInfoWin(InfoWin):
         color = to_curses_attr(theme.COLOR_INFORMATION_BAR)
         if config.get('autocolor_tab_names'):
             name_color = (
-                ccg_text_to_color(theme.ccg_palette, str(contact.jid)),
+                ccg_text_to_color(theme.ccg_palette, str(jid)),
                 -1,
                 theme.MODE_TAB_NAME,
             )

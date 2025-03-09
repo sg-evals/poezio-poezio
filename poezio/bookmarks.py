@@ -126,7 +126,7 @@ class Bookmark:
             config.set_and_save('password', self.password, section=self.jid)
         return local
 
-    @functools.singledispatch
+    @functools.singledispatchmethod
     @staticmethod
     def parse(el):
         """

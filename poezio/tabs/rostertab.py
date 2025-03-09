@@ -414,6 +414,8 @@ class RosterInfoTab(Tab):
         if self.size.tab_degrade_x:
             display_info = False
             roster_width = self.width
+            display_contact_win = False
+            contact_win_h = 0
         else:
             display_info = True
             roster_width = self.width // 2

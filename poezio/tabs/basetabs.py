@@ -338,6 +338,7 @@ class Tab:
                 elif low in self.core.commands:
                     func = self.core.commands[low].func
                 else:
+                    error_handled = False
                     if self.missing_command_callback is not None:
                         error_handled = self.missing_command_callback(low)
                     if not error_handled:
@@ -1147,12 +1148,14 @@ class OneToOneTab(ChatTab):
         if command_name not in ('correct', 'attention'):
             return False
 
+        feature = ''
         if command_name == 'correct':
             feature = 'message correction'
         elif command_name == 'attention':
             feature = 'attention requests'
-        msg = ('%s does not support %s, therefore the /%s '
-               'command is currently disabled in this tab.')
-        msg = msg % (self.name, feature, command_name)
-        self.core.information(msg, 'Info')
+        if feature:
+            msg = ('%s does not support %s, therefore the /%s '
+                   'command is currently disabled in this tab.')
+            msg = msg % (self.name, feature, command_name)
+            self.core.information(msg, 'Info')
         return True

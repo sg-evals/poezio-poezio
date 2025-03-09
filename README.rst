@@ -42,14 +42,14 @@ From git
 `Documentation <https://doc.poez.io/install.html#install-from-source>`_
 
 
-You need python 3.7 or higher (preferably the latest) and the associated
+You need python 3.11 or higher (preferably the latest) and the associated
 devel package, as well as build tools (build-essential, pkg-config,
 etc.), to build C modules, and the slixmpp python library. You also need
 aiodns if you want SRV record support.
 
 The easiest way to have up-to-date dependencies and to be able to test
-this developement version is to use the ``update.sh`` script that downloads
-them, places them in the right directory, and builds the C module.
+this developement version is to use the ``update.sh`` script that relies on
+the uv_ tool.
 
 You can then launch poezio with
 
@@ -167,3 +167,4 @@ Thanks
    :target: https://chat.jabberfr.org/converse.js/poezio@muc.poez.io
 
 .. _web chat: https://chat.jabberfr.org/converse.js/poezio@muc.poez.io
+.. _uv: https://docs.astral.sh/uv/

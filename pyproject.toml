@@ -42,6 +42,9 @@ dependencies = [
 
 [project.optional-dependencies]
 autoaway_plugin = ['pyinotify==0.9.4']
+code_plugin = ['pygments']
+qr_plugin = ['qrcode']
+mpd_plugin = ['python-musicpd']
 test = ["pytest", "pylint"]
 
 [project.urls]

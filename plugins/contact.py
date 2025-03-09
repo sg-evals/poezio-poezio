@@ -14,7 +14,7 @@ Usage
 
 from poezio.plugin import BasePlugin
 from slixmpp.exceptions import IqError, IqTimeout
-from slixmpp.jid import InvalidJID
+from slixmpp import InvalidJID
 
 CONTACT_TYPES = ['abuse', 'admin', 'feedback', 'sales', 'security', 'support']
 

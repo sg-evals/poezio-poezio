@@ -65,7 +65,7 @@ class Plugin(BasePlugin):
             return
         if 'correct' not in tab.commands:
             return
-        body = tab.last_sent_message['body']
+        body = new_body = tab.last_sent_message['body']
         match = sed_re.match(msg['body'])
         if not match:
             return

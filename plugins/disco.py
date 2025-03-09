@@ -17,7 +17,7 @@ Usage
 
 from poezio.plugin import BasePlugin
 from poezio.decorators import command_args_parser
-from slixmpp.jid import InvalidJID
+from slixmpp import InvalidJID
 from slixmpp.exceptions import IqError, IqTimeout
 
 

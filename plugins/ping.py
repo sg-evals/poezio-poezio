@@ -146,6 +146,7 @@ class Plugin(BasePlugin):
 
     @command_args_parser.raw
     def command_roster_ping(self, arg):
+        jid = None
         if arg:
             jid = arg
         else:
@@ -156,9 +157,10 @@ class Plugin(BasePlugin):
                 res = current.get_highest_priority_resource()
                 if res is not None:
                     jid =res.jid
-        asyncio.create_task(
-            self.command_ping(jid)
-        )
+        if jid:
+            asyncio.create_task(
+                self.command_ping(jid)
+            )
 
     def resources(self):
         l = []

@@ -33,7 +33,7 @@ from poezio.roster import roster
 from poezio.contact import Contact, Resource
 from poezio.core.structs import Completion
 from poezio import tabs
-from slixmpp.jid import JID, InvalidJID
+from slixmpp import JID, InvalidJID
 from slixmpp.exceptions import IqTimeout
 
 

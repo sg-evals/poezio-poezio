@@ -104,9 +104,6 @@ class Plugin(BasePlugin):
         return None
 
     def completion_quote(self, the_input):
-        def message_match(msg):
-            return input_message.lower() in clean_text(msg.txt).lower()
-
         messages = self.api.get_conversation_messages()
         if not messages:
             return
@@ -114,6 +111,10 @@ class Plugin(BasePlugin):
         args = common.shell_split(text)
         if not text.endswith(' '):
             input_message = args[-1]
+
+            def message_match(msg):
+                return input_message.lower() in clean_text(msg.txt).lower()
+
             messages = list(filter(message_match, messages))
         elif len(args) > 1:
             return False

@@ -113,7 +113,7 @@ Example configuration
 import asyncio
 
 from typing import Optional, Tuple, List, Any
-from slixmpp.jid import JID, InvalidJID
+from slixmpp import JID, InvalidJID
 
 from poezio.plugin import BasePlugin
 from poezio.decorators import command_args_parser

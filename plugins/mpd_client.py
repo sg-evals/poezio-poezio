@@ -52,7 +52,7 @@ from poezio.common import shell_split
 from poezio.core.structs import Completion
 from os.path import basename as base
 from poezio import tabs
-import mpd
+import musicpd as mpd
 
 
 class Plugin(BasePlugin):

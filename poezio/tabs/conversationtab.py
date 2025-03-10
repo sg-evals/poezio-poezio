@@ -11,11 +11,10 @@ There are two different instances of a ConversationTab:
     the time.
 
 """
-import asyncio
 import curses
 import logging
 from datetime import datetime
-from typing import Dict, Callable
+from typing import Dict, Callable, Optional
 
 from slixmpp import JID, InvalidJID, Message as SMessage
 
@@ -27,6 +26,8 @@ from poezio import xhtml
 from poezio.config import config, get_image_cache
 from poezio.core.structs import Command
 from poezio.decorators import refresh_wrapper
+from poezio.log_loader import MAMFiller
+from poezio.logger import logger
 from poezio.roster import roster
 from poezio.theming import get_theme, dump_tuple
 from poezio.decorators import command_args_parser
@@ -81,6 +82,23 @@ class ConversationTab(OneToOneTab):
             completion=self.core.completion.impromptu)
         self.update_commands()
         self.update_keys()
+
+    async def init_logs(self, initial: Optional[SMessage] = None) -> None:
+        use_log = config.get_by_tabname('use_log', self.jid)
+        mam_sync = config.get_by_tabname('mam_sync', self.jid)
+        if use_log and mam_sync:
+            limit = config.get_by_tabname('mam_sync_limit', self.jid)
+            mam_filler = MAMFiller(logger, self, limit)
+            self.mam_filler = mam_filler
+
+            if initial is not None:
+                # If there is an initial message, throw it back into the
+                # text buffer if it cannot be fetched from mam
+                await mam_filler.done.wait()
+                if mam_filler.result == 0 and initial:
+                    await self.handle_message(initial)
+                initial = None
+        await super().init_logs(initial=initial)
 
     @property
     def general_jid(self) -> JID:

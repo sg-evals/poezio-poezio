@@ -1030,24 +1030,15 @@ class OneToOneTab(ChatTab):
         asyncio.create_task(self.init_logs(initial=initial))
 
     async def init_logs(self, initial: Optional[SMessage] = None) -> None:
+        """
+        Load logs on tab creation. No MAM code because this is shared with
+        the private conversations tab.
+        """
         use_log = config.get_by_tabname('use_log', self.jid)
-        mam_sync = config.get_by_tabname('mam_sync', self.jid)
-        if use_log and mam_sync:
-            limit = config.get_by_tabname('mam_sync_limit', self.jid)
-            mam_filler = MAMFiller(logger, self, limit)
-            self.mam_filler = mam_filler
-
-            if initial is not None:
-                # If there is an initial message, throw it back into the
-                # text buffer if it cannot be fetched from mam
-                await mam_filler.done.wait()
-                if mam_filler.result == 0:
-                    await self.handle_message(initial)
-        elif use_log and initial:
-            await self.handle_message(initial, display=False)
-        elif initial:
+        task = asyncio.create_task(LogLoader(logger, self, use_log, self._initial_log).tab_open())
+        await asyncio.wait([task], timeout=5)
+        if initial:
             await self.handle_message(initial)
-        await LogLoader(logger, self, use_log, self._initial_log).tab_open()
 
     async def handle_message(self, msg: SMessage, display: bool = True):
         pass

@@ -20,6 +20,7 @@ import pyasn1.codec.der.encoder
 import pyasn1_modules.rfc2459
 from slixmpp import InvalidJID, JID, Message, Iq, Presence
 from slixmpp.xmlstream.stanzabase import StanzaBase, ElementBase
+from slixmpp.plugins.xep_0410 import PingStatus
 from xml.etree import ElementTree as ET
 
 from poezio import tabs
@@ -149,6 +150,17 @@ class HandlerCore:
                 return True
 
         return None
+
+    def muc_ping_result(self, result: dict) -> None:
+        """The slix 410 plugin got a new result"""
+        room_from, _ = result.get('key', (None, None))
+        room_from = JID(room_from.bare)
+        tab = self.core.tabs.by_name_and_class(room_from, tabs.MucTab)
+        if tab:
+            prev: PingStatus = result.get('previous', PingStatus.UNTRIED)
+            new: PingStatus = result.get('result', PingStatus.UNTRIED)
+            if new != prev:
+                tab.on_self_ping_result(new)
 
     async def on_carbon_received(self, message: Message):
         """

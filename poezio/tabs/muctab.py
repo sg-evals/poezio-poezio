@@ -36,6 +36,7 @@ from typing import (
 
 from slixmpp import InvalidJID, JID, Presence, Iq, Message as SMessage
 from slixmpp.exceptions import IqError, IqTimeout
+from slixmpp.plugins.xep_0410 import PingStatus
 from poezio.tabs import ChatTab, Tab, SHOW_NAME
 
 from poezio import common
@@ -895,6 +896,7 @@ class MucTab(ChatTab):
             self.own_nick = new_nick
             # also change our nick in all private discussions of this room
             self.core.handler.on_muc_own_nickchange(self)
+            self.change_ping_nick(user.nick, new_nick)
             user.change_nick(new_nick)
         else:
             user.change_nick(new_nick)
@@ -1286,45 +1288,63 @@ class MucTab(ChatTab):
     def matching_names(self) -> List[Tuple[int, str]]:
         return [(1, self.jid.node), (3, self.jid.full)]
 
+    def change_ping_nick(self, old_nick: str, new_nick: str) -> None:
+        """
+        Update the nick in the slix plugin.
+        """
+        old_jid = JID(self.general_jid)
+        old_jid.resource = old_nick
+        new_jid = JID(old_jid)
+        new_jid.resource = new_nick
+        self.core.xmpp.plugin['xep_0410'].update_nick(old_jid, new_jid)
+
     def enable_self_ping_event(self) -> None:
+        """
+        Enable the ping event.
+        """
         delay = config.get_by_tabname(
-            "self_ping_delay", self.general_jid, default=0)
+            "self_ping_delay", self.general_jid, default=5)
         interval = int(
             config.get_by_tabname(
                 "self_ping_interval", self.general_jid, default=delay))
         if interval <= 0:  # use 0 or some negative value to disable it
             return
         self.disable_self_ping_event()
-        self.self_ping_event = timed_events.DelayedEvent(
-            interval, self.send_self_ping)
-        self.core.add_timed_event(self.self_ping_event)
+        jid = JID(self.general_jid)
+        jid.resource = self.own_nick
+        self.core.xmpp.plugin['xep_0410'].enable_self_ping(
+            jid,
+            interval=interval,
+            timeout=delay,
+        )
 
     def disable_self_ping_event(self) -> None:
-        if self.self_ping_event is not None:
-            self.core.remove_timed_event(self.self_ping_event)
-            self.self_ping_event = None
+        """Disable the ping event"""
+        self.core.xmpp.plugin['xep_0410'].disable_self_ping(self.general_jid)
 
-    def send_self_ping(self) -> None:
-        if self.core.xmpp.is_connected():
-            timeout = config.get_by_tabname(
-                "self_ping_timeout", self.general_jid, default=60)
-            to = self.jid.bare + "/" + self.own_nick
-            self.core.xmpp.plugin['xep_0199'].send_ping(
-                jid=JID(to),
-                callback=self.on_self_ping_result,
-                timeout_callback=self.on_self_ping_failed,
-                timeout=timeout)
-        else:
-            self.enable_self_ping_event()
-
-    def on_self_ping_result(self, iq: Iq) -> None:
-        if iq["type"] == "error" and iq["error"]["condition"] not in \
-                ("feature-not-implemented", "service-unavailable", "item-not-found"):
-            self.command_cycle(iq["error"]["text"] or "not in this room")
+    def on_self_ping_result(self, status: PingStatus) -> None:
+        """
+        Handle the ping result.
+        All possible values are through the PingStatus enum.
+        """
+        if status == PingStatus.DISCONNECTED:
+            self.command_cycle("not in this room")
             self.core.refresh_window()
-        else:  # Re-send a self-ping in a few seconds
+        elif status == PingStatus.TIMEOUT:
+            if not self.lagged:
+                self.lagged = True
+                self._text_buffer.add_message(
+                    InfoMessage(
+                        "MUC service not responding."
+                    ),
+                )
+                self._state = 'disconnected'
+                self.core.refresh_window()
+        elif status == PingStatus.JOINED:  # Re-send a self-ping in a few seconds
             self.reset_lag()
-            self.enable_self_ping_event()
+        else:
+            # Do nothing if the status is "untried"
+            pass
 
     def search_for_color(self, nick: str) -> str:
         """
@@ -1341,18 +1361,6 @@ class MucTab(ChatTab):
             nick_alias = re.sub('^_*(.*?)_*$', '\\1', nick)
             color = config.getstr(nick_alias, section='muc_colors')
         return color
-
-    def on_self_ping_failed(self, iq: Any = None) -> None:
-        if not self.lagged:
-            self.lagged = True
-            self._text_buffer.add_message(
-                InfoMessage(
-                    "MUC service not responding."
-                ),
-            )
-            self._state = 'disconnected'
-            self.core.refresh_window()
-        self.enable_self_ping_event()
 
     def reset_lag(self) -> None:
         if self.lagged:

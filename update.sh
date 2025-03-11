@@ -20,3 +20,4 @@ git pull --ff-only origin main || {
 }
 
 uv sync --all-groups --all-extras
+uv pip install git+https://codeberg.org/poezio/slixmpp.git

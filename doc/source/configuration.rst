@@ -1200,9 +1200,9 @@ found.
         You will still be notified of highlights.  Set to ``false`` if you are
         not interested in a room non-highlight notifications.
 
-    self_ping_delay
+    self_ping_interval
 
-        **Default value:** ``0``
+        **Default value:** ``600``
 
         When this option is set to a positive value ``n``, poezio will send
         a ping request to its own nick in the chatroom every n seconds of

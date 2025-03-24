@@ -1302,20 +1302,19 @@ class MucTab(ChatTab):
         """
         Enable the ping event.
         """
-        delay = config.get_by_tabname(
-            "self_ping_delay", self.general_jid, default=5)
+        timeout= config.get_by_tabname("self_ping_timeout", self.general_jid)
         interval = int(
-            config.get_by_tabname(
-                "self_ping_interval", self.general_jid, default=delay))
+            config.get_by_tabname("self_ping_interval", self.general_jid)
+        )
+        self.disable_self_ping_event()
         if interval <= 0:  # use 0 or some negative value to disable it
             return
-        self.disable_self_ping_event()
         jid = JID(self.general_jid)
         jid.resource = self.own_nick
         self.core.xmpp.plugin['xep_0410'].enable_self_ping(
             jid,
             interval=interval,
-            timeout=delay,
+            timeout=timeout,
         )
 
     def disable_self_ping_event(self) -> None:

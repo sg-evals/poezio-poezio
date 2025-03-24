@@ -1219,7 +1219,15 @@ found.
         A value of at least 60 seconds is recommended, to avoid sending too
         many requests.
 
-        When set to 0 (the default value), no ping request will be sent.
+        When set to 0, no ping request will be sent.
+
+    self_ping_timeout
+
+        **Default value:** ``60``
+
+        When ``self_ping_interval`` is set, this value is used to control
+        the timeout after which a self-ping is determined to have failed.
+        The "MUC is not responding…" markers will be shown accordingly.
 
 
 .. _OpenSSL format: https://www.openssl.org/docs/apps/ciphers.html#CIPHER_LIST_FORMAT

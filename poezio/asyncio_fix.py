@@ -29,7 +29,14 @@ def monkey_patch_asyncio_slixmpp():
             handle = self._idle.popleft()
             handle._run()
 
-    cls = asyncio.get_event_loop().__class__
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+    if loop is None:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+    cls = loop.__class__
     cls._idle = collections.deque()
     cls.idle_call = idle_call
     real_run_once = cls._run_once

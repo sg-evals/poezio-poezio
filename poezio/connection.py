@@ -241,9 +241,9 @@ class Connection(slixmpp.ClientXMPP):
         if custom_port == -1:
             custom_port = 5222
         if custom_host:
-            self.connect((custom_host, custom_port))
+            self.connect(host=custom_host, port=custom_port)
         elif custom_port != 5222 and custom_port != -1:
-            self.connect((self.boundjid.host, custom_port))
+            self.connect(host=self.boundjid.host, port=custom_port)
         else:
             self.connect()
 

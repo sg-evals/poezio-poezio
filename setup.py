@@ -33,6 +33,7 @@ def get_relative_dir(folder, stopper):
         last = os.path.basename(folder)
     return os.path.join(*acc[::-1]) if acc else ''
 
+
 def find_doc(before, path):
     to_strip = os.path.dirname(os.path.abspath(__file__)) + "/"
     _files = []
@@ -44,6 +45,7 @@ def find_doc(before, path):
             files_path.append(os.path.join(root, name).removeprefix(to_strip))
         _files.append((os.path.join(before, relative_root), files_path))
     return _files
+
 
 def check_include(library_name, header):
     command = [os.environ.get('PKG_CONFIG', 'pkg-config'), '--cflags', library_name]
@@ -106,11 +108,15 @@ with open('README.rst', encoding='utf-8') as readme_fd:
 setup(
     long_description=LONG_DESCRIPTION,
     ext_modules=[module_poopt],
-    packages=['poezio', 'poezio.core', 'poezio.tabs', 'poezio.windows',
-        'poezio.ui', 'poezio_plugins', 'poezio_themes'],
-    package_dir={'poezio': 'poezio',
+    packages=[
+        'poezio', 'poezio.core', 'poezio.tabs', 'poezio.windows',
+        'poezio.ui', 'poezio_plugins', 'poezio_themes'
+    ],
+    package_dir={
+        'poezio': 'poezio',
         'poezio_plugins': 'plugins',
-        'poezio_themes': 'data/themes'},
+        'poezio_themes': 'data/themes'
+    },
     package_data={'poezio': ['default_config.cfg', 'py.typed']},
     scripts=['scripts/poezio_logs'],
     entry_points={'console_scripts': ['poezio = poezio.__main__:run']},
@@ -126,7 +132,7 @@ setup(
     ),
     cmdclass=cmdclass,
     command_options={
-        'build_man' : {
+        'build_man': {
             'builder': ('setup.py', 'man'),
         }
     },
@@ -137,4 +143,3 @@ if (os.path.exists(os.path.join(current_dir, 'poezio', 'default_config.cfg')) an
         os.path.exists(os.path.join(current_dir, 'data', 'default_config.cfg'))):
 
     os.unlink(os.path.join(current_dir, 'poezio', 'default_config.cfg'))
-

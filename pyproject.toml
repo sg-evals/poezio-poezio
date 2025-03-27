@@ -1,8 +1,8 @@
 [project]
 name = "poezio"
 version = "0.15.0"
-license = "GPL-3.0-or-later"
 description = "A console XMPP client"
+license = { "file" = "COPYING" }
 authors = [
     {name = "Florent Le Coz (louiz’)", email = "louiz@louiz.org"},
     {name = "Mathieu Pasquet (mathieui)", email = "mathieui@mathieui.net"},
@@ -21,6 +21,7 @@ classifiers = [
     'Topic :: Internet :: XMPP',
     'Environment :: Console :: Curses',
     'Intended Audience :: End Users/Desktop',
+    'License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)',
     'Natural Language :: English',
     'Operating System :: Unix',
     'Programming Language :: Python :: 3.13',

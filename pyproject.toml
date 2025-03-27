@@ -1,6 +1,6 @@
 [project]
 name = "poezio"
-version = "0.15.0"
+version = "0.15.1"
 description = "A console XMPP client"
 license = { "file" = "COPYING" }
 authors = [

@@ -23,7 +23,7 @@ from poezio.decorators import deny_anonymous
 from poezio.plugin import PluginConfig
 from poezio.roster import roster
 from poezio.theming import dump_tuple, get_theme
-from poezio.decorators import command_args_parser
+from poezio.decorators import command_args_parser, command_jid_from_context
 from poezio.core.structs import Command, POSSIBLE_SHOW
 
 
@@ -1006,50 +1006,9 @@ class CommandCore:
             jid.bare, self.core.pending_invites[jid.bare], reason)
 
     @command_args_parser.quoted(0, 1)
-    def block(self, args: List[str]) -> None:
-        """
-        /block [jid]
-
-        If a JID is specified, use it. Otherwise if in RosterInfoTab, use the
-        selected JID, if in ConversationsTab use the Tab's JID.
-        """
-
-        jid = None
-        if args:
-            try:
-                jid = JID(args[0])
-            except InvalidJID:
-                self.core.information('Invalid JID %s' % args, 'Error')
-                return
-
-        current_tab = self.core.tabs.current_tab
-        if jid is None:
-            if isinstance(current_tab, tabs.RosterInfoTab):
-                roster_win = self.core.tabs.by_name_and_class(
-                    'Roster',
-                    tabs.RosterInfoTab,
-                )
-                item = roster_win.selected_row
-                if isinstance(item, Contact):
-                    jid = item.bare_jid
-                elif isinstance(item, Resource):
-                    jid = JID(item.jid)
-
-            chattabs = (
-                tabs.ConversationTab,
-                tabs.StaticConversationTab,
-                tabs.DynamicConversationTab,
-            )
-            if isinstance(current_tab, chattabs):
-                jid = JID(current_tab.jid.bare)
-
-        if jid is None:
-            self.core.information('No specified JID to block', 'Error')
-        else:
-            asyncio.create_task(self._block_async(jid))
-
-    async def _block_async(self, jid: JID):
-        """Block a JID, asynchronously"""
+    @command_jid_from_context
+    async def block(self, jid: JID):
+        """Block a JID"""
         try:
             await self.core.xmpp.plugin['xep_0191'].block(jid)
             return self.core.information('Blocked %s.' % jid, 'Info')
@@ -1059,54 +1018,9 @@ class CommandCore:
             )
 
     @command_args_parser.quoted(0, 1)
-    def unblock(self, args: List[str]) -> None:
-        """
-        /unblock [jid]
-        """
-
-        item = self.core.tabs.by_name_and_class(
-            'Roster',
-            tabs.RosterInfoTab,
-        ).selected_row
-
-        jid = None
-        if args:
-            try:
-                jid = JID(args[0])
-            except InvalidJID:
-                self.core.information('Invalid JID %s' % args, 'Error')
-                return
-
-        current_tab = self.core.tabs.current_tab
-        if jid is None:
-            if isinstance(current_tab, tabs.RosterInfoTab):
-                roster_win = self.core.tabs.by_name_and_class(
-                    'Roster',
-                    tabs.RosterInfoTab,
-                )
-                item = roster_win.selected_row
-                if isinstance(item, Contact):
-                    jid = item.bare_jid
-                elif isinstance(item, Resource):
-                    jid = JID(item.jid)
-
-            chattabs = (
-                tabs.ConversationTab,
-                tabs.StaticConversationTab,
-                tabs.DynamicConversationTab,
-            )
-            if isinstance(current_tab, chattabs):
-                jid = JID(current_tab.jid.bare)
-
-        if jid is not None:
-            asyncio.create_task(
-                self._unblock_async(jid)
-            )
-        else:
-            self.core.information('No specified JID to unblock', 'Error')
-
-    async def _unblock_async(self, jid: JID):
-        """Unblock a JID, asynchrously"""
+    @command_jid_from_context
+    async def unblock(self, jid: JID):
+        """Unblock a JID"""
         try:
             await self.core.xmpp.plugin['xep_0191'].unblock(jid)
             return self.core.information('Unblocked %s.' % jid, 'Info')

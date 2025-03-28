@@ -227,3 +227,61 @@ def deny_anonymous(func: T) -> T:
             return False
     wrap = wrap_generic(func, before=before)
     return cast(T, wrap)
+
+
+def command_jid_from_context(func: T) -> T:
+    """Decorator to get the ConversationsTab's JID, unless specified."""
+
+    from slixmpp import JID, InvalidJID
+    from poezio import tabs
+    from poezio.contact import Contact, Resource
+
+    def before(self, *args: Any) -> Any:
+        jid = None
+        if args and args[0]:
+            try:
+                jid = JID(args[0][0])
+            except InvalidJID:
+                self.core.information(f'Invalid JID {args[0][0]}', 'Error')
+                return
+
+        current_tab = self.core.tabs.current_tab
+        if jid is None:
+            if isinstance(current_tab, tabs.RosterInfoTab):
+                roster_win = self.core.tabs.by_name_and_class(
+                    'Roster',
+                    tabs.RosterInfoTab,
+                )
+                item = roster_win.selected_row
+                if isinstance(item, Contact):
+                    jid = item.bare_jid
+                elif isinstance(item, Resource):
+                    jid = JID(item.jid)
+
+            chattabs = (
+                tabs.ConversationTab,
+                tabs.StaticConversationTab,
+                tabs.DynamicConversationTab,
+            )
+            if isinstance(current_tab, chattabs):
+                jid = JID(current_tab.jid.bare)
+
+        return jid
+
+    def wrap(self, *args, **kwargs):
+        jid = before(self, *args, **kwargs)
+        if jid is None:
+            self.core.information(f'No specified JID to {func.__name__}', 'Error')
+        else:
+            func(self, jid)
+    async def awrap(self, *args, **kwargs):
+        jid = before(self, *args, **kwargs)
+        if jid is None:
+            self.core.information(f'No specified JID to {func.__name__}', 'Error')
+        else:
+            await func(self, jid)
+
+    if iscoroutinefunction(func):
+        return awrap
+    else:
+        return wrap

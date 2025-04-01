@@ -484,9 +484,12 @@ class CompletionCore:
         def on_result(iq):
             if iq['type'] == 'error':
                 return None
-            l = sorted(str(item) for item in iq['blocklist']['items'])
+            l = sorted(str(item['jid']) for item in iq['blocklist']['items'])
             return Completion(the_input.new_completion, l, 1, quotify=False)
 
         if the_input.get_argument_position():
             self.core.xmpp.plugin['xep_0191'].get_blocked(callback=on_result)
         return None
+
+
+CompletionCore.report = CompletionCore.block

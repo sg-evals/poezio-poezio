@@ -122,6 +122,16 @@ def get_commands(commands: CommandCore, completions: CompletionCore, plugin_mana
             "completion": None,
         },
         {
+            "name": "report",
+            "func": commands.report,
+            "usage": "[JID]",
+            "desc": (
+                "Reports the specified account to the server."
+            ),
+            "shortdesc": "Report an account.",
+            "completion": completions.report,
+        },
+        {
             "name": "status",
             "func": commands.status,
             "usage": "<availability> [status message]",

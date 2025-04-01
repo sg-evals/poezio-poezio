@@ -377,7 +377,7 @@ class RosterInfoTab(Tab):
             return self.core.information(
                 'Could not retrieve the blocklist.', 'Error')
         s = 'List of blocked JIDs:\n'
-        items = (str(item) for item in iq['blocklist']['items'])
+        items = (str(item['jid']) for item in iq['blocklist']['items'])
         jids = '\n'.join(items)
         if jids:
             s += jids

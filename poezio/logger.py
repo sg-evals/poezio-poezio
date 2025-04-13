@@ -266,7 +266,7 @@ class Logger:
                 self._buffered_fds[jidstr].append(logged_msg)
                 return True
             fd.write(logged_msg)
-        except OSError:
+        except (OSError, ValueError):
             log.error(
                 'Unable to write in the log file (%s)',
                 filename,
@@ -275,7 +275,7 @@ class Logger:
         else:
             try:
                 fd.flush()  # TODO do something better here?
-            except OSError:
+            except (OSError, ValueError):
                 log.error(
                     'Unable to flush the log file (%s)',
                     filename,

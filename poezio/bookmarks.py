@@ -107,7 +107,8 @@ class Bookmark:
         Generate a <conference/> stanza from the instance
         """
         el = Conference()
-        el['name'] = self.name
+        if str(self.jid) != self.name:
+            el['name'] = self.name
         el['jid'] = self.jid
         el['autojoin'] = 'true' if self.autojoin else 'false'
         if self.nick:

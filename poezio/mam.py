@@ -102,8 +102,10 @@ async def get_mam_iterator(
         raise NoMAMSupportException()
 
     args: Dict[str, Any] = {
-        'iterator': True,
         'reverse': reverse,
+        'rsm': {
+            'max': 30,
+        },
     }
 
     if groupchat:
@@ -111,11 +113,10 @@ async def get_mam_iterator(
     else:
         args['with_jid'] = remote_jid
 
-    if amount > 0:
-        args['rsm'] = {'max': amount}
+    args['total'] = amount
     args['start'] = start
     args['end'] = end
-    return core.xmpp['xep_0313'].retrieve(**args)
+    return core.xmpp['xep_0313'].iterate(**args)
 
 
 def _parse_message(msg: SMessage) -> Dict:
@@ -149,28 +150,23 @@ async def retrieve_messages(tab: tabs.ChatTab,
                             amount: int = 100) -> List[BaseMessage]:
     """Run the MAM query and put messages in order"""
     msg_count = 0
-    msgs = []
     to_add = []
     tab_is_private = isinstance(tab, tabs.PrivateTab)
     filter_jid = None
     if tab_is_private:
         filter_jid = tab.jid
     try:
-        async for rsm in results:
-            for msg in rsm['mam']['results']:
-                stanza = msg['mam_result']['forwarded']['stanza']
-                if stanza.xml.find('{%s}%s' % ('jabber:client', 'body')) is not None:
-                    if _ignore_private_message(stanza, filter_jid):
-                        continue
-                    args = _parse_message(msg)
-                    msgs.append(make_line(tab, **args))
-            for msg in reversed(msgs):
-                to_add.append(msg)
+        async for msg in results:
+            stanza = msg['mam_result']['forwarded']['stanza']
+            if stanza.xml.find('{%s}%s' % ('jabber:client', 'body')) is not None:
+                if _ignore_private_message(stanza, filter_jid):
+                    continue
+                args = _parse_message(msg)
+                to_add.append(make_line(tab, **args))
                 msg_count += 1
                 if msg_count == amount:
                     to_add.reverse()
                     return to_add
-            msgs = []
         to_add.reverse()
         return to_add
     except (IqError, IqTimeout) as exc:

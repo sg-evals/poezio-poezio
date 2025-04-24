@@ -1,17 +1,19 @@
 FROM alpine:latest
-MAINTAINER Mathieu Pasquet <mathieui@mathieui.net>
-RUN apk add --update build-base git python3 python3-dev libidn-dev && python3 -m ensurepip && pip3 install --upgrade pip && pip3 install cython pyasn1 pyasn1-modules
-WORKDIR /tmp/
-ARG version=HEAD
+RUN apk add --update cmake cargo build-base git python3 python3-dev libidn-dev uv
 # Don’t ADD local files in order to keep layers at a minimal size
-RUN git clone https://lab.louiz.org/poezio/poezio.git poezio-git-dir && \
-        cd poezio-git-dir && \
-        git archive --prefix="poezio-archive-${version}/" -o /tmp/poezio-archive.tar "${version}" && \
-        cd /tmp/ && tar xvf poezio-archive.tar && \
-        cd "poezio-archive-${version}" && \
-        python3 setup.py install && \
-        cd .. && rm -rf /tmp/poezio-* ~/.cache ~/.pip
+RUN mkdir -p /home/poezio-user
+RUN git clone https://codeberg.org/poezio/poezio.git /home/poezio-user/poezio
+WORKDIR /home/poezio-user/poezio
+RUN uv sync --all-extras
+RUN uv add poezio_omemo git+https://codeberg.org/poezio/poezio-omemo
+
+FROM alpine:latest
+RUN apk add --update python3 ncurses-terminfo ncurses-libs
 RUN adduser -D poezio-user
+COPY --from=0 /home/poezio-user/poezio /home/poezio-user/poezio
+RUN chown -R poezio-user:poezio-user /home/poezio-user
 USER poezio-user
 WORKDIR /home/poezio-user/
-ENTRYPOINT ["poezio"]
+ENV TERM=xterm-256color
+RUN mkdir -p /home/poezio-user/.local/share/poezio /home/poezio-user/.config/poezio /home/poezio-user/.cache/poezio
+ENTRYPOINT ["/home/poezio-user/poezio/.venv/bin/poezio"]

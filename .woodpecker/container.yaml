@@ -1,0 +1,22 @@
+when:
+  event: [ push, tag, release, manual ]
+  branch: main
+  path:
+    include: ["Dockerfile", "poezio/**/*", "plugins/*"]
+
+labels:
+  platform: linux/amd64
+
+steps:
+  build-container:
+    image: woodpeckerci/plugin-docker-buildx
+    settings:
+      repo: codeberg.org/poezio/poezio
+      registry: codeberg.org
+      dockerfile: Dockerfile
+      tags: latest
+      username: mathieui
+      password:
+        from_secret:
+          codeberg_token
+

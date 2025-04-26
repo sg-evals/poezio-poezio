@@ -46,6 +46,7 @@ autoaway_plugin = ['pyinotify==0.9.4']
 upload_plugin = ['aiohttp']
 code_plugin = ['pygments']
 qr_plugin = ['qrcode']
+avatar_support = ['pillow']
 mpd_plugin = ['python-musicpd']
 test = ["pytest", "pylint"]
 

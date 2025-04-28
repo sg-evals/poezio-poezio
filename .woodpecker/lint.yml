@@ -1,19 +1,20 @@
-# This config shows how to handle Python-CI focusing on code quality 
-# was taken from https://codeberg.org/sail.black/serial-sphinx/src/branch/main/.woodpecker.yml
-# check there for license information
+when:
+  event: [ push, tag, release, manual ]
 
+labels:
+  platform: linux/amd64
 
 steps:
   mypy-fixed:
     image: codeberg.org/poezio/woodpecker-slixmpp
-    script:
+    commands:
       - uv pip install mypy==0.971 types-setuptools
       - uv run mypy --ignore-missing-imports ./poezio
       - uv run mypy --ignore-missing-imports ./plugins
 
   mypy-latest:
     image: codeberg.org/poezio/woodpecker-slixmpp
-    script:
+    commands:
       - uv pip install mypy types-setuptools
       - uv run mypy --ignore-missing-imports ./poezio
       - uv run mypy --ignore-missing-imports ./plugins

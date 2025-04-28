@@ -132,7 +132,7 @@ class ImageWin(Win):
         original_height = height
         original_width = width
         size = self._compute_size(self._image.size, width, height)
-        image2 = self._image.resize(size, resample=Image.BILINEAR)
+        image2 = self._image.resize(size, resample=Image.BILINEAR)  # pylint: disable=no-member
         data = image2.tobytes()
         width, height = size
         start_y = (original_height - height // 2) // 2
@@ -157,7 +157,7 @@ class ImageWin(Win):
         width, height = self._compute_size(self._image.size, width, height)
         height //= 2
         size = width, height
-        image2 = self._image.resize(size, resample=Image.BILINEAR)
+        image2 = self._image.resize(size, resample=Image.BILINEAR)  # pylint: disable=no-member
         data = image2.tobytes()
         start_y = (original_height - height) // 2
         start_x = (original_width - width) // 2

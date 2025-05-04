@@ -1873,7 +1873,7 @@ class MucTab(ChatTab):
                 continue
             aff_char = aff_colors[affiliation]
             lines.append('  %s%s' % (aff_char, affiliation.capitalize()))
-            for ajid in sorted(items):
+            for ajid in sorted(items, key=lambda x: x.full):
                 lines.append('    %s' % ajid)
 
         self.core.information('\n'.join(lines), 'Info')

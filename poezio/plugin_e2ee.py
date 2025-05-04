@@ -308,6 +308,7 @@ class E2EEPlugin(BasePlugin):
     @command_args_parser.quoted(0, 1)
     def _command_show_fingerprints(self, args: List[str]) -> None:
         tab = self.api.current_tab()
+        shortname = self.encryption_short_name
         if not args and isinstance(tab, self.supported_tab_types):
             jid = tab.jid
             if isinstance(tab, MucTab):
@@ -316,9 +317,15 @@ class E2EEPlugin(BasePlugin):
             # Allow running the command without arguments in roster tab
             jid = self.core.xmpp.boundjid.bare
         elif args:
-            jid = args[0]
+            try:
+                jid = JID(args[0])
+            except InvalidJID:
+                self.api.information(
+                    f'{shortname}_fingerprint: Invalid JID "{args[0]}"',
+                    'Error',
+                )
+                return None
         else:
-            shortname = self.encryption_short_name
             self.api.information(
                 f'{shortname}_fingerprint: Couldn\'t deduce JID from context',
                 'Error',

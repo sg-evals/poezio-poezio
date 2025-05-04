@@ -14,8 +14,8 @@ from __future__ import annotations
 
 import asyncio
 from typing import (
+    cast,
     Optional,
-    Union,
     TYPE_CHECKING,
 )
 
@@ -25,6 +25,7 @@ from slixmpp import (
     Presence,
 )
 from slixmpp.exceptions import IqError, IqTimeout
+from slixmpp.types import PresenceArgs, PresenceShows
 
 import logging
 log = logging.getLogger(__name__)
@@ -56,7 +57,7 @@ def change_show(
 
 def change_nick(
     core: Core,
-    jid: Union[JID, str],
+    jid: JID,
     nick: str,
     status: Optional[str] = None,
     show: Optional[str] = None
@@ -65,9 +66,13 @@ def change_nick(
     Change our own nick in a room
     """
     xmpp = core.xmpp
-    pargs = {'pshow': show, 'pstatus': status}
+    pargs = PresenceArgs(
+        pshow=cast(PresenceShows, show),
+    )
+    if status:
+        pargs['pstatus'] = status
     asyncio.create_task(xmpp.plugin['xep_0045'].set_self_nick(
-        jid,
+        JID(jid),
         nick,
         presence_options=pargs
     ))
@@ -93,22 +98,23 @@ def join_groupchat(
             has_mam = 'urn:xmpp:mam:2' in iq['disco_info'].get_features()
         except (IqError, IqTimeout):
             pass
+        secs: int | None
         if has_mam or (tab and tab._text_buffer.last_message):
             secs = 0
         else:
             secs = seconds
         core.events.trigger('joining_muc', jid)
-        pargs = {}
+        pargs = PresenceArgs()
         if status:
             pargs['pstatus'] = status
         if show:
-            pargs['pshow'] = show
+            pargs['pshow'] = cast(PresenceShows, show)
         await xmpp.plugin['xep_0045'].join_muc_wait(
             room=jid,
             nick=nick,
             seconds=secs,
             password=passwd,
-            presence_options=pargs
+            presence_options=pargs,
         )
 
     asyncio.create_task(disco_and_join())

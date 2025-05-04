@@ -84,8 +84,6 @@ from poezio.ui.types import (
     UIMessage,
 )
 
-if TYPE_CHECKING:
-    from _curses import _CursesWindow  # pylint: disable=no-name-in-module
 
 log = logging.getLogger(__name__)
 
@@ -122,7 +120,7 @@ class Core:
     legitimate_disconnect: bool
     information_buffer: TextBuffer
     information_win_size: int
-    stdscr: Optional[_CursesWindow]
+    stdscr: Optional[curses.window]
     xml_buffer: TextBuffer
     xml_tab: Optional[XMLTab]
     last_stream_error: Optional[Tuple[float, XMPPError]]

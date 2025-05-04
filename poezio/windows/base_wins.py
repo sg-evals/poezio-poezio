@@ -22,9 +22,6 @@ from poezio.ui.consts import FORMAT_CHAR
 
 log = logging.getLogger(__name__)
 
-if TYPE_CHECKING:
-    from _curses import _CursesWindow  # pylint: disable=E0611
-
 
 class Win:
     __slots__ = ('_win', 'height', 'width', 'y', 'x')
@@ -37,7 +34,7 @@ class Win:
     def __init__(self) -> None:
         if TAB_WIN is None:
             raise ValueError
-        self._win: _CursesWindow = TAB_WIN
+        self._win: curses.window = TAB_WIN
         self.height, self.width = 0, 0
 
     def _resize(self, height: int, width: int, y: int, x: int) -> None:
@@ -177,4 +174,4 @@ class Win:
             self.addnstr(' ' * size, size)
 
 
-TAB_WIN: Optional[_CursesWindow] = None
+TAB_WIN: Optional[curses.window] = None

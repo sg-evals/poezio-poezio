@@ -18,6 +18,7 @@ from __future__ import annotations
 import logging
 import string
 import asyncio
+import curses
 from copy import copy
 from math import ceil, log10
 from datetime import datetime
@@ -61,7 +62,6 @@ from poezio.ui.types import (
 from slixmpp import JID, InvalidJID, Message as SMessage
 
 if TYPE_CHECKING:
-    from _curses import _CursesWindow  # pylint: disable=E0611
     from poezio.size_manager import SizeManager
     from poezio.core.core import Core
 
@@ -223,7 +223,7 @@ class Tab:
             self._state = 'normal'
 
     @staticmethod
-    def initial_resize(scr: _CursesWindow):
+    def initial_resize(scr: curses.window):
         Tab.height, Tab.width = scr.getmaxyx()
         windows.base_wins.TAB_WIN = scr
 

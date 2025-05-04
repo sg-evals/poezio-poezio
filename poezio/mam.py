@@ -150,7 +150,7 @@ async def retrieve_messages(tab: tabs.ChatTab,
                             amount: int = 100) -> List[BaseMessage]:
     """Run the MAM query and put messages in order"""
     msg_count = 0
-    to_add = []
+    to_add: list[BaseMessage] = []
     tab_is_private = isinstance(tab, tabs.PrivateTab)
     filter_jid = None
     if tab_is_private:

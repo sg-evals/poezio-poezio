@@ -22,6 +22,7 @@ from typing import (
 
 from slixmpp import InvalidJID, JID
 from slixmpp.roster import RosterItem
+from slixmpp.types import ResourceDict
 
 log = logging.getLogger(__name__)
 
@@ -32,13 +33,13 @@ class Resource:
     It's a precise resource.
     """
 
-    def __init__(self, jid: str, data: Dict[str, Union[str, int]]):
+    def __init__(self, jid: str, data: ResourceDict):
         """
         data: the dict to use as a source
         """
         # Full JID
         self._jid: str = jid
-        self._data: Dict[str, Union[str, int]] = data
+        self._data: ResourceDict = data
 
     @property
     def jid(self) -> str:
@@ -94,7 +95,7 @@ class Contact:
     @property
     def bare_jid(self) -> JID:
         """The bare jid of the contact"""
-        return self.__item.jid
+        return JID(self.__item.jid)
 
     @property
     def name(self) -> str:

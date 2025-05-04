@@ -1296,7 +1296,7 @@ class MucTab(ChatTab):
         old_jid.resource = old_nick
         new_jid = JID(old_jid)
         new_jid.resource = new_nick
-        self.core.xmpp.plugin['xep_0410'].update_nick(old_jid, new_jid)
+        self.core.xmpp.plugin['xep_0410'].update_nick(old_jid, new_jid)  # type: ignore
 
     def enable_self_ping_event(self) -> None:
         """
@@ -1311,7 +1311,7 @@ class MucTab(ChatTab):
             return
         jid = JID(self.general_jid)
         jid.resource = self.own_nick
-        self.core.xmpp.plugin['xep_0410'].enable_self_ping(
+        self.core.xmpp.plugin['xep_0410'].enable_self_ping(  # type: ignore
             jid,
             interval=interval,
             timeout=timeout,
@@ -1319,7 +1319,7 @@ class MucTab(ChatTab):
 
     def disable_self_ping_event(self) -> None:
         """Disable the ping event"""
-        self.core.xmpp.plugin['xep_0410'].disable_self_ping(self.general_jid)
+        self.core.xmpp.plugin['xep_0410'].disable_self_ping(self.general_jid)  # type: ignore
 
     def on_self_ping_result(self, status: PingStatus) -> None:
         """

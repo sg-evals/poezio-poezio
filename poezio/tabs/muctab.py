@@ -82,7 +82,7 @@ class MessageData:
     date: Optional[datetime]
     nick: str
     user: Optional[User]
-    room_from: str
+    room_from: JID
     body: str
     is_history: bool
 
@@ -1827,6 +1827,10 @@ class MucTab(ChatTab):
         await self.change_affiliation(nick, affiliation)
 
     async def get_users_affiliations(self, jid: JID) -> None:
+        owners: list[JID]
+        admins: list[JID]
+        members: list[JID]
+        outcasts: list[JID]
         owners, admins, members, outcasts = await asyncio.gather(
             self.core.xmpp['xep_0045'].get_affiliation_list(jid, 'owner'),
             self.core.xmpp['xep_0045'].get_affiliation_list(jid, 'admin'),

@@ -491,5 +491,4 @@ class CompletionCore:
             self.core.xmpp.plugin['xep_0191'].get_blocked(callback=on_result)
         return None
 
-
-CompletionCore.report = CompletionCore.block
+    report = block

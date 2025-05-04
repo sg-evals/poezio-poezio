@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import curses
 from io import BytesIO
+from typing import Union
 
 try:
-    from PIL import Image
+    from PIL import Image, ImageFile
     HAS_PIL = True
 except ImportError:
     HAS_PIL = False
@@ -85,6 +86,7 @@ class ImageWin(Win):
         self._win.erase()
         if data is not None and HAS_PIL:
             image_file = BytesIO(data)
+            image: Union[Image.Image, ImageFile.ImageFile, None]
             try:
                 try:
                     image = Image.open(image_file)
@@ -132,7 +134,7 @@ class ImageWin(Win):
         original_height = height
         original_width = width
         size = self._compute_size(self._image.size, width, height)
-        image2 = self._image.resize(size, resample=Image.BILINEAR)  # pylint: disable=no-member
+        image2 = self._image.resize(size, resample=Image.BILINEAR)  # type: ignore # pylint: disable=no-member
         data = image2.tobytes()
         width, height = size
         start_y = (original_height - height // 2) // 2
@@ -157,7 +159,7 @@ class ImageWin(Win):
         width, height = self._compute_size(self._image.size, width, height)
         height //= 2
         size = width, height
-        image2 = self._image.resize(size, resample=Image.BILINEAR)  # pylint: disable=no-member
+        image2 = self._image.resize(size, resample=Image.BILINEAR)  # type: ignore # pylint: disable=no-member
         data = image2.tobytes()
         start_y = (original_height - height) // 2
         start_x = (original_width - width) // 2

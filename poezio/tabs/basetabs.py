@@ -821,9 +821,9 @@ class ChatTab(Tab):
 
     def correct_up(self) -> None:
         """Go one message up in the correct history"""
-        if self.last_sent_message:
-            body = self.last_sent_message['body']
-            self.input.key_up()
+        if self.last_sent_message and self.input:
+            if isinstance(self.input, windows.HistoryInput):
+                self.input.key_up()
             if not self.input.text.startswith('/correct '):
                 self.input.text = '/correct ' + self.input.text
             self.input.key_end()

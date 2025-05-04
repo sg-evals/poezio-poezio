@@ -282,6 +282,6 @@ def command_jid_from_context(func: T) -> T:
             await func(self, jid)
 
     if iscoroutinefunction(func):
-        return awrap
+        return cast(T, awrap)
     else:
-        return wrap
+        return cast(T, wrap)

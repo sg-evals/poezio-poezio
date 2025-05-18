@@ -17,7 +17,7 @@ PRESENCE_PRIORITY = {
 
 def sort_jid(contact):
     """Sort by contact JID"""
-    return contact.bare_jid
+    return contact.bare_jid.bare
 
 
 def sort_show(contact):
@@ -38,12 +38,12 @@ def sort_resource_nb(contact):
 
 def sort_name(contact):
     """Sort by name (case insensitive)"""
-    return contact.name.lower() or contact.bare_jid
+    return contact.name.lower() or contact.bare_jid.bare
 
 
 def sort_sname(contact):
     """Sort by name (case sensitive)"""
-    return contact.name or contact.bare_jid
+    return contact.name or contact.bare_jid.bare
 
 
 def sort_online(contact):

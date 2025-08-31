@@ -163,7 +163,7 @@ class Logger:
             del self._fds[jidstr]
 
     def reload_all(self) -> None:
-        """Close and reload all the file handles (on SIGHUP)"""
+        """Close and reload all the file handles (on SIGUSR1)"""
         not_closed = set()
         for key, opened_file in self._fds.items():
             if opened_file:

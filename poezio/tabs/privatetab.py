@@ -387,6 +387,9 @@ class PrivateTab(OneToOneTab):
         The user left the associated MUC
         """
         self.deactivate()
+        hide = config.get_by_tabname('hide_exit_join', self.general_jid)
+        if hide == 0:
+            return self.core.tabs.current_tab is self
         theme = get_theme()
         if config.get_by_tabname('display_user_color_in_join_part',
                                  self.general_jid):
@@ -430,6 +433,9 @@ class PrivateTab(OneToOneTab):
         The user (or at least someone with the same nick) came back in the MUC
         """
         self.activate()
+        hide = config.get_by_tabname('hide_exit_join', self.general_jid)
+        if hide == 0:
+            return self.core.tabs.current_tab is self
         tab = self.parent_muc
         theme = get_theme()
         color = dump_tuple(theme.COLOR_REMOTE_USER)

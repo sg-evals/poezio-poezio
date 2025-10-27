@@ -10,6 +10,7 @@ steps:
     commands:
       - apt-get update && apt-get install -y libidn11-dev git python3-dev
       - uv python pin ${TAG}
+      - uv venv
       - uv pip install git+https://codeberg.org/poezio/slixmpp.git#egg=slixmpp
       - uv sync --all-groups --all-extras
       - uv run py.test -v test/
@@ -19,3 +20,4 @@ matrix:
     - "3.11"
     - "3.12"
     - "3.13"
+    - "3.14"

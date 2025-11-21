@@ -396,7 +396,7 @@ class CommandCore:
 
         room = room.lower()
 
-        # Has the nick been specified explicitely when joining
+        # Has the nick been specified explicitly when joining
         config_nick = False
         if nick == '':
             config_nick = True

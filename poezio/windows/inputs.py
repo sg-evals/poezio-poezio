@@ -275,7 +275,7 @@ class Input(Win):
                        quotify: bool = True,
                        override: bool = False) -> bool:
         """
-        Complete the argument at position ``argument_postion`` in the input.
+        Complete the argument at position ``argument_position`` in the input.
         If ``quotify`` is ``True``, then the completion will operate on block of words
         (e.g. "toto titi") whereas if it is ``False``, it will operate on words (e.g
         "toto", "titi").

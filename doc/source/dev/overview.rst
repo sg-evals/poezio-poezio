@@ -22,7 +22,7 @@ any time, it contains the global commands, the xmpp event handlers, the list
 of open tabs, etc. Most objects in poezio have a self.core attribute
 referencing the **Core** (it’s a singleton, so there is never more than one
 instance). **Core** also contains the main loop of the application, which then
-dispatchs the I/O events (keypress) to the appropriate methods.
+dispatches the I/O events (keypress) to the appropriate methods.
 
 But the main loop is not the most important thing in poezio; because it is an
 IM client, it is essentially event-driven. The event part is handled by

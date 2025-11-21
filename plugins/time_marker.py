@@ -25,7 +25,7 @@ You can configure the minimum delay between two messages, to display the time ma
 Usage
 -----
 
-Messages like “2 hours, 25 minutes passed…” are automatically displayed into the converstation. You don’t need to (and can’t) do anything.
+Messages like “2 hours, 25 minutes passed…” are automatically displayed into the conversation. You don’t need to (and can’t) do anything.
 
 """
 

@@ -164,7 +164,7 @@ def get_commands(commands: CommandCore, completions: CompletionCore, plugin_mana
             "desc": (
                 "Bookmark Local: Bookmark locally the specified room "
                 "(you will then auto-join it on each poezio start). This"
-                " commands uses almost the same syntaxe as /join. Type "
+                " commands uses almost the same syntax as /join. Type "
                 "/help join for syntax examples. Note that when typing "
                 '"/bookmark" on its own, the room will be bookmarked '
                 "with the nickname you're currently using in this room "

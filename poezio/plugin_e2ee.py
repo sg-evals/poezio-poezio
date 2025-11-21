@@ -123,7 +123,7 @@ class E2EEPlugin(BasePlugin):
     #: Used to figure out what messages to attempt decryption for. Also used
     #: in combination with `tag_whitelist` to avoid removing encrypted tags
     #: before sending. If multiple tags are present, a handler will be
-    #: registered for each invididual tag/ns pair under <message/>, as opposed
+    #: registered for each individual tag/ns pair under <message/>, as opposed
     #: to a single handler for all tags combined.
     encrypted_tags: Optional[List[Tuple[str, str]]] = None
 
@@ -161,7 +161,7 @@ class E2EEPlugin(BasePlugin):
         self.api.add_event_handler('conversation_msg', self._decrypt_wrapper, priority=0)
         self.api.add_event_handler('private_msg', self._decrypt_wrapper, priority=0)
 
-        # Register a handler for each invididual tag/ns pair in encrypted_tags
+        # Register a handler for each individual tag/ns pair in encrypted_tags
         # as well. as _msg handlers only include messages with a <body/>.
         if self.encrypted_tags is not None:
             default_ns = self.core.xmpp.default_ns

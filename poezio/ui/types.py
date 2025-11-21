@@ -78,7 +78,7 @@ class LoggableTrait:
 
 
 class PersistentInfoMessage(InfoMessage, LoggableTrait):
-    """Information message thatt will be logged"""
+    """Information message that will be logged"""
     pass
 
 

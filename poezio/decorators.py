@@ -80,7 +80,7 @@ class RefreshWrapper:
 
     def always(self, func: T) -> T:
         """
-        Decorator that refreshs the UI no matter what after the function
+        Decorator that refreshes the UI no matter what after the function
         """
         def after(result: Any, args, kwargs) -> Any:
             if self.core is not None:

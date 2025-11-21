@@ -75,7 +75,7 @@ class PrivateTab(OneToOneTab):
 
     @property
     def log_name(self) -> str:
-        """Overriden from ChatTab because this is a case where we want the full JID"""
+        """Overridden from ChatTab because this is a case where we want the full JID"""
         return self.jid.full
 
     def remote_user_color(self):

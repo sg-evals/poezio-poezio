@@ -193,7 +193,7 @@ Plugin index
     Send Delayed
         :ref:`Documentation <senddelayed-plugin>`
 
-        Program the sending of futur messages.
+        Program the sending of future messages.
 
     Simple notify
         :ref:`Documentation <simplenotify-plugin>`
@@ -267,7 +267,7 @@ Plugin index
         Double the first word of each sentence.
 
     PointPoint
-        :ref:`Documention <pointpoint-plugin>`
+        :ref:`Documentation <pointpoint-plugin>`
 
         Insert dots in your messages.
 

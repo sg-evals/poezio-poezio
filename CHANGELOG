@@ -247,7 +247,7 @@ Andrey Utkin, root.
 - Allow /embed in chat tabs (#3449)
 - Allow /upload in chat tabs
 - Properly identify MUC-PMs for normal messages and chatstates (#3491)
-- /server_cycle: stricly match specified domain (#3412)
+- /server_cycle: strictly match specified domain (#3412)
 - Breaking: -v/--version previously for internal purposes now returns version
   as expected (#3429)
 - Improve highlighting regex (#3433)
@@ -389,7 +389,7 @@ Andrey Utkin, root.
   (inviting a specific JID to this MUC)
 - Themes and plugins are now loaded using a set of paths instead
   of only a specific directory.
-- The OTR plugin has been completly rewritten
+- The OTR plugin has been completely rewritten
 - The completion can now complete the current argument in the input,
   instead of only the last one.
 - Poezio now periodically pings the server to detect connection loss
@@ -489,7 +489,7 @@ Codename ”Koshie & Mathieui”
 - One to one conversations
 - Roster search
 - Add/remove/accept/deny contact in the roster
-- Resizable mini-buffer displaying various informations
+- Resizable mini-buffer displaying various information
 - All colors can be changed with a theme file
 - Command auto-completion
 - /say and // commands
@@ -500,7 +500,7 @@ Codename ”Koshie & Mathieui”
 - auto-rejoin when kicked from a MUC
 - The number of lines available to scroll down is displayed
 - Possibility to use a modified nickname automatically when a nick is reserved
-- A line separates the alread-read messages from the new messages
+- A line separates the already-read messages from the new messages
 - Information messages are more colored
 - Man page added
 - bugfixes
@@ -536,7 +536,7 @@ Codename ”Koshie & Mathieui”
 - A minimal Vcard can be set
 - Proxies are handled
 - Status changes can be hidden if the user didn't talk for a long time
-- A line displays informations about rooms we are in (new messages, hl, etc)
+- A line displays information about rooms we are in (new messages, hl, etc)
 - Highlights are handled (we can specify a list of words)
 - Various new commands (topic, kick, set, win)
 - Password-protected MUCs are handled

@@ -48,7 +48,7 @@ etc.), to build C modules, and the slixmpp python library. You also need
 aiodns if you want SRV record support.
 
 The easiest way to have up-to-date dependencies and to be able to test
-this developement version is to use the ``update.sh`` script that relies on
+this development version is to use the ``update.sh`` script that relies on
 the uv_ tool.
 
 You can then launch poezio with
@@ -154,7 +154,7 @@ Thanks
     - Ovart - Testing
     - Koshie - Donation
     - Gapan - Makefile
-    - FlashCode (weechat dev) - Useful advices on how to use ncurses efficiently
+    - FlashCode (weechat dev) - Useful advice on how to use ncurses efficiently
     - And all the people using and testing poezio, and especially the ones present
       on the jabber chatroom doing bug reports and/or feature requests.
 

@@ -1,0 +1,12 @@
+[files]
+extend-exclude = ["doc/source/theme/sphinx_rtd_theme/static/"]
+
+[default.extend-words]
+allo = "allo"
+ba = "ba"
+caf = "caf"
+fo = "fo"
+fpr = "fpr"
+hel = "hel"
+muc = "muc"
+toi = "toi"

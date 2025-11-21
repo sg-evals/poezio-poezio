@@ -7,6 +7,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use std::cell::RefCell;
 use std::path::Path;
+use std::sync::LazyLock;
 
 #[derive(Debug, Default)]
 pub struct Sticker {
@@ -22,8 +23,7 @@ impl ObjectSubclass for Sticker {
 
 impl ObjectImpl for Sticker {
     fn properties() -> &'static [glib::ParamSpec] {
-        use once_cell::sync::Lazy;
-        static PROPERTIES: Lazy<Vec<glib::ParamSpec>> = Lazy::new(|| {
+        static PROPERTIES: LazyLock<Vec<glib::ParamSpec>> = LazyLock::new(|| {
             vec![
                 glib::ParamSpecString::builder("filename")
                     .nick("Filename")

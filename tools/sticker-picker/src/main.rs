@@ -11,13 +11,17 @@ use sticker::StickerType as Sticker;
 fn main() {
     let app = gtk::Application::builder()
         .application_id("io.poez.StickerPicker")
-        .flags(gio::ApplicationFlags::HANDLES_OPEN)
+        .flags(gio::ApplicationFlags::NON_UNIQUE | gio::ApplicationFlags::HANDLES_OPEN)
         .build();
 
     let quit = gio::SimpleAction::new("quit", None);
     app.set_accels_for_action("app.quit", &["<Control>q"]);
     app.add_action(&quit);
-    quit.connect_activate(glib::clone!(@weak app => move |_, _| app.quit()));
+    quit.connect_activate(glib::clone!(
+        #[weak]
+        app,
+        move |_, _| app.quit()
+    ));
 
     app.connect_open(move |app, directories, _| {
         let path = match directories {

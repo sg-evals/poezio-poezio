@@ -127,7 +127,7 @@ def _parse_message(msg: SMessage) -> Dict:
         'time': forwarded['delay']['stamp'],
         'jid': message['from'],
         'text': message['body'],
-        'identifier': message['origin-id']
+        'identifier': message['id']
     }
 
 

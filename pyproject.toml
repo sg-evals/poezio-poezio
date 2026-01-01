@@ -33,11 +33,7 @@ classifiers = [
 keywords = ['jabber', 'xmpp', 'client', 'chat', 'im', 'console']
 
 dependencies = [
-    'slixmpp>=1.10.0',
-    'aiodns>=1.1.1',
-    'pycares>=2.3.0',
-    'pyasn1_modules>=0.2.1',
-    'pyasn1>=0.4.2',
+    'slixmpp>=1.12.0',
     'setuptools'
 ]
 

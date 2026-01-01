@@ -186,7 +186,7 @@ async def fetch_history(tab: tabs.ChatTab,
                 end -= timedelta(microseconds=1)
                 break
     if end is None:
-        end = datetime.now()
+        end = datetime.now() + timedelta(seconds=1)
     end = to_utc(end)
     end_str = datetime.strftime(end, '%Y-%m-%dT%H:%M:%SZ')
 

@@ -9,7 +9,7 @@ labels:
 
 steps:
   build-container:
-    image: woodpeckerci/plugin-docker-buildx
+    image: woodpeckerci/plugin-docker-buildx:6.0.2
     settings:
       repo: codeberg.org/poezio/poezio
       registry: codeberg.org

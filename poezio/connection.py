@@ -16,6 +16,7 @@ import subprocess
 import sys
 import base64
 import random
+import ssl
 from pathlib import Path
 
 import slixmpp
@@ -232,6 +233,19 @@ class Connection(slixmpp.ClientXMPP):
         if ping_interval > 0:
             self.plugin['xep_0199'].enable_keepalive(ping_interval,
                                                      timeout_delay)
+
+    def get_ssl_context(self) -> ssl.SSLContext:
+        """
+        Override the slixmpp-provided sslcontext if the user configured
+        poezio to not check certificates at all
+        (e.g. when testing on localhost)
+        """
+        ctx = super().get_ssl_context()
+        verify = config.getbool('tls_verify_cert', True)
+        if not verify:
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+        return ctx
 
     def start(self):
         """

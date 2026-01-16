@@ -97,6 +97,12 @@ and certificate validation.
         anonymous mode and changing servers often. Dangerous in other cases, from a
         security perspective.
 
+    tls_verify_cert
+
+        **Default value:** ``false``
+
+        Skip certificate PKI validation (and hostname checking). Useful when testing
+        things out on a local network, dangerous otherwise.
 
 
 Account

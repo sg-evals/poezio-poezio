@@ -145,6 +145,7 @@ DEFAULT_CONFIG: ConfigDict = {
         'use_remote_bookmarks': True,
         'user_list_sort': 'desc',
         'use_tab_nicks': True,
+        'tls_verify_cert': True,
         'vertical_tab_list_size': 20,
         'vertical_tab_list_sort': 'desc',
         'whitespace_interval': 300,

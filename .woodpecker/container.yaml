@@ -1,8 +1,11 @@
 when:
-  - event: [ push, tag, release, manual ]
+  - event: [ manual ]
+  - event: [ push, tag, release ]
     branch: test-ci-build
     path:
-      include: ["Dockerfile", "poezio/**/*", "plugins/*"]
+      include: ["Dockerfile", "poezio/**/*", "plugins/*", ".woodpecker/*"]
+  - event: cron
+    cron: container
 
 labels:
   platform: linux/amd64

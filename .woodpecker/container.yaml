@@ -1,8 +1,8 @@
 when:
-  event: [ push, tag, release, manual ]
-  branch: test-ci-build
-  path:
-    include: ["Dockerfile", "poezio/**/*", "plugins/*"]
+  - event: [ push, tag, release, manual ]
+    branch: test-ci-build
+    path:
+      include: ["Dockerfile", "poezio/**/*", "plugins/*"]
 
 labels:
   platform: linux/amd64
@@ -12,11 +12,11 @@ steps:
     image: woodpeckerci/plugin-docker-buildx:6.0.2
     settings:
       repo: codeberg.org/poezio/poezio
+      platforms: linux/amd64,linux/arm64
       registry: codeberg.org
       dockerfile: Dockerfile
       tags: latest
       username: mathieui
       password:
-        from_secret:
-          codeberg_token
+        from_secret: codeberg_token
 

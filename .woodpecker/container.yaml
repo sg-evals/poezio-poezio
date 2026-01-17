@@ -1,22 +1,25 @@
 when:
-  event: [ push, tag, release, manual ]
-  branch: main
-  path:
-    include: ["Dockerfile", "poezio/**/*", "plugins/*"]
+  - event: [ manual ]
+  - event: [ push, tag, release ]
+    branch: main
+    path:
+      include: ["Dockerfile", "poezio/**/*", "plugins/*", ".woodpecker/*"]
+  - event: cron
+    cron: container
 
 labels:
   platform: linux/amd64
 
 steps:
   build-container:
-    image: woodpeckerci/plugin-docker-buildx
+    image: woodpeckerci/plugin-docker-buildx:6.0.2
     settings:
       repo: codeberg.org/poezio/poezio
+      platforms: linux/amd64,linux/arm64
       registry: codeberg.org
       dockerfile: Dockerfile
       tags: latest
       username: mathieui
       password:
-        from_secret:
-          codeberg_token
+        from_secret: codeberg_token
 

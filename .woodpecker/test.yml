@@ -6,7 +6,7 @@ labels:
 
 steps:
   pytest:
-    image: codeberg.org/poezio/woodpecker-slixmpp
+    image: codeberg.org/poezio/slixmpp:ci
     commands:
       - apt-get update && apt-get install -y libidn11-dev git python3-dev
       - uv python pin ${TAG}

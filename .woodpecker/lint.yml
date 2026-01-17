@@ -6,7 +6,7 @@ labels:
 
 steps:
   mypy-fixed:
-    image: codeberg.org/poezio/woodpecker-slixmpp
+    image: codeberg.org/poezio/slixmpp:ci
     commands:
       - apt-get update && apt-get install -y libidn11-dev python3-dev
       - uv sync --all-extras
@@ -15,7 +15,7 @@ steps:
       - uv run mypy --ignore-missing-imports ./plugins
 
   mypy-latest:
-    image: codeberg.org/poezio/woodpecker-slixmpp
+    image: codeberg.org/poezio/slixmpp:ci
     commands:
       - apt-get update && apt-get install -y libidn11-dev git python3-dev
       - uv sync --all-extras
@@ -24,7 +24,7 @@ steps:
       - uv run mypy --ignore-missing-imports ./plugins
 
   pylint:
-    image: codeberg.org/poezio/woodpecker-slixmpp
+    image: codeberg.org/poezio/slixmpp:ci
     commands:
       - apt-get update && apt-get install -y libidn11-dev git python3-dev
       - uv pip install git+https://codeberg.org/poezio/slixmpp.git#egg=slixmpp
@@ -32,6 +32,6 @@ steps:
       - uv run pylint -E poezio plugins
 
   typos:
-    image: codeberg.org/poezio/woodpecker-slixmpp
+    image: codeberg.org/poezio/slixmpp:ci
     commands:
       - typos

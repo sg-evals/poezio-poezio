@@ -28,6 +28,7 @@ from poezio.ui.types import (
     Message,
     MucOwnJoinMessage,
     MucOwnLeaveMessage,
+    PersistentInfoMessage,
 )
 
 if TYPE_CHECKING:
@@ -40,6 +41,15 @@ log = logging.getLogger(__name__)
 
 
 class CorrectionError(Exception):
+    pass
+
+
+class DeletionError(Exception):
+    """
+    Error raised when trying to delete a message from the text buffer and
+    failing the permission check (either similar user, similar jid, or
+    moderated message.
+    """
     pass
 
 
@@ -251,6 +261,48 @@ class TextBuffer:
         for window in self._windows:
             window.modify_message(old_id, msg)
         return msg
+
+    def delete_message(self, orig_id: str, *,
+                       jid: Optional[JID] = None,
+                       user: Optional[User] = None,
+                       moderation: bool = False,
+                       tombstone: Optional[str] = None) -> bool:
+        """
+        Remove a message from the buffer, either due to XEP-0424 or XEP-0425.
+        0425 sets the moderation flag, bypassing other checks, while
+        otherwise MUC user or bare jid has to match.
+
+        Optionally add a tombstone.
+        """
+        orig_id, i = self._find_message(orig_id)
+
+        if i == -1:
+            log.debug(
+                'Message %s not found in text_buffer, abort deletion.',
+                orig_id)
+            return False
+        message = self.messages[i]
+        if moderation:
+            pass
+        elif user and hasattr(message, 'user'):
+            if user != message.user:
+                raise DeletionError(
+                    f'Retraction failed: {user} and '
+                    f'{message.user} are different users!')
+        elif jid and hasattr(message, 'jid'):
+            if jid.bare != message.jid.bare:
+                raise DeletionError(
+                    f'Retraction failed: {jid.bare} and '
+                    f'{message.jid.bare} are different jids!')
+        else:
+            raise DeletionError(
+                "no jid, no user, no moderation, should not happen"
+            )
+        if tombstone:
+            self.messages[i] = PersistentInfoMessage(tombstone)
+        else:
+            del self.messages[i]
+        return True
 
     def modify_message(self,
                        txt: str,

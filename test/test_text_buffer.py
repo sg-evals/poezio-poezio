@@ -5,6 +5,7 @@ from pytest import fixture, raises
 
 from poezio.text_buffer import (
     CorrectionError,
+    DeletionError,
     TextBuffer,
     HistoryGap,
 )
@@ -240,3 +241,40 @@ def test_modify_message(buf2048):
 
     with raises(CorrectionError):
         buf2048.modify_message("coucou 4", "repl3", "repl4")
+
+
+def test_delete_message(buf2048):
+    user = User("toto", "owner", "", "xa", "moderator", JID("toto@titi"), color="red")
+    user2 = User("titi", "user", "", "xa", "moderator", JID("titi@toto"), color="blue")
+    msg1 = Message('1', 'q', identifier="1")
+    msg2 = Message('2', 's', identifier="2", jid=JID("a@b"))
+    msg3 = Message('3', 'd', identifier="3", user=user)
+    msg4 = Message('4', 'f', identifier="4")
+    msg5 = Message('5', 'g', identifier="5")
+    msg6 = Message('6', 'h', identifier="6")
+    msgs = [msg1, msg2, msg3, msg4, msg5, msg6]
+    for msg in msgs:
+        buf2048.add_message(msg)
+
+    buf2048.delete_message("4", moderation=True)
+    assert buf2048.messages[3].txt == "5"
+
+    buf2048.delete_message("5", moderation=True, tombstone="deleted by toto")
+    assert "deleted by toto" in buf2048.messages[3].txt
+
+    with raises(DeletionError):
+        buf2048.delete_message("2", jid=JID("c@d"))
+
+    with raises(DeletionError):
+        buf2048.delete_message("3", user=user2)
+
+    with raises(DeletionError):
+        buf2048.delete_message("3")
+
+    assert not buf2048.delete_message("none")
+
+    buf2048.delete_message("2", jid=JID("a@b"))
+    assert buf2048.messages[1].txt == "3"
+
+    buf2048.delete_message("3", user=user)
+    assert "deleted by" in buf2048.messages[1].txt

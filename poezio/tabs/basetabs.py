@@ -641,7 +641,6 @@ class ChatTab(Tab):
         )
         if message:
             self.log_message(message)
-            self.text_win.modify_message(message.identifier, message)
             self.core.refresh_window()
             return True
         return False
@@ -1079,7 +1078,6 @@ class OneToOneTab(ChatTab):
         """
         new_msg = self._text_buffer.ack_message(msg_id, msg_jid)
         if new_msg:
-            self.text_win.modify_message(msg_id, new_msg)
             self.core.refresh_window()
 
     def nack_message(self, error: str, msg_id: str, msg_jid: JID):
@@ -1088,7 +1086,6 @@ class OneToOneTab(ChatTab):
         """
         new_msg = self._text_buffer.nack_message(error, msg_id, msg_jid)
         if new_msg:
-            self.text_win.modify_message(msg_id, new_msg)
             self.core.refresh_window()
             return True
         return False

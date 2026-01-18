@@ -246,6 +246,10 @@ class TextBuffer:
         msg.ack = value
         if append:
             msg.txt += append
+        # The message itself has not changed but we modify it in the buffer
+        # to display the ack element without a full rebuild
+        for window in self._windows:
+            window.modify_message(old_id, msg)
         return msg
 
     def modify_message(self,
@@ -304,6 +308,8 @@ class TextBuffer:
             revisions=msg.revisions + 1,
             jid=jid)
         self.messages[i] = message
+        for window in self._windows:
+            window.modify_message(orig_id, message)
         log.debug('Replacing message %s with %s.', orig_id, new_id)
         return message
 

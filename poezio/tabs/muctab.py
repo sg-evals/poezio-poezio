@@ -1281,7 +1281,6 @@ class MucTab(ChatTab):
             jid=jid)
         if message:
             self.log_message(message)
-            self.text_win.modify_message(message.identifier, message)
             return highlight
         return False
 

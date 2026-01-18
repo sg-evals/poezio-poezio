@@ -44,7 +44,12 @@ from poezio import multiuserchat as muc
 from poezio import timed_events
 from poezio import windows
 from poezio import xhtml
-from poezio.common import to_utc
+from poezio.common import (
+    to_utc,
+    dissect_presence,
+    DissectedPresence,
+    PresenceError,
+)
 from poezio.config import config, get_image_cache
 from poezio.core.structs import Command
 from poezio.decorators import refresh_wrapper, command_args_parser
@@ -274,6 +279,9 @@ class MucTab(ChatTab):
         nick = None
         for user in self.users:
             if user.nick == nick_or_jid:
+                # No JID found for the user: abort
+                if user.jid is None:
+                    break
                 jid = JID(user.jid.bare)
                 nick = user.nick
                 break
@@ -673,25 +681,23 @@ class MucTab(ChatTab):
         # If presence is coming from MUC barejid, ignore.
         if not presence['from'].resource:
             return None
-        dissected_presence = dissect_presence(presence)
-        from_nick, _, affiliation, show, status, role, jid, typ = dissected_presence
-        if typ == 'unavailable':
+        pres = dissect_presence(presence)
+        if pres.typ == 'unavailable':
             return
         # Prevent wonky situation when joining a room with spotty connectivity
         # and which could lead to multiple presences of the same user if we are
         # unlucky.
-        user = self.get_user_by_name(from_nick)
+        user = self.get_user_by_name(pres.from_nick)
         if not user:
-            user_color = self.search_for_color(from_nick)
-            user = User(from_nick, affiliation, show, status, role, jid,
-                        user_color)
+            user_color = self.search_for_color(pres.from_nick)
+            user = User.from_presence_and_color(pres, user_color)
             self.users.append(user)
         else:
-            user.update(affiliation, show, status, role)
+            user.update(pres.affiliation, pres.show, pres.status, pres.role)
         self.core.events.trigger('muc_join', presence, self)
         if own:
             status_codes = presence['muc']['status_codes']
-            self.own_join(from_nick, user, status_codes)
+            self.own_join(pres.from_nick, user, status_codes)
 
     def own_join(self, from_nick: str, new_user: User, status_codes: Set[int]) -> None:
         """
@@ -766,37 +772,35 @@ class MucTab(ChatTab):
         # If presence is coming from MUC barejid, ignore.
         if not presence['from'].resource:
             return None
-        dissected_presence = dissect_presence(presence)
-        from_nick, from_room, affiliation, show, status, role, jid, typ = dissected_presence
+        pres = dissect_presence(presence)
         change_nick = 303 in status_codes
-        kick = 307 in status_codes and typ == 'unavailable'
-        ban = 301 in status_codes and typ == 'unavailable'
-        shutdown = 332 in status_codes and typ == 'unavailable'
-        server_initiated = 333 in status_codes and typ == 'unavailable'
-        non_member = 322 in status_codes and typ == 'unavailable'
-        user = self.get_user_by_name(from_nick)
+        kick = 307 in status_codes and pres.typ == 'unavailable'
+        ban = 301 in status_codes and pres.typ == 'unavailable'
+        shutdown = 332 in status_codes and pres.typ == 'unavailable'
+        server_initiated = 333 in status_codes and pres.typ == 'unavailable'
+        non_member = 322 in status_codes and pres.typ == 'unavailable'
+        user = self.get_user_by_name(pres.from_nick)
         # New user
-        if not user and typ != "unavailable":
-            user_color = self.search_for_color(from_nick)
+        if not user and pres.typ != "unavailable":
+            user_color = self.search_for_color(pres.from_nick)
             self.core.events.trigger('muc_join', presence, self)
-            self.on_user_join(from_nick, affiliation, show, status, role, jid,
-                              user_color)
+            self.on_user_join(pres, user_color)
         elif user is None:
-            log.error('BUG: User %s in %s is None', from_nick, self.jid)
+            log.error('BUG: User %s in %s is None', pres.from_nick, self.jid)
             return
         elif change_nick:
             self.core.events.trigger('muc_nickchange', presence, self)
-            self.on_user_nick_change(presence, user, from_nick)
+            self.on_user_nick_change(presence, user, pres.from_nick)
         elif ban:
             self.core.events.trigger('muc_ban', presence, self)
             self.core.on_user_left_private_conversation(
-                from_room, user, status)
-            self.on_user_banned(presence, user, from_nick)
+                pres.from_room, user, pres.status)
+            self.on_user_banned(presence, user, pres.from_nick)
         elif kick and not server_initiated:
             self.core.events.trigger('muc_kick', presence, self)
             self.core.on_user_left_private_conversation(
-                from_room, user, status)
-            self.on_user_kicked(presence, user, from_nick)
+                pres.from_room, user, pres.status)
+            self.on_user_kicked(presence, user, pres.from_nick)
         elif shutdown:
             self.core.events.trigger('muc_shutdown', presence, self)
             self.on_muc_shutdown()
@@ -804,9 +808,10 @@ class MucTab(ChatTab):
             self.core.events.trigger('muc_shutdown', presence, self)
             self.on_non_member_kicked()
         # user quit
-        elif typ == 'unavailable':
-            self.on_user_leave_groupchat(user, jid, status, from_nick,
-                                         JID(from_room), server_initiated)
+        elif pres.typ == 'unavailable':
+            self.on_user_leave_groupchat(user, pres.jid, pres.status,
+                                         pres.from_nick, JID(pres.from_room),
+                                         server_initiated)
             ns = 'http://jabber.org/protocol/muc#user'
             if presence.xml.find(f'{{{ns}}}x/{{{ns}}}destroy') is not None:
                 info = f'Room {self.jid} was destroyed.'
@@ -820,8 +825,9 @@ class MucTab(ChatTab):
                 self.core.information(info, 'Info')
         # status change
         else:
-            self.on_user_change_status(user, from_nick, from_room, affiliation,
-                                       role, show, status)
+            self.on_user_change_status(user, pres.from_nick, pres.from_room,
+                                       pres.affiliation, pres.role, pres.show,
+                                       pres.status)
 
     def on_non_member_kicked(self) -> None:
         """We have been kicked because the MUC is members-only"""
@@ -843,13 +849,11 @@ class MucTab(ChatTab):
         )
         self.disconnect()
 
-    def on_user_join(self, from_nick: str, affiliation: str, show: str, status: str, role: str, jid: JID,
-                     color: str) -> None:
+    def on_user_join(self, pres: DissectedPresence, color: str) -> None:
         """
         When a new user joins the groupchat
         """
-        user = User(from_nick, affiliation, show, status, role, jid,
-                    color)
+        user = User.from_presence_and_color(pres, color)
         bisect.insort_left(self.users, user)
         hide_exit_join = config.get_by_tabname('hide_exit_join',
                                                self.general_jid)
@@ -863,10 +867,10 @@ class MucTab(ChatTab):
             info_col = dump_tuple(theme.COLOR_INFORMATION_TEXT)
             spec_col = dump_tuple(theme.COLOR_JOIN_CHAR)
             char_join = theme.CHAR_JOIN
-            if not jid.full:
+            if not pres.jid or not pres.jid.full:
                 msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}%(nick)s'
                        '\x19%(info_col)s} joined the room') % {
-                           'nick': from_nick,
+                           'nick': pres.from_nick,
                            'spec': char_join,
                            'color': color,
                            'info_col': info_col,
@@ -877,15 +881,15 @@ class MucTab(ChatTab):
                        '\x19%(info_col)s} (\x19%(jid_color)s}%(jid)s\x19'
                        '%(info_col)s}) joined the room') % {
                            'spec': char_join,
-                           'nick': from_nick,
+                           'nick': pres.from_nick,
                            'color': color,
-                           'jid': jid.full,
+                           'jid': pres.jid.full,
                            'info_col': info_col,
                            'jid_color': dump_tuple(theme.COLOR_MUC_JID),
                            'color_spec': spec_col,
                        }
             self.add_message(PersistentInfoMessage(msg))
-        self.core.on_user_rejoined_private_conversation(self.jid.bare, from_nick)
+        self.core.on_user_rejoined_private_conversation(self.jid.bare, pres.from_nick)
 
     def on_user_nick_change(self, presence: Presence, user: User, from_nick: str) -> None:
         new_nick = presence['muc']['item']['nick']
@@ -2116,7 +2120,7 @@ class MucTab(ChatTab):
             userlist = [user.nick for user in self.users]
             if self.own_nick in userlist:
                 userlist.remove(self.own_nick)
-            jidlist = [user.jid.bare for user in self.users]
+            jidlist = [user.jid.bare for user in self.users if user.jid is not None]
             if self.core.xmpp.boundjid.bare in jidlist:
                 jidlist.remove(self.core.xmpp.boundjid.bare)
             userlist.extend(jidlist)
@@ -2457,25 +2461,3 @@ class MucTab(ChatTab):
             'completion':
             self.completion_request_voice
         }])
-
-
-class PresenceError(Exception):
-    pass
-
-
-def dissect_presence(presence: Presence) -> Tuple[str, str, str, str, str, str, JID, str]:
-    """
-    Extract relevant information from a presence
-    """
-    from_nick = presence['from'].resource
-    from_room = presence['from'].bare
-    # Check if it's not an error presence.
-    if presence['type'] == 'error':
-        raise PresenceError(presence)
-    affiliation = presence['muc']['affiliation']
-    show = presence['show']
-    status = presence['status']
-    role = presence['muc']['role']
-    jid = presence['muc']['jid']
-    typ = presence['type']
-    return from_nick, from_room, affiliation, show, status, role, jid, typ

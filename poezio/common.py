@@ -15,6 +15,7 @@ from datetime import (
 )
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
+from dataclasses import dataclass
 
 import os
 import subprocess
@@ -23,7 +24,7 @@ import string
 import logging
 import itertools
 
-from slixmpp import Message
+from slixmpp import Message, Presence, JID
 from poezio.poezio_shlex import shlex
 
 log = logging.getLogger(__name__)
@@ -559,3 +560,39 @@ def get_error_message(stanza: Message, deprecated: bool = False) -> str:
             'body': body
         }
     return message
+
+
+class PresenceError(Exception):
+    pass
+
+
+@dataclass
+class DissectedPresence:
+    from_nick: str
+    from_room: str
+    affiliation: str
+    show: str
+    status: str
+    role: str
+    jid: Optional[JID]
+    typ: str
+    occupant_id: str
+
+
+def dissect_presence(presence: Presence) -> DissectedPresence:
+    """
+    Extract relevant information from a presence
+    """
+    from_nick = presence['from'].resource
+    from_room = presence['from'].bare
+    # Check if it's not an error presence.
+    if presence['type'] == 'error':
+        raise PresenceError(presence)
+    affiliation = presence['muc']['affiliation']
+    show = presence['show']
+    status = presence['status']
+    role = presence['muc']['role']
+    jid = presence['muc']['jid']
+    typ = presence['type']
+    occupant_id = presence['occupant-id']
+    return DissectedPresence(from_nick, from_room, affiliation, show, status, role, jid, typ, occupant_id)

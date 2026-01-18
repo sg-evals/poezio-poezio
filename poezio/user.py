@@ -15,6 +15,7 @@ from hashlib import md5
 from typing import Optional, Tuple
 
 from poezio import xhtml, colors
+from poezio.common import DissectedPresence
 from poezio.theming import get_theme
 from slixmpp import JID
 
@@ -49,6 +50,19 @@ class User:
             self.change_color(color)
         else:
             self.set_deterministic_color()
+
+    @staticmethod
+    def from_presence_and_color(pres: DissectedPresence, color: str) -> 'User':
+        """Build a user directly from a muc presence"""
+        return User(
+            nick=pres.from_nick,
+            affiliation=pres.affiliation,
+            role=pres.role,
+            status=pres.status,
+            show=pres.show,
+            jid=pres.jid,
+            color=color,
+        )
 
     def set_deterministic_color(self) -> None:
         theme = get_theme()

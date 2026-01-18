@@ -1,12 +1,14 @@
 """
 Tests for the TextBuffer class
 """
-from pytest import fixture
+from pytest import fixture, raises
 
 from poezio.text_buffer import (
+    CorrectionError,
     TextBuffer,
     HistoryGap,
 )
+from poezio.user import User
 
 from poezio.ui.types import (
     Message,
@@ -14,6 +16,8 @@ from poezio.ui.types import (
     MucOwnJoinMessage,
     MucOwnLeaveMessage,
 )
+
+from slixmpp import JID
 
 
 @fixture(scope='function')
@@ -198,3 +202,41 @@ def test_add_history_empty(buf2048):
     buf2048.add_message(msg1)
     buf2048.add_history_messages([msg2, msg3, msg4])
     assert buf2048.messages == [msg2, msg3, msg4, msg1]
+
+
+def test_modify_message(buf2048):
+    user = User("toto", "owner", "", "xa", "moderator", JID("toto@titi"), color="red")
+    msg1 = Message('1', 'q')
+    msg2 = Message('2', 's', identifier="2", jid=JID("a@b"))
+    msg3 = Message('3', 'd', identifier="3", user=user)
+    msg4 = Message('4', 'f')
+    msgs = [msg1, msg2, msg3, msg4]
+    for msg in msgs:
+        buf2048.add_message(msg)
+
+    buf2048.modify_message("coucou", "2", "repl", jid=JID("a@b"))
+    assert buf2048.messages[0].txt == "1"
+    assert buf2048.messages[1].txt == "coucou"
+    assert buf2048.messages[2].txt == "3"
+    assert buf2048.messages[3].txt == "4"
+
+    buf2048.modify_message("coucou 2", "3", "repl2", user=user)
+    assert buf2048.messages[0].txt == "1"
+    assert buf2048.messages[1].txt == "coucou"
+    assert buf2048.messages[2].txt == "coucou 2"
+    assert buf2048.messages[3].txt == "4"
+
+    buf2048.modify_message("coucou 3", "repl", "repl3", jid=JID("a@b"))
+    assert buf2048.messages[0].txt == "1"
+    assert buf2048.messages[1].txt == "coucou 3"
+    assert buf2048.messages[2].txt == "coucou 2"
+    assert buf2048.messages[3].txt == "4"
+
+    with raises(CorrectionError):
+        buf2048.modify_message("coucou 4", "missing", "repl4", jid=JID("a@b"))
+
+    with raises(CorrectionError):
+        buf2048.modify_message("coucou 4", "repl3", "repl4", user=user)
+
+    with raises(CorrectionError):
+        buf2048.modify_message("coucou 4", "repl3", "repl4")

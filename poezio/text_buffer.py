@@ -332,7 +332,7 @@ class TextBuffer:
         msg = self.messages[i]
         if not isinstance(msg, Message):
             raise CorrectionError('Wrong message type')
-        if msg.user and msg.user is not user:
+        if msg.user and msg.user != user:
             raise CorrectionError("Different users")
         elif msg.delayed:
             raise CorrectionError("Delayed message")

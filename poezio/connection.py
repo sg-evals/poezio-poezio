@@ -208,6 +208,7 @@ class Connection(slixmpp.ClientXMPP):
         self.register_plugin('xep_0377')
         self.register_plugin('xep_0380')
         self.register_plugin('xep_0410')
+        self.register_plugin('xep_0421')
         self.init_plugins()
 
     def set_keepalive_values(self, option=None, value=None):

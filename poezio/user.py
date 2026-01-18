@@ -29,7 +29,7 @@ class User:
     keep track of a user in a Room
     """
     __slots__ = ('last_talked', 'jid', 'chatstate', 'affiliation', 'show',
-                 'status', 'role', 'nick', 'color')
+                 'status', 'role', 'nick', 'color', 'occupant_id')
 
     def __init__(self,
                  nick: str,
@@ -37,15 +37,18 @@ class User:
                  show: str,
                  status: str,
                  role: str,
-                 jid: JID,
-                 color='') -> None:
+                 jid: JID | None,
+                 color='',
+                 *,
+                 occupant_id: Optional[str] = None) -> None:
         # The oldest possible time
         self.last_talked: datetime = datetime(1, 1, 1)
         self.update(affiliation, show, status, role)
         self.change_nick(nick)
-        self.jid: JID = jid
+        self.jid = jid
         self.chatstate: Optional[str] = None
         self.color: Tuple[int, int] = (1, 1)
+        self.occupant_id = occupant_id
         if color != '':
             self.change_color(color)
         else:
@@ -61,6 +64,7 @@ class User:
             status=pres.status,
             show=pres.show,
             jid=pres.jid,
+            occupant_id=pres.occupant_id,
             color=color,
         )
 
@@ -121,7 +125,10 @@ class User:
         return ">%s<" % (self.nick)
 
     def __eq__(self, b) -> bool:
-        return self.role == b.role and self.nick == b.nick
+        if self.occupant_id is not None:
+            return self.occupant_id == b.occupant_id
+        else:
+            return self is b
 
     def __gt__(self, b) -> bool:
         if ROLE_DICT[self.role] == ROLE_DICT[b.role]:

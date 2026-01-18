@@ -1091,7 +1091,7 @@ class MucTab(ChatTab):
 
     def on_user_leave_groupchat(self,
                                 user: User,
-                                jid: JID,
+                                jid: JID | None,
                                 status: str,
                                 from_nick: str,
                                 from_room: JID,
@@ -1099,6 +1099,8 @@ class MucTab(ChatTab):
         """
         When a user leaves a groupchat
         """
+        if not jid:
+            jid = from_room
         self.users.remove(user)
         if self.own_nick == user.nick:
             # We are now out of the room.

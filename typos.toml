@@ -5,6 +5,7 @@ extend-exclude = ["doc/source/theme/sphinx_rtd_theme/static/"]
 allo = "allo"
 ba = "ba"
 caf = "caf"
+consts = "consts"
 fo = "fo"
 fpr = "fpr"
 hel = "hel"

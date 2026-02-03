@@ -5,7 +5,6 @@ These are used in the plugin system added in poezio 0.7.5
 """
 
 from typing import Any, Dict, Set, Optional
-from asyncio import iscoroutinefunction
 from functools import partial
 from configparser import RawConfigParser
 from poezio.timed_events import TimedEvent, DelayedEvent
@@ -105,7 +104,7 @@ class SafetyMetaclass(type):
                     SafetyMetaclass.core.information(traceback.format_exc(),
                                                      'Error')
                     return None
-        if iscoroutinefunction(f):
+        if inspect.iscoroutinefunction(f):
             return async_helper
         return helper
 

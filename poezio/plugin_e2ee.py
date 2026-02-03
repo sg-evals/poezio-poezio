@@ -40,7 +40,7 @@ from poezio.config import config
 from poezio.decorators import command_args_parser
 
 import asyncio
-from asyncio import iscoroutinefunction
+from inspect import iscoroutinefunction
 
 import logging
 log = logging.getLogger(__name__)

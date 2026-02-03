@@ -10,13 +10,14 @@ import asyncio
 import functools
 import collections
 from asyncio import events
+from inspect import iscoroutinefunction
 
 import slixmpp
 
 
 def monkey_patch_asyncio_slixmpp():
     def idle_call(self, callback):
-        if asyncio.iscoroutinefunction(callback):
+        if iscoroutinefunction(callback):
             raise TypeError("coroutines cannot be used with idle_call()")
         handle = events.Handle(callback, [], self)
         self._idle.append(handle)

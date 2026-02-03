@@ -22,6 +22,7 @@ import curses
 from copy import copy
 from math import ceil, log10
 from datetime import datetime
+from inspect import iscoroutinefunction
 from xml.etree import ElementTree as ET
 from xml.sax import SAXParseException
 from typing import (
@@ -351,7 +352,7 @@ class Tab:
             if func:
                 if hasattr(self.input, "reset_completion"):
                     self.input.reset_completion()
-                if asyncio.iscoroutinefunction(func):
+                if iscoroutinefunction(func):
                     asyncio.create_task(func(arg))
                 else:
                     func(arg)

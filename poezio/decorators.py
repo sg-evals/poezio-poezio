@@ -3,7 +3,7 @@ Module containing various decorators
 """
 
 from __future__ import annotations
-from asyncio import iscoroutinefunction
+from inspect import iscoroutinefunction
 
 from typing import (
     cast,

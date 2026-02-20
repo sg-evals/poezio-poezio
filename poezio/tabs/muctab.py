@@ -102,6 +102,7 @@ class MucTab(ChatTab):
     plugin_keys: Dict[str, Callable[..., Any]] = {}
     additional_information: Dict[str, Callable[[str], str]] = {}
     lagged: bool = False
+    supports_occupantid: bool = False
 
     def __init__(self, core: Core, jid: JID, nick: str, password: Optional[str] = None) -> None:
         ChatTab.__init__(self, core, jid)
@@ -681,7 +682,10 @@ class MucTab(ChatTab):
         # If presence is coming from MUC barejid, ignore.
         if not presence['from'].resource:
             return None
-        pres = dissect_presence(presence)
+        pres = dissect_presence(
+            presence,
+            include_occupantid=self.supports_occupantid,
+        )
         if pres.typ == 'unavailable':
             return
         # Prevent wonky situation when joining a room with spotty connectivity
@@ -772,7 +776,10 @@ class MucTab(ChatTab):
         # If presence is coming from MUC barejid, ignore.
         if not presence['from'].resource:
             return None
-        pres = dissect_presence(presence)
+        pres = dissect_presence(
+            presence,
+            include_occupantid=self.supports_occupantid,
+        )
         change_nick = 303 in status_codes
         kick = 307 in status_codes and pres.typ == 'unavailable'
         ban = 301 in status_codes and pres.typ == 'unavailable'

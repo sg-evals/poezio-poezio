@@ -92,13 +92,17 @@ def join_groupchat(
     xmpp = core.xmpp
 
     async def disco_and_join() -> None:
-        has_mam = False
+        has_mam, has_occupant_id = False, False
         try:
             iq = await xmpp.plugin['xep_0030'].get_info(jid=jid)
-            has_mam = 'urn:xmpp:mam:2' in iq['disco_info'].get_features()
+            features = iq['disco_info'].get_features()
+            has_mam = 'urn:xmpp:mam:2' in features
+            has_occupant_id = 'urn:xmpp:occupant-id:0' in features
         except (IqError, IqTimeout):
             pass
         secs: int | None
+        if tab:
+            tab.supports_occupantid = has_occupant_id
         if has_mam or (tab and tab._text_buffer.last_message):
             secs = 0
         else:

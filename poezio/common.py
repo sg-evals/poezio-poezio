@@ -579,7 +579,7 @@ class DissectedPresence:
     occupant_id: str
 
 
-def dissect_presence(presence: Presence) -> DissectedPresence:
+def dissect_presence(presence: Presence, include_occupantid: bool = False) -> DissectedPresence:
     """
     Extract relevant information from a presence
     """
@@ -594,5 +594,7 @@ def dissect_presence(presence: Presence) -> DissectedPresence:
     role = presence['muc']['role']
     jid = presence['muc']['jid']
     typ = presence['type']
-    occupant_id = presence['occupant-id']
+    occupant_id = ''
+    if include_occupantid:
+        occupant_id = presence['occupant-id'] or ''
     return DissectedPresence(from_nick, from_room, affiliation, show, status, role, jid, typ, occupant_id)

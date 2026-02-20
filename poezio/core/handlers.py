@@ -281,6 +281,8 @@ class HandlerCore:
         """
         if message.match('message/muc/invite'):
             return
+        if message.match('message/retract'):
+            return
         if message['type'] == 'groupchat':
             return
         # Differentiate both type of messages, and call the appropriate handler.
@@ -325,6 +327,17 @@ class HandlerCore:
         if not tab.nack_message('\n' + error, message['id'], message['to']):
             tab.add_message(InfoMessage(error))
             self.core.refresh_window()
+
+    async def on_message_retract(self, message: Message):
+        jid_from = message['from']
+        tab = (
+            self.core.tabs.by_name_and_class(
+                jid_from.full, tabs.ChatTab
+            ) or self.core.tabs.by_name_and_class(
+                jid_from.bare, tabs.ChatTab
+            )
+        )
+        tab.handle_retract(message)
 
     async def on_normal_message(self, message: Message):
         """
@@ -486,6 +499,8 @@ class HandlerCore:
         """
         Triggered whenever a message is received from a multi-user chat room.
         """
+        if message.match('message/retract'):
+            return
         room_from = message['from'].bare
 
         if message['type'] == 'error':  # Check if it's an error

@@ -56,7 +56,7 @@ from poezio.decorators import refresh_wrapper, command_args_parser
 from poezio.logger import logger
 from poezio.log_loader import LogLoader, MAMFiller
 from poezio.roster import roster
-from poezio.text_buffer import CorrectionError
+from poezio.text_buffer import CorrectionError, DeletionError
 from poezio.theming import get_theme, dump_tuple
 from poezio.user import User
 from poezio.core.structs import Completion, Status
@@ -501,6 +501,23 @@ class MucTab(ChatTab):
                 'send_chat_states',
                 self.general_jid) and not self.input.get_text():
             self.send_chat_state('active')
+
+    def handle_retract(self, msg: SMessage):
+        to_retract = msg['retract']['id']
+        user = self.get_user_by_name(msg['from'].resource)
+        try:
+            self._text_buffer.delete_message(
+                orig_id=to_retract,
+                user=user,
+                muc=True,
+                tombstone='This message has been retracted.',
+            )
+        except DeletionError as exc:
+            err = exc.args[0]
+            self.core.information(err, 'Warning')
+            log.error('Failed to retract a message: %s', exc)
+
+        self.core.refresh_window()
 
     async def handle_message(self, message: SMessage) -> bool:
         """Parse an incoming message

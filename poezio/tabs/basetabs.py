@@ -48,7 +48,7 @@ from poezio.config import config
 from poezio.decorators import command_args_parser, refresh_wrapper
 from poezio.logger import logger
 from poezio.log_loader import MAMFiller, LogLoader
-from poezio.text_buffer import TextBuffer
+from poezio.text_buffer import TextBuffer, DeletionError
 from poezio.theming import get_theme, dump_tuple
 from poezio.user import User
 from poezio.ui.funcs import truncate_nick
@@ -798,6 +798,10 @@ class ChatTab(Tab):
                 msg['id'] = self.last_sent_message['id']
         self.last_sent_message = msg
 
+    def handle_retract(self, msg: SMessage):
+        """Handle retractions"""
+        raise NotImplementedError()
+
     @command_args_parser.raw
     async def command_correct(self, line: str) -> None:
         """
@@ -1071,6 +1075,22 @@ class OneToOneTab(ChatTab):
         self.add_message(
             PersistentInfoMessage(txt=msg[:-2])
         )
+
+    def handle_retract(self, msg: SMessage):
+        to_retract = msg['retract']['id']
+        jid = msg['from']
+        try:
+            self._text_buffer.delete_message(
+                orig_id=to_retract,
+                jid=jid,
+                muc=False,
+                tombstone='This message has been retracted.',
+            )
+        except DeletionError as exc:
+            err = exc.args[0]
+            self.core.information(err, 'Warning')
+            log.error('Failed to retract a message: %s', exc)
+        self.core.refresh_window()
 
     def ack_message(self, msg_id: str, msg_jid: JID):
         """

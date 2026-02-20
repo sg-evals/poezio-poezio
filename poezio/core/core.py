@@ -304,6 +304,7 @@ class Core:
             ('message_encryption', self.handler.on_encrypted_message),
             ('message_error', self.handler.on_error_message),
             ('message_xform', self.handler.on_data_form),
+            ('message_retract', self.handler.on_message_retract),
             ('muc_ping_changed', self.handler.muc_ping_result),
             ('no_auth', self.handler.on_no_auth),
             ('presence_error', self.handler.on_presence_error),

@@ -226,6 +226,22 @@ class TextBuffer:
                 return (orig_id, i)
         return (orig_id, -1)
 
+    def _find_message_stanza_id(self, orig_id: str) -> Tuple[str, int]:
+        """
+        Find a message in the text buffer from its message id
+        """
+        # When looking for a message, ensure the id doesn't appear in a
+        # message we've removed from our message list. If so return the index
+        # of the corresponding id for the original message instead.
+        orig_id = self.correction_ids.get(orig_id, orig_id)
+
+        for i in range(len(self.messages) - 1, -1, -1):
+            msg = self.messages[i]
+            if hasattr(msg, 'stanza_id'):
+                if msg.stanza_id == orig_id:
+                    return (orig_id, i)
+        return (orig_id, -1)
+
     def ack_message(self, old_id: str, jid: JID) -> Union[None, bool, Message]:
         """Mark a message as acked"""
         return self._edit_ack(1, old_id, jid)
@@ -265,6 +281,7 @@ class TextBuffer:
     def delete_message(self, orig_id: str, *,
                        jid: Optional[JID] = None,
                        user: Optional[User] = None,
+                       muc: bool = False,
                        moderation: bool = False,
                        tombstone: Optional[str] = None) -> bool:
         """
@@ -272,9 +289,15 @@ class TextBuffer:
         0425 sets the moderation flag, bypassing other checks, while
         otherwise MUC user or bare jid has to match.
 
+        In the MUC case we need to search by stanza-id, but in the other cases
+        we need to search by message id.
+
         Optionally add a tombstone.
         """
-        orig_id, i = self._find_message(orig_id)
+        if muc:
+            orig_id, i = self._find_message_stanza_id(orig_id)
+        else:
+            orig_id, i = self._find_message(orig_id)
 
         if i == -1:
             log.debug(
@@ -306,7 +329,7 @@ class TextBuffer:
         else:
             del self.messages[i]
         for window in self._windows:
-            window.modify_message(orig_id, message=tombstone_msg)
+            window.modify_message(message.identifier, message=tombstone_msg)
         return True
 
     def modify_message(self,

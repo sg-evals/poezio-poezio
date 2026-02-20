@@ -306,10 +306,13 @@ class TextWin(Win):
             self.highlights) - self.nb_of_highlights_after_separator - 1
         log.debug("self.hl_pos = %s", self.hl_pos)
 
-    def modify_message(self, old_id, message) -> None:
+    def modify_message(self, old_id: str, message: Optional[BaseMessage]) -> None:
         """
         Find a message, and replace it with a new one
         (instead of rebuilding everything in order to correct a message)
+
+        If "message" is not provided, the message is deleted and not replaced
+        with a new one.
         """
         with_timestamps = config.getbool('show_timestamps')
         nick_size = config.getint('max_nick_length')
@@ -326,11 +329,15 @@ class TextWin(Win):
                     index -= 1
                     if index >= 0:
                         current = self.built_lines[index]
-                index += 1
-                lines = build_lines(
-                    message, self.width, timestamp=with_timestamps, nick_size=nick_size
-                )
-                for line in lines:
-                    self.built_lines.insert(index, line)
+                if message is not None:
                     index += 1
+                    lines = build_lines(
+                        message,
+                        self.width,
+                        timestamp=with_timestamps,
+                        nick_size=nick_size,
+                    )
+                    for line in lines:
+                        self.built_lines.insert(index, line)
+                        index += 1
                 break

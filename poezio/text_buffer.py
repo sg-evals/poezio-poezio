@@ -283,7 +283,8 @@ class TextBuffer:
             return False
         message = self.messages[i]
         if moderation:
-            pass
+            # TODO
+            return
         elif user and hasattr(message, 'user'):
             if user != message.user:
                 raise DeletionError(
@@ -298,10 +299,14 @@ class TextBuffer:
             raise DeletionError(
                 "no jid, no user, no moderation, should not happen"
             )
+        tombstone_msg = None
         if tombstone:
-            self.messages[i] = PersistentInfoMessage(tombstone)
+            tombstone_msg = PersistentInfoMessage(tombstone)
+            self.messages[i] = tombstone_msg
         else:
             del self.messages[i]
+        for window in self._windows:
+            window.modify_message(orig_id, message=tombstone_msg)
         return True
 
     def modify_message(self,

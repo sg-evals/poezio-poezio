@@ -306,8 +306,9 @@ class TextBuffer:
             return False
         message = self.messages[i]
         if moderation:
-            # TODO
-            return
+            # Nothing to do, all moderation requests that come through here
+            # are supposed to be valid.
+            pass
         elif user and hasattr(message, 'user'):
             if user != message.user:
                 raise DeletionError(

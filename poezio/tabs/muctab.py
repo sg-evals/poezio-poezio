@@ -211,7 +211,9 @@ class MucTab(ChatTab):
             self.password or '',
             status=status.message,
             show=status.show,
-            seconds=seconds)
+            seconds=seconds,
+            tab=self,
+        )
 
     def leave_room(self, message: str) -> None:
         if self.joined:
@@ -504,14 +506,46 @@ class MucTab(ChatTab):
             self.send_chat_state('active')
 
     def handle_retract(self, msg: SMessage):
+        """
+        Handle a retraction in a groupchat.
+
+        Message moderation also comes through here, using a slightly different
+        path.
+        """
         to_retract = msg['retract']['id']
-        user = self.get_user_by_name(msg['from'].resource)
+        reason = msg['retract']['reason']
+        reason = f' ({reason})' if reason else ''
+        user = None
+        moderate = False
+        if msg.match('message/retract/moderated'):
+            if self.supports_moderation:
+                moderate = True
+                tombstone = (
+                    f'This message has been moderated'
+                    f'{reason}.'
+                )
+            else:
+                # Possibly a tentative to spoof the moderation feature by
+                # a bad actor. Log the error and do nothing else.
+                log.error(
+                    'Got a moderate request in a room not supporting '
+                    'moderation.'
+                )
+                return
+        else:
+            user = self.get_user_by_name(msg['from'].resource)
+            tombstone = (
+                f'This message has been retracted by '
+                f'{msg["from"].resource}'
+                f'{reason}.'
+            )
         try:
             self._text_buffer.delete_message(
                 orig_id=to_retract,
                 user=user,
                 muc=True,
-                tombstone='This message has been retracted.',
+                moderation=moderate,
+                tombstone=tombstone,
             )
         except DeletionError as exc:
             err = exc.args[0]

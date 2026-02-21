@@ -103,6 +103,7 @@ class MucTab(ChatTab):
     additional_information: Dict[str, Callable[[str], str]] = {}
     lagged: bool = False
     supports_occupantid: bool = False
+    supports_moderation: bool = False
 
     def __init__(self, core: Core, jid: JID, nick: str, password: Optional[str] = None) -> None:
         ChatTab.__init__(self, core, jid)

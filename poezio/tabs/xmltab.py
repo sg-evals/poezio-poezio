@@ -5,11 +5,9 @@ in order to only show the relevant ones, and it can also be frozen or
 unfrozen on demand so that the relevant information is not drowned by
 the traffic.
 """
-import logging
-log = logging.getLogger(__name__)
-
 import curses
 import os
+from typing import Union
 from slixmpp import JID, InvalidJID
 from slixmpp.xmlstream import matcher, StanzaBase
 from slixmpp.xmlstream.tostring import tostring
@@ -22,6 +20,10 @@ from poezio import text_buffer
 from poezio import windows
 from poezio.xhtml import clean_text
 from poezio.decorators import command_args_parser, refresh_wrapper
+from poezio.ui.types import XMLLog
+
+import logging
+log = logging.getLogger(__name__)
 
 
 class MatchJID:
@@ -55,6 +57,8 @@ MATCHERS_MAPPINGS = {
 
 
 class XMLTab(Tab):
+    input: Union[windows.HelpText | windows.CommandInput]
+
     def __init__(self, core):
         Tab.__init__(self, core)
         self.state = 'normal'
@@ -120,7 +124,7 @@ class XMLTab(Tab):
             usage='<filename>',
             desc='Writes the content of the XML buffer into a file.',
             shortdesc='Write in a file.')
-        self.input = self.default_help_message  # type: ignore
+        self.input = self.default_help_message
         self.key_func['^T'] = self.close
         self.key_func['^I'] = self.completion
         self.key_func["KEY_DOWN"] = self.on_scroll_down
@@ -269,7 +273,7 @@ class XMLTab(Tab):
                 msg.time.strftime('%H:%M:%S'),
                 'IN' if msg.incoming else 'OUT',
                 clean_text(msg.txt))
-             for msg in xml))
+             for msg in xml if isinstance(msg, XMLLog)))
         filename = os.path.expandvars(os.path.expanduser(args[0]))
         try:
             with open(filename, 'w') as fd:
@@ -378,7 +382,7 @@ class XMLTab(Tab):
     def on_close(self):
         super().on_close()
         self.command_clear()
-        self.core.xml_tab = False
+        self.core.xml_tab = None
 
     def on_info_win_size_changed(self):
         if self.core.information_win_size >= self.height - 3:

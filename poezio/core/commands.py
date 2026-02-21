@@ -391,7 +391,7 @@ class CommandCore:
             room, nick = self._empty_join()
         else:
             room, nick = self._parse_join_jid(args[0])
-        if not room and not nick:
+        if not room:
             return  # nothing was parsed
 
         room = room.lower()
@@ -406,7 +406,7 @@ class CommandCore:
         if len(args) == 2:
             password = args[1]
         else:
-            password = config.get_by_tabname('password', room, fallback=False)
+            password = config.get_by_tabname('password', JID(room), fallback=False)
 
         if room in self.core.pending_invites:
             del self.core.pending_invites[room]
@@ -497,7 +497,7 @@ class CommandCore:
         room: str,
         nick: Optional[str],
         autojoin: bool,
-        password: str,
+        password: str | None,
         method: str,
     ) -> None:
         '''
@@ -512,8 +512,6 @@ class CommandCore:
             password: room password.
             method: 'local' or 'remote'.
         '''
-
-
         if room == '*':
             return await self._add_wildcard_bookmarks(method)
 
@@ -599,9 +597,10 @@ class CommandCore:
         else:
             jid = args[0]
 
-        asyncio.create_task(
-            self._remove_bookmark_routine(jid)
-        )
+        if jid:
+            asyncio.create_task(
+                self._remove_bookmark_routine(jid)
+            )
 
     async def _remove_bookmark_routine(self, jid: str):
         """Asynchronously remove a bookmark"""

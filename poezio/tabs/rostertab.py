@@ -40,6 +40,7 @@ class RosterInfoTab(Tab):
     """
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
+    input: Union[windows.HelpText, windows.CommandInput]
 
     def __init__(self, core):
         Tab.__init__(self, core)
@@ -199,7 +200,7 @@ class RosterInfoTab(Tab):
                 completion=self.completion_cert_fetch)
 
     @property
-    def selected_row(self) -> Union[Contact, Resource]:
+    def selected_row(self) -> Union[Contact, Resource, RosterGroup, None]:
         return self.roster_win.get_selected_row()
 
     @command_args_parser.ignored
@@ -268,7 +269,6 @@ class RosterInfoTab(Tab):
         except (IqError, IqTimeout):
             self.core.information('Unable to add the certificate.',
                                   'Error')
-
 
     def completion_cert_add(self, the_input):
         """
@@ -360,11 +360,12 @@ class RosterInfoTab(Tab):
         if not tab:
             log.debug('Received message from nonexistent tab: %s',
                       message['from'])
-        message = 'Cannot send message to %(jid)s: contact blocked' % {
+        message = '%(info_col)sCannot send message to %(jid)s: contact blocked' % {
             'info_col': dump_tuple(get_theme().COLOR_INFORMATION_TEXT),
             'jid': message['from'],
         }
-        tab.add_message(InfoMessage(message))
+        if tab is not None:
+            tab.add_message(InfoMessage(message))
 
     @command_args_parser.ignored
     async def command_list_blocks(self):
@@ -373,7 +374,7 @@ class RosterInfoTab(Tab):
         """
         try:
             iq = await self.core.xmpp.plugin['xep_0191'].get_blocked()
-        except (IqError, IqTimeout) as iq:
+        except (IqError, IqTimeout):
             return self.core.information(
                 'Could not retrieve the blocklist.', 'Error')
         s = 'List of blocked JIDs:\n'
@@ -553,7 +554,7 @@ class RosterInfoTab(Tab):
         subscription = contact.subscription
         try:
             await self.core.xmpp.update_roster(
-                jid,
+                JID(jid),
                 name=name,
                 groups=groups,
                 subscription=subscription
@@ -606,10 +607,9 @@ class RosterInfoTab(Tab):
         name = contact.name
         subscription = contact.subscription
 
-
         try:
             await self.core.xmpp.update_roster(
-                jid,
+                JID(jid),
                 name=name,
                 groups=new_groups,
                 subscription=subscription,
@@ -669,7 +669,7 @@ class RosterInfoTab(Tab):
         subscription = contact.subscription
         try:
             await self.core.xmpp.update_roster(
-                jid,
+                JID(jid),
                 name=name,
                 groups=new_groups,
                 subscription=subscription,
@@ -714,8 +714,8 @@ class RosterInfoTab(Tab):
         name = contact.name
         subscription = contact.subscription
         try:
-            self.core.xmpp.update_roster(
-                jid,
+            await self.core.xmpp.update_roster(
+                JID(jid),
                 name=name,
                 groups=new_groups,
                 subscription=subscription,
@@ -750,7 +750,7 @@ class RosterInfoTab(Tab):
             log.error('Unable to correct a message', exc_info=True)
             return
         for jid in lines:
-            self.core.command.command_add(jid.lstrip('\n'))
+            self.core.command.add(jid.lstrip('\n'))
         self.core.information('Contacts imported from %s' % filepath, 'Info')
 
     @deny_anonymous
@@ -782,14 +782,14 @@ class RosterInfoTab(Tab):
         """
         Completion for /remove
         """
-        jids = [jid for jid in roster.jids()]
+        jids = [str(jid) for jid in roster.jids()]
         return Completion(the_input.auto_completion, jids, '', quotify=False)
 
     def completion_name(self, the_input):
         """Completion for /name"""
         n = the_input.get_argument_position()
         if n == 1:
-            jids = [jid for jid in roster.jids()]
+            jids = [str(jid) for jid in roster.jids()]
             return Completion(the_input.new_completion, jids, n, quotify=True)
         return False
 
@@ -801,7 +801,7 @@ class RosterInfoTab(Tab):
                 the_input.new_completion, jids, n, '', quotify=True)
         elif n == 2:
             groups = sorted(
-                group for group in roster.groups if group != 'none')
+                str(group) for group in roster.groups if group != 'none')
             return Completion(
                 the_input.new_completion, groups, n, '', quotify=True)
         return False
@@ -862,7 +862,8 @@ class RosterInfoTab(Tab):
             self.information_win.refresh()
             if display_contact_win:
                 row = self.roster_win.get_selected_row()
-                self.contact_info_win.refresh(row)
+                if row:
+                    self.contact_info_win.refresh(row)
                 if isinstance(row, Contact):
                     self.avatar_win.refresh(row.avatar)
                 else:
@@ -915,6 +916,8 @@ class RosterInfoTab(Tab):
         return True
 
     def execute_slash_command(self, txt):
+        if isinstance(self.input, windows.HelpText):
+            return
         if txt.startswith('/'):
             self.input.key_enter()
             self.execute_command(txt)
@@ -1061,6 +1064,8 @@ class RosterInfoTab(Tab):
         else:
             return
         self.on_slash()
+        if isinstance(self.input, windows.HelpText):
+            return
         self.input.text = '/name "%s" ' % jid
         self.input.key_end()
         self.input.refresh()

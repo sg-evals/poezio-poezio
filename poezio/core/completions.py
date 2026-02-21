@@ -51,7 +51,7 @@ class CompletionCore:
 
     def remove(self, the_input):
         """Completion for /remove"""
-        jids = [jid for jid in roster.jids()]
+        jids = [str(jid) for jid in roster.jids()]
         return Completion(the_input.auto_completion, jids, '', quotify=False)
 
     def presence(self, the_input):

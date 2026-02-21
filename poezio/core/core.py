@@ -1679,6 +1679,8 @@ class Core:
         """
         Resize the GlobalInfoBar only once at each resize
         """
+        if self.stdscr is None:
+            raise ValueError('No output available')
         height, width = self.stdscr.getmaxyx()
         if config.getbool('enable_vertical_tab_list'):
 
@@ -1701,6 +1703,8 @@ class Core:
         """
         Completely erase and redraw the screen
         """
+        if self.stdscr is None:
+            raise ValueError('No output available')
         self.stdscr.clear()
         self.refresh_window()
 

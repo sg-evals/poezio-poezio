@@ -6,7 +6,7 @@ user to join the rooms.
 """
 import asyncio
 import logging
-from typing import Dict, Callable
+from typing import Dict, Callable, Generator
 
 from poezio.tabs import ListTab
 from poezio.core.structs import Command
@@ -53,13 +53,13 @@ class MucListTab(ListTab):
                            iq['error']['text'])
             return
 
-        def get_items():
+        def get_items() -> Generator[tuple[str, str, str]]:
             substanza = iq['disco_items']
             for item in substanza['substanzas']:
                 if isinstance(item, DiscoItem):
                     yield (item['jid'], item['node'], item['name'])
 
-        items = [(item[0].split('@')[0], item[0], item[2] or '', '')
+        items = [[item[0].split('@')[0], item[0], item[2] or '', '']
                  for item in get_items()]
         items = sorted(items, key=lambda item: item[0])
         self.listview.set_lines(items)

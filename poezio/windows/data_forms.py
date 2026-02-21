@@ -64,6 +64,10 @@ class FieldInputMixin(FieldInput, Win):
         self.color = color
         self.refresh()
 
+    def refresh(self):
+        """To be overriden"""
+        pass
+
 
 class ColoredLabel(Win):
     __slots__ = ('text', 'color')
@@ -231,8 +235,10 @@ class ListMultiWin(FieldInputMixin):
     def __init__(self, field):
         FieldInputMixin.__init__(self, field)
         values = field.get_value() or []
-        self.options = [[option, True if option['value'] in values else False]\
-                        for option in field.get_options()]
+        self.options: list[tuple[dict, bool]] = [
+            (option, True if option['value'] in values else False)
+            for option in field.get_options()
+        ]
         self.val_pos = 0
 
     def do_command(self, key, raw=False):
@@ -243,7 +249,8 @@ class ListMultiWin(FieldInputMixin):
             if self.val_pos < len(self.options) - 1:
                 self.val_pos += 1
         elif key == ' ':
-            self.options[self.val_pos][1] = not self.options[self.val_pos][1]
+            option = self.options[self.val_pos]
+            self.options[self.val_pos] = (option[0], not option[1])
         else:
             return
         self.refresh()
@@ -391,6 +398,8 @@ class FormWin:
 
     def __init__(self, form, height, width, y, x):
         self._form = form
+        if base_wins.TAB_WIN is None:
+            raise ValueError("UI not initialized")
         self._win = base_wins.TAB_WIN.derwin(height, width, y, x)
         self.scroll_pos = 0
         self.current_input = 0
@@ -416,6 +425,8 @@ class FormWin:
     def resize(self, height, width, y, x):
         self.height = height
         self.width = width
+        if base_wins.TAB_WIN is None:
+            raise ValueError("UI not initialized")
         self._win = base_wins.TAB_WIN.derwin(height, width, y, x)
         # Adjust the scroll position, if resizing made the window too small
         # for the cursor to be visible

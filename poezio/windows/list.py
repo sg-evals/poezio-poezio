@@ -27,7 +27,7 @@ class ListWin(Win):
         self._columns: Dict[str, int] = columns
         self._columns_sizes: Dict[str, int] = {}
         self.sorted_by = (None, None)  # for example: ('name', '↑')
-        self.lines: List[str] = []
+        self.lines: List[List[str]] = []
         self._selected_row = 0
         self._starting_pos = 0  # The column number from which we start the refresh
 
@@ -74,7 +74,7 @@ class ListWin(Win):
             return
         self.lines.extend(lines)
 
-    def set_lines(self, lines: List[str]) -> None:
+    def set_lines(self, lines: List[List[str]]) -> None:
         """
         Set the lines to another list
         """

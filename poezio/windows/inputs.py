@@ -19,6 +19,7 @@ from poezio.theming import to_curses_attr
 log = logging.getLogger(__name__)
 
 DEFAULT_ON_INPUT = lambda x: None
+DEFAULT_ON_OTHER = lambda x: False
 
 
 class Input(Win):
@@ -732,7 +733,9 @@ class CommandInput(HistoryInput):
     """
     global_history: ClassVar[List[str]] = []
 
-    def __init__(self, help_message: str, on_abort, on_success, on_input=None) -> None:
+    def __init__(self, help_message: str, on_abort: Callable[[str], bool],
+                 on_success: Callable[[str], bool],
+                 on_input: Optional[Callable[[str], None]] = None) -> None:
         HistoryInput.__init__(self)
         self.on_abort = on_abort
         self.on_success = on_success
@@ -796,8 +799,8 @@ class CommandInput(HistoryInput):
         del self.key_func
         because that would raise an AttributeError exception. WTF.
         """
-        self.on_abort = None
-        self.on_success = None
+        self.on_abort = DEFAULT_ON_OTHER
+        self.on_success = DEFAULT_ON_OTHER
         self.on_input = DEFAULT_ON_INPUT
         self.key_func.clear()
 

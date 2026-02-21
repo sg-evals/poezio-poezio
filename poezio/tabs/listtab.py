@@ -7,7 +7,7 @@ insert items in the list, and that lets the user interact with them.
 import curses
 import collections
 import logging
-from typing import Dict, Callable
+from typing import Dict, Callable, Union
 
 from poezio import windows
 from poezio.core.structs import Command
@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 class ListTab(Tab):
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
+    input: Union[windows.HelpText, windows.CommandInput]
 
     def __init__(self, core, name, help_message, header_text, cols):
         """Parameters:
@@ -151,8 +152,9 @@ class ListTab(Tab):
 
     def execute_slash_command(self, txt):
         if txt.startswith('/'):
-            self.input.key_enter()
-            self.execute_command(txt)
+            if isinstance(self.input, windows.CommandInput):
+                self.input.key_enter()
+                self.execute_command(txt)
         return self.reset_help_message()
 
     def completion(self):

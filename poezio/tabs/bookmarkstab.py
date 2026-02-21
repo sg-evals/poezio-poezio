@@ -61,7 +61,7 @@ class BookmarksTab(Tab):
         current = self.bookmarks_win.del_current_bookmark()
         if current in self.new_bookmarks:
             self.new_bookmarks.remove(current)
-        else:
+        elif current is not None:
             self.removed_bookmarks.append(current)
 
     def on_cancel(self):

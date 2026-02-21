@@ -548,7 +548,8 @@ class HandlerCore:
                         initial=message,
                 )
                 self.core.tabs.append(tab)
-                tab.parent_muc.privates.append(tab)
+                if tab.parent_muc is not None:
+                    tab.parent_muc.privates.append(tab)
         else:
             await tab.handle_message(message)
 

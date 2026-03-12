@@ -169,7 +169,11 @@ class HandlerCore:
         recv = message['carbon_received']
         is_muc_pm = self.is_known_muc_pm(recv, recv['from'])
         if is_muc_pm:
-            log.debug('%s sent a MUC-PM, ignoring carbon', recv['from'])
+            if recv.match('message/muc/invite'):
+                log.debug('Detected a MUC invitation.')
+                await self.on_groupchat_invitation(recv)
+            else:
+                log.debug('%s sent a MUC-PM, ignoring carbon', recv['from'])
         elif is_muc_pm is None:
             is_muc = await self.core.xmpp.plugin['xep_0030'].has_identity(
                 recv['from'].bare,

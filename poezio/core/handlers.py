@@ -167,7 +167,7 @@ class HandlerCore:
         Carbon <received/> received
         """
         recv = message['carbon_received']
-        is_muc_pm = self.is_known_muc_pm(recv, recv['from'])
+        is_muc_pm = is_muc = self.is_known_muc_pm(recv, recv['from'])
         if is_muc_pm:
             if recv.match('message/muc/invite'):
                 log.debug('Detected a MUC invitation.')
@@ -182,15 +182,12 @@ class HandlerCore:
             if is_muc:
                 log.debug('%s has category conference, ignoring carbon',
                           recv['from'].server)
-            else:
-                recv['to'] = self.core.xmpp.boundjid.full
-                if recv['receipt']:
-                    await self.on_receipt(recv)
-                else:
-                    await self.on_normal_message(recv)
-        else:
+        if not is_muc:
             recv['to'] = self.core.xmpp.boundjid.full
-            await self.on_normal_message(recv)
+            if 'receipt' in recv:
+                await self.on_receipt(recv)
+            else:
+                await self.on_normal_message(recv)
 
     async def on_carbon_sent(self, message: Message):
         """

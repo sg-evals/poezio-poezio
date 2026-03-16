@@ -11,12 +11,6 @@ except ImportError:
     sys.exit(1)
 
 cmdclass = {}
-try:
-    from sphinx.setup_command import BuildDoc
-    cmdclass = {'build_man': BuildDoc}
-except ImportError:
-    print('\nSphinx not found, the build_man command will be unavailable.\n')
-
 current_dir = os.path.dirname(__file__)
 
 
@@ -67,11 +61,15 @@ def check_include(library_name, header):
             print('%s headers not found.' % library_name)
             return False
 
+
 def sphinx_man():
+    """
+    Requires sphinx-build -b man doc/source doc/build/man
+    """
     expected_sphinx_files = [
-        'build/sphinx/man/poezio.cfg.7',
-        'build/sphinx/man/poezio.keys.7',
-        'build/sphinx/man/poezio.commands.7'
+        'doc/build/man/poezio.cfg.7',
+        'doc/build/man/poezio.keys.7',
+        'doc/build/man/poezio.commands.7'
     ]
     found = []
     for item in expected_sphinx_files:
@@ -86,21 +84,23 @@ sphinx_files_found = sphinx_man()
 if not sphinx_files_found:
     print(
         '\nSphinx-built manpages not found. Only the '
-        'short handwritten manpages will be installed\n'
+        'short handwritten manpages will be installed.\n'
     )
 
 
 if not check_include('python3', 'Python.h'):
     sys.exit(2)
 
-module_poopt = Extension('poezio.poopt',
-                    extra_compile_args=['-Wno-declaration-after-statement'],
-                    sources=['poezio/pooptmodule.c'])
+module_poopt = Extension(
+    'poezio.poopt',
+    extra_compile_args=['-Wno-declaration-after-statement'],
+    sources=['poezio/pooptmodule.c'],
+)
 
 # Create a link to the config file (for packaging purposes)
 if not os.path.exists(os.path.join(current_dir, 'poezio', 'default_config.cfg')):
     os.link(os.path.join(current_dir, 'data', 'default_config.cfg'),
-         os.path.join(current_dir, 'poezio', 'default_config.cfg'))
+            os.path.join(current_dir, 'poezio', 'default_config.cfg'))
 
 with open('README.rst', encoding='utf-8') as readme_fd:
     LONG_DESCRIPTION = readme_fd.read()
@@ -127,6 +127,7 @@ setup(
             ('share/metainfo/', ['data/io.poez.Poezio.appdata.xml'])
         ]
         + find_doc('share/doc/poezio/source', 'source')
+        # Requires sphinx-build doc/source doc/build/html
         + find_doc('share/doc/poezio/html', 'build/html')
         + sphinx_files_found
     ),

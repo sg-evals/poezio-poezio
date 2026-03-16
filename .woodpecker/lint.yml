@@ -10,7 +10,7 @@ steps:
     commands:
       - apt-get update && apt-get install -y libidn11-dev python3-dev
       - uv sync --all-extras
-      - uv pip install mypy==1.15.0 types-setuptools
+      - uv pip install mypy==1.19.1 types-setuptools
       - uv run mypy --ignore-missing-imports ./poezio
       - uv run mypy --ignore-missing-imports ./plugins
 

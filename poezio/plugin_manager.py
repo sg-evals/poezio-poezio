@@ -11,7 +11,7 @@ from typing import Dict, Set
 from importlib import import_module, machinery
 from pathlib import Path
 from os import path
-import pkg_resources
+import pkg_resources  # pylint: disable=E0401
 
 from poezio import tabs, xdg
 from poezio.core.structs import Command, Completion

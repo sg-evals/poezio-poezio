@@ -1,7 +1,7 @@
 """
 Module related to the argument parsing
 """
-import pkg_resources
+import pkg_resources  # pylint: disable=E0401
 import stat
 import sys
 from argparse import ArgumentParser, SUPPRESS, Namespace

@@ -22,9 +22,9 @@ classifiers = [
     'Topic :: Internet :: XMPP',
     'Environment :: Console :: Curses',
     'Intended Audience :: End Users/Desktop',
-    'License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)',
     'Natural Language :: English',
     'Operating System :: Unix',
+    'Programming Language :: Python :: 3.14',
     'Programming Language :: Python :: 3.13',
     'Programming Language :: Python :: 3.12',
     'Programming Language :: Python :: 3.11',
@@ -57,9 +57,10 @@ poezio = "poezio.__main__:run"
 [build-system]
 requires = [
     "setuptools",
-    "sphinx>=8.1.3",
 ]
 build-backend = "setuptools.build_meta"
 
 [dependency-groups]
 dev = ["typos>=1.39.2"]
+docs = ["sphinx>=8.1.3"]
+

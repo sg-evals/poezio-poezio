@@ -335,7 +335,6 @@ Plugin index
     figlet
     link
     mpd_client
-    otr
     pacokick
     ping
     quote

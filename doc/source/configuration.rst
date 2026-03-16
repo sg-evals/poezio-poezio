@@ -1070,40 +1070,12 @@ found.
         Disable the beeps triggered by this conversation. Works in chatroom
         tabs, private messaging tabs, and conversation tabs.
 
-    display_activity_notifications
-
-        **Default value:** ``false``
-
-        If set to ``true``, notifications about the current activity of your contacts
-        will be displayed in the info buffer as 'Activity' messages.
-
-    display_gaming_notifications
-
-        **Default value:** ``false``
-
-        If set to ``true``, notifications about the game your are playing
-        will be displayed in the info buffer as 'Gaming' messages.
-
-    display_mood_notifications
-
-        **Default value:** ``false``
-
-        If set to ``true``, notifications about the mood of your contacts
-        will be displayed in the info buffer as 'Mood' messages.
-
     display_user_color_in_join_part
 
         **Default value:** ``true``
 
         If set to ``true``, the color of the nick will be used in chatroom
         information messages, instead of the default color from the theme.
-
-    display_tune_notifications
-
-        **Default value:** ``false``
-
-        If set to ``true``, notifications about the music your contacts listen to
-        will be displayed in the info buffer as 'Tune' messages.
 
     hide_exit_join
 

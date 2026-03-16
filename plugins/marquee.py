@@ -17,7 +17,7 @@ Configuration
 .. glossary::
     :sorted:
 
-    refresh
+    refresh [marquee plugin]
         **Default:** ``1``
 
         Interval between each correction (the closest to 0 is the fastest)

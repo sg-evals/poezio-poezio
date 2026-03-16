@@ -1018,10 +1018,10 @@ Other
 Optional section options
 ------------------------
 
-These option can appear in optional sections. These section are named
-after a JID. These option will apply only for the given JID. For example
+These options can appear in optional sections. These sections are named
+after a JID. These options will only apply for the given JID. For example
 if an option appears in a section named [user@example.com], it will
-apply only for the conversations with user@example.com.
+only apply for the conversations with user@example.com.
 
 If an option appears in a section named [@example.com], it will apply
 for all the conversations with people @example.com, except when the option

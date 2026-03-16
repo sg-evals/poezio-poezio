@@ -371,4 +371,4 @@ Plugin index
     vcard
     upload
     contact
-    userextras
+    user_extras

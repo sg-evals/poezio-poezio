@@ -35,7 +35,7 @@ These commands work in *any* tab.
         will show the usage and the help for the given command.
 
     /debug
-        **Usage:** ``/debug [filename]
+        **Usage:** ``/debug [filename]``
 
         Reset logging and enable debugging to ``[filename]``. If the filename
         is empty, debug logging will be disabled.
@@ -229,7 +229,7 @@ These commands work in *any* tab.
 
         List available ad-hoc commands on the given jid.
 
-    /invite
+    /invite [Global version]
         **Usage:** ``/invite <jid> <room> [reason]``
 
         Invite *jid* to *room* with *reason* (if
@@ -444,13 +444,13 @@ MultiUserChat tab commands
         Leave the current room an rejoint it immediately. You can
         specify an optional quit message.
 
-    /info
+    /info [Chatroom version]
         **Usage:** ``/info <nickname>``
 
         Display some information about the user in the room:
         their role, affiliation, status, and status message.
 
-    /version
+    /version [Chatroom version]
         **Usage:** ``/version <nickname or jid>``
 
         Get the software version of the given nick in
@@ -471,13 +471,13 @@ Private tab commands
 .. glossary::
     :sorted:
 
-    /info
+    /info [Private tab version]
         Display some info about this user in the MultiUserChat.
 
-    /unquery
+    /unquery [Private tab]
         Close the tab.
 
-    /version
+    /version [Private tab version]
         Get the software version of the current interlocutor (usually its
         XMPP client and Operating System).
 
@@ -489,23 +489,23 @@ Normal Conversation tab commands
 .. glossary::
     :sorted:
 
-    /info
+    /info [Conversation version]
         Display the status of this contact.
 
-    /unquery
+    /unquery [Conversation tab]
         Close the tab.
 
-    /version
+    /version [Conversation tab version]
         Get the software version of the current interlocutor (usually its
         XMPP client and Operating System).
 
-   /invite
+    /invite [Conversation version]
         **Usage:** ``/invite <jid> [jid ..]``
 
         Invite specified JIDs, with this contact, into a newly
         created room.
 
-       .. versionadded:: 0.13
+        .. versionadded:: 0.13
 
 .. _rostertab-commands:
 

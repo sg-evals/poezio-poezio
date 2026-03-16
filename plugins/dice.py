@@ -17,7 +17,7 @@ Configuration
 .. glossary::
     :sorted:
 
-    refresh
+    refresh [dice plugin]
         **Default:** ``0.5``
 
         Interval in seconds between each correction (the closest to 0 is the fastest)

@@ -3,7 +3,7 @@ name = "poezio"
 version = "0.15.1"
 description = "A console XMPP client"
 requires-python = ">=3.11"
-license = { "file" = "COPYING" }
+license = "GPL-3.0-or-later"
 authors = [
     {name = "Florent Le Coz (louiz’)", email = "louiz@louiz.org"},
     {name = "Mathieu Pasquet (mathieui)", email = "mathieui@mathieui.net"},

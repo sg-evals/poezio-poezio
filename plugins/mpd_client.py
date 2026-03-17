@@ -52,11 +52,16 @@ from poezio.common import shell_split
 from poezio.core.structs import Completion
 from os.path import basename as base
 from poezio import tabs
-import musicpd as mpd
+try:
+    import musicpd as mpd
+except ImportError:
+    mpd = None
 
 
 class Plugin(BasePlugin):
     def init(self):
+        if mpd is None:
+            raise ImportError("musicpd library not found")
         for _class in (tabs.DynamicConversationTab, tabs.StaticConversationTab, tabs.MucTab, tabs.PrivateTab):
             self.api.add_tab_command(
                 _class,

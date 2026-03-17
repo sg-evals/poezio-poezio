@@ -372,3 +372,4 @@ Plugin index
     upload
     contact
     user_extras
+    moderate

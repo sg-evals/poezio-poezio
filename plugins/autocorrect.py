@@ -11,7 +11,9 @@ Usage
 Regex replacement
 ~~~~~~~~~~~~~~~~~
 
-Once the plugin is loaded, any message matching the following regex::
+Once the plugin is loaded, any message matching the following regex
+
+.. code-block:: text
 
     ^s/(.+?)/(.*?)(/|/g)?$
 
@@ -32,7 +34,9 @@ And poezio will correct the message for you.
 Raw string replacement
 ~~~~~~~~~~~~~~~~~~~~~~
 
-Once the plugin is loaded, any message matching the following regex::
+Once the plugin is loaded, any message matching the following regex
+
+.. code-block:: text
 
     ^r/(.+?)/(.*?)(/|/g)?$
 

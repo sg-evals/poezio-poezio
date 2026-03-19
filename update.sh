@@ -43,6 +43,7 @@ then
     . "$POEZIO_VENV/bin/activate"
     echo 'Updating the in-venv pip'
     pip install --upgrade pip
+
     python3 -c 'import sys;(print("Python 3.11 or newer is required") and exit(1)) if sys.version_info < (3, 11) else exit(0)' || exit 1
     echo 'Updating poezio'
     pip install -e . --upgrade
@@ -54,6 +55,9 @@ else
     $POEZIO_PYTHON -m venv --system-site-packages "$POEZIO_VENV"
 
     . "$POEZIO_VENV/bin/activate"
+    echo 'Updating the in-venv pip'
+    pip install --upgrade pip
+
     python3 -c 'import sys;(print("Python 3.11 or newer is required") and exit(1)) if sys.version_info < (3, 11) else exit(0)' || exit 1
 
     echo 'Installing the poezio dependencies using pip'

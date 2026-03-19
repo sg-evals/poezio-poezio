@@ -11,7 +11,6 @@ from typing import Dict, Set
 from importlib import import_module, machinery
 from pathlib import Path
 from os import path
-import pkg_resources  # pylint: disable=E0401
 
 from poezio import tabs, xdg
 from poezio.core.structs import Command, Completion
@@ -94,18 +93,9 @@ class PluginManager:
             else:
                 try:
                     module = import_module('poezio_plugins.%s' % name)
-                except ModuleNotFoundError:
-                    pass
-            for entry in pkg_resources.iter_entry_points('poezio_plugins'):
-                if entry.name == name:
-                    log.debug('Found candidate entry for plugin %s: %r', name, entry)
-                    try:
-                        module = entry.load()
-                    except Exception as exn:
-                        log.debug('Failed to import plugin: %s\n%r', name,
-                                  exn, exc_info=True)
-                    finally:
-                        break
+                except Exception as exn:
+                    log.debug('Failed to import plugin: %s\n%r', name,
+                              exn, exc_info=True)
             if not module:
                 self.core.information('Could not find plugin: %s' % name,
                                       'Error')
@@ -115,9 +105,8 @@ class PluginManager:
             log.debug("Could not load plugin %s", name, exc_info=True)
             self.core.information("Could not load plugin %s: %s" % (name, e),
                                   'Error')
-        finally:
-            if not module:
-                return
+        if not module:
+            return
 
         self.modules[name] = module
         self.commands[name] = {}

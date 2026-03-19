@@ -1,7 +1,7 @@
 """
 Module related to the argument parsing
 """
-import pkg_resources  # pylint: disable=E0401
+import importlib
 import stat
 import sys
 from argparse import ArgumentParser, SUPPRESS, Namespace
@@ -72,8 +72,10 @@ def run_cmdline_args() -> Tuple[Namespace, bool]:
                 'Poezio was unable to create the config directory: %s\n' % e)
             sys.exit(1)
         default = Path(__file__).parent / '..' / 'data' / 'default_config.cfg'
-        other = Path(
-            pkg_resources.resource_filename('poezio', 'default_config.cfg'))
+        try:
+            other = importlib.resources.files('poezio') / 'default_config.cfg'
+        except:
+            other = Path()
         if default.is_file():
             copy2(str(default), str(options.filename))
         elif other.is_file():

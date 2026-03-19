@@ -61,6 +61,7 @@ requires = [
 build-backend = "setuptools.build_meta"
 
 [dependency-groups]
-dev = ["typos>=1.39.2"]
+dev = ["typos>=1.39.2", "pytest", "pylint"]
 docs = ["sphinx>=8.1.3"]
+plugins = ["pyinotify", "aiohttp", "pygments", "qrcode", "pillow", "python-musicpd"]
 

@@ -239,7 +239,7 @@ class TextBuffer:
             return None
         if msg.ack == 1:  # Message was already acked
             return False
-        if msg.jid != jid:
+        if msg.jid is None or msg.jid.bare != jid.bare:
             raise AckError('Wrong JID for message id %s (was %s, expected %s)'
                            % (old_id, msg.jid, jid))
 

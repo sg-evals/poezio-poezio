@@ -95,12 +95,6 @@ class PrivateTab(OneToOneTab):
     def nick(self) -> str:
         return self.get_nick()
 
-    def ack_message(self, msg_id: str, msg_jid: JID):
-        if JID(msg_jid).bare == self.core.xmpp.boundjid.bare:
-            msg_jid = JID(self.jid.bare)
-            msg_jid.resource = self.own_nick
-        super().ack_message(msg_id, msg_jid)
-
     @staticmethod
     @refresh_wrapper.always
     def add_information_element(plugin_name, callback):
@@ -206,11 +200,9 @@ class PrivateTab(OneToOneTab):
         if not self.on:
             return
         await self._initial_log.wait()
-        our_jid = JID(self.jid.bare)
-        our_jid.resource = self.own_nick
         msg: SMessage = self.core.xmpp.make_message(
             mto=self.jid.full,
-            mfrom=our_jid,
+            mfrom=self.core.xmpp.boundjid
         )
         msg['type'] = 'chat'
         msg['body'] = line

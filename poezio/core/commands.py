@@ -781,13 +781,14 @@ class CommandCore:
             info = ('Current  options:\n%s' % '\n'.join(lines), 'Info')
         elif len(args) == 1:
             option = args[0]
-            value = config.get(option)
-            if isinstance(option, str) and \
-                'password' in option and 'eval_password' not in option and value is not None:
-                value = '********'
-            if value is None and '=' in option:
+            if '=' in option:
                 args = option.split('=', 1)
-            info = ('%s=%s' % (option, value), 'Info')
+            else:
+                value = config.get(option)
+                if isinstance(option, str) and \
+                    'password' in option and 'eval_password' not in option and value is not None:
+                    value = '********'
+                info = ('%s=%s' % (option, value), 'Info')
         if len(args) == 2:
             if '|' in args[0]:
                 plugin_name, section = args[0].split('|')[:2]

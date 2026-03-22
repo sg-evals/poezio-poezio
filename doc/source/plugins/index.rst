@@ -322,6 +322,11 @@ Plugin index
 
         Add /mood, /gaming, /activity
 
+    TCP Reconnect
+        :ref:`Documentation <tcpreconnect-plugin>`
+
+        Add a ``/tcp-reconnect`` command.
+
 .. toctree::
     :hidden:
 
@@ -373,3 +378,4 @@ Plugin index
     contact
     user_extras
     moderate
+    tcp_reconnect

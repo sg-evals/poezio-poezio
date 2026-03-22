@@ -902,6 +902,7 @@ class HandlerCore:
         """
         Called when a session is terminated (e.g. due to a manual disconnect or a 0198 resume fail)
         """
+        self.core.xmpp.roster.reset()
         roster.connected = 0
         roster.modified()
         for tab in self.core.get_tabs(tabs.MucTab):

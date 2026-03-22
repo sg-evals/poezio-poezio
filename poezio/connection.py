@@ -270,6 +270,14 @@ class Connection(slixmpp.ClientXMPP):
             self.core.handler.outgoing_stanza(data)  # pylint: disable=E1101
         slixmpp.ClientXMPP.send_raw(self, data)
 
+    def _handle_disconnected(self, event):
+        """
+        Override BaseXMPP disconnected to avoid resetting the roster whenever
+        we get disconnected.
+        """
+        # Keep the clearing of the session bind event, though
+        self.session_bind_event.clear()
+
 
 class MatchAll(slixmpp.xmlstream.matcher.base.MatcherBase):
     """

@@ -261,3 +261,12 @@ class Message(BaseMessage, LoggableTrait):
         if self.revisions:
             offset += ceil(log10(self.revisions + 1))
         return offset
+
+
+class DeletedMessage(PersistentInfoMessage):
+    """Placeholder for a deleted message"""
+    old_message: Message | None
+
+    def __init__(self, *args, old_message: Message | None = None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.old_message = old_message

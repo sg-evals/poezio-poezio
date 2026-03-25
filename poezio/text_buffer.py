@@ -28,7 +28,7 @@ from poezio.ui.types import (
     Message,
     MucOwnJoinMessage,
     MucOwnLeaveMessage,
-    PersistentInfoMessage,
+    DeletedMessage,
 )
 
 if TYPE_CHECKING:
@@ -325,7 +325,9 @@ class TextBuffer:
             )
         tombstone_msg = None
         if tombstone:
-            tombstone_msg = PersistentInfoMessage(tombstone)
+            if not isinstance(message, Message):
+                message = None
+            tombstone_msg = DeletedMessage(tombstone, old_message=message)
             self.messages[i] = tombstone_msg
         else:
             del self.messages[i]

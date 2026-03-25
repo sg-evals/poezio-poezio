@@ -1,5 +1,7 @@
 """
-Lists old versions of a corrected message.
+Lists old versions of a corrected message, or retracted/moderated messages.
+
+Moderated and retracted messages only have one version, obviously.
 
 Usage
 -----
@@ -25,7 +27,7 @@ Usage
 from poezio.plugin import BasePlugin
 from poezio.common import shell_split
 from poezio import tabs
-from poezio.ui.types import Message
+from poezio.ui.types import Message, DeletedMessage
 from poezio.theming import get_theme
 
 
@@ -41,16 +43,21 @@ class Plugin(BasePlugin):
                 'Display all the corrections of the number-th last corrected message.',
                 short='Display the corrections of a message')
 
-    def find_corrected(self, nb):
+    def find_corrected(self, nb: int) -> Message | None:
         messages = self.api.get_conversation_messages()
         if not messages:
             return None
         for message in reversed(messages):
-            if not isinstance(message, Message):
+            if not isinstance(message, (Message, DeletedMessage)):
                 continue
             if message.old_message:
                 if nb == 1:
-                    return message
+                    # Corrected
+                    if isinstance(message, Message):
+                        return message
+                    # Retracted
+                    else:
+                        return message.old_message
                 else:
                     nb -= 1
         return None

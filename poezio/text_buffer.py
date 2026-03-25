@@ -304,18 +304,18 @@ class TextBuffer:
                 'Message %s not found in text_buffer, abort deletion.',
                 orig_id)
             return False
-        message = self.messages[i]
+        message: Message | BaseMessage = self.messages[i]
         if moderation:
             # Nothing to do, all moderation requests that come through here
             # are supposed to be valid.
             pass
-        elif user and hasattr(message, 'user'):
+        elif user and isinstance(message, Message):
             if user != message.user:
                 raise DeletionError(
                     f'Retraction failed: {user} and '
                     f'{message.user} are different users!')
-        elif jid and hasattr(message, 'jid'):
-            if jid.bare != message.jid.bare:
+        elif jid and isinstance(message, Message):
+            if message.jid and jid.bare != message.jid.bare:
                 raise DeletionError(
                     f'Retraction failed: {jid.bare} and '
                     f'{message.jid.bare} are different jids!')
@@ -325,9 +325,13 @@ class TextBuffer:
             )
         tombstone_msg = None
         if tombstone:
-            if not isinstance(message, Message):
-                message = None
-            tombstone_msg = DeletedMessage(tombstone, old_message=message)
+            old_message: Message | None
+            if isinstance(message, Message):
+                old_message = message
+            else:
+                old_message = None
+
+            tombstone_msg = DeletedMessage(tombstone, old_message=old_message)
             self.messages[i] = tombstone_msg
         else:
             del self.messages[i]

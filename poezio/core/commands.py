@@ -513,7 +513,6 @@ class CommandCore:
             method: 'local' or 'remote'.
         '''
 
-
         if room == '*':
             return await self._add_wildcard_bookmarks(method)
 

@@ -90,6 +90,7 @@ class SafetyMetaclass(type):
                     SafetyMetaclass.core.information(traceback.format_exc(),
                                                      'Error')
                     return None
+
         async def async_helper(*args, **kwargs):
             passthrough = kwargs.pop('passthrough', False)
             try:
@@ -107,7 +108,6 @@ class SafetyMetaclass(type):
         if inspect.iscoroutinefunction(f):
             return async_helper
         return helper
-
 
     def __new__(meta, name, bases, class_dict):
         for k, v in class_dict.items():

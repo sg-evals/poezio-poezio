@@ -211,6 +211,7 @@ class CommandArgParser:
             return cast(T, wrap)
         return first
 
+
 command_args_parser = CommandArgParser()
 
 
@@ -274,6 +275,7 @@ def command_jid_from_context(func: T) -> T:
             self.core.information(f'No specified JID to {func.__name__}', 'Error')
         else:
             func(self, jid)
+
     async def awrap(self, *args, **kwargs):
         jid = before(self, *args, **kwargs)
         if jid is None:

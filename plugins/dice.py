@@ -63,6 +63,7 @@ class DiceRoll:
 def roll_dice(num_dice: int) -> str:
     return ''.join(random.choice(DICE) for _ in range(num_dice))
 
+
 class Plugin(BasePlugin):
     default_config = {"dice": {"refresh": 0.75, "default_duration": 7.5}}
 

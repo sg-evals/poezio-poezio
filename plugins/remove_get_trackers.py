@@ -4,6 +4,7 @@ Remove GET trackers from URLs in sent messages.
 from poezio.plugin import BasePlugin
 import re
 
+
 class Plugin(BasePlugin):
     def init(self):
         self.api.information('This plugin is deprecated and will be replaced by \'untrackme\'.', 'Warning')

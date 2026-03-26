@@ -1923,8 +1923,6 @@ class MucTab(ChatTab):
             'outcast': theme.CHAR_AFFILIATION_OUTCAST,
         }
 
-
-
         lines = ['Affiliations for %s' % jid.bare]
         affiliation_dict = {
             'owner': owners,
@@ -2238,7 +2236,6 @@ class MucTab(ChatTab):
         """Completion for /request_voice"""
         allowed = ['participant', 'moderator']
         return Completion(the_input.auto_completion, allowed, quotify=False)
-
 
 ########################## REGISTER STUFF ##############################
 

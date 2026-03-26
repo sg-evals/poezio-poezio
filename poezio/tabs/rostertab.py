@@ -269,7 +269,6 @@ class RosterInfoTab(Tab):
             self.core.information('Unable to add the certificate.',
                                   'Error')
 
-
     def completion_cert_add(self, the_input):
         """
         completion for /cert_add <name> <path> [management]
@@ -605,7 +604,6 @@ class RosterInfoTab(Tab):
 
         name = contact.name
         subscription = contact.subscription
-
 
         try:
             await self.core.xmpp.update_roster(

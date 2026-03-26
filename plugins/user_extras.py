@@ -180,7 +180,6 @@ class Plugin(BasePlugin):
             self.core.xmpp.plugin['xep_0196'].stop(),
         )
 
-
     @command_args_parser.quoted(0, 2)
     async def command_mood(self, args):
         """

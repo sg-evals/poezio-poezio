@@ -253,7 +253,6 @@ class Plugin(BasePlugin):
             self.api.information('Timeout while retrieving vCard for %s' % jid,
                                  'Error')
 
-
     @command_args_parser.raw
     def command_vcard(self, arg):
         if not arg:

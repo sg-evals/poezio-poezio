@@ -18,6 +18,7 @@ from slixmpp import InvalidJID
 
 CONTACT_TYPES = ['abuse', 'admin', 'feedback', 'sales', 'security', 'support']
 
+
 class Plugin(BasePlugin):
     def init(self):
         self.api.add_command('contact', self.command_disco,

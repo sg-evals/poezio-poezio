@@ -1884,7 +1884,6 @@ class KeyDict(dict):
         return dict.get(self, key, default)
 
 
-
 def replace_key_with_bound(key: str) -> str:
     """
     Replace an inputted key with the one defined as its replacement

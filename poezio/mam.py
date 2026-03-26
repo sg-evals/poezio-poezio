@@ -30,6 +30,7 @@ from poezio.ui.types import (
 
 log = logging.getLogger(__name__)
 
+
 class DiscoInfoException(Exception): pass
 class MAMQueryException(Exception): pass
 class NoMAMSupportException(Exception): pass
@@ -81,6 +82,7 @@ def make_line(
         history=True,
         user=None,
     )
+
 
 async def get_mam_iterator(
         core,

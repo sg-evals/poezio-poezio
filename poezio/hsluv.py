@@ -29,7 +29,6 @@ yourself, clone https://github.com/hsluv/hsluv and run:
 import math
 
 
-
 __version__ = '0.0.2'
 
 m = [[3.240969941904521, -1.537383177570093, -0.498610760293],

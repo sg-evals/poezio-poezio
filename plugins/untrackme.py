@@ -39,6 +39,7 @@ SERVICES: Dict[str, Tuple[str, bool]] = {  # host: (service, proxy)
     'm.instagram.com': ('bibliogram', False),
 }
 
+
 def proxy(service: str) -> Callable[[str], str]:
     """Some services require the original url"""
     def inner(origin: str) -> str:

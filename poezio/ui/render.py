@@ -37,6 +37,7 @@ from poezio.ui.types import (
 if TYPE_CHECKING:
     from poezio.windows import Win
 
+
 # msg is a reference to the corresponding Message object. text_start and
 # text_end are the position delimiting the text in this line.
 class Line:
@@ -212,6 +213,7 @@ def write_pre_xmllog(msg: XMLLog, win: Win, with_timestamps: bool, nick_size: in
     PreMessageHelpers.write_nickname(win, char, color)
     win.addstr(' ')
     return offset
+
 
 class PreMessageHelpers:
 

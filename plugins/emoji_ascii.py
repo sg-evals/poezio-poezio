@@ -52,7 +52,6 @@ class Plugin(BasePlugin):
         self.api.add_event_handler('private_say', self.alias2emoji)
         self.api.add_event_handler('conversation_say', self.alias2emoji)
 
-
     def emoji2alias(self, msg, tab):
         msg['body'] = self.emoji_pattern.sub(lambda m: self.emoji_to_ascii[m.group()], msg['body'])
 

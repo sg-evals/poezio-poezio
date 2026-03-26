@@ -287,7 +287,6 @@ class ConversationTab(OneToOneTab):
         self.add_message(InfoMessage(msg))
         self.core.refresh_window()
 
-
     @refresh_wrapper.conditional
     @command_args_parser.ignored
     def command_info(self):

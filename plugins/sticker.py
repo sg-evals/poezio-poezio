@@ -39,6 +39,7 @@ from poezio.core.structs import Completion
 from pathlib import Path
 from asyncio.subprocess import PIPE, DEVNULL
 
+
 class Plugin(BasePlugin):
     dependencies = {'upload'}
 
@@ -68,6 +69,7 @@ class Plugin(BasePlugin):
         if not pack:
             self.api.information('Missing sticker pack argument.', 'Error')
             return
+
         async def run_command(tab, path: Path):
             try:
                 process = await asyncio.create_subprocess_exec(

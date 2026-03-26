@@ -22,6 +22,7 @@ from slixmpp import JID, InvalidJID
 
 log = logging.getLogger(__name__)
 
+
 class Roster:
     """
     The proxy class to get the roster from slixmpp.
@@ -364,7 +365,6 @@ class RosterGroup:
     def get_nb_connected_contacts(self):
         """Return the number of connected contacts"""
         return len([1 for contact in self.contacts if len(contact)])
-
 
 
 # Shared roster object

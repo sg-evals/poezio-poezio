@@ -59,6 +59,7 @@ EME_TAG = 'encryption'
 JCLIENT_NS = 'jabber:client'
 HINTS_NS = 'urn:xmpp:hints'
 
+
 class NothingToEncrypt(Exception):
     """
     Exception to raise inside the _encrypt filter on stanzas that do not need
@@ -519,7 +520,6 @@ class E2EEPlugin(BasePlugin):
         if not isinstance(stanza, Message) or stanza['type'] not in ('normal', 'chat', 'groupchat'):
             raise NothingToEncrypt()
         message = stanza
-
 
         # Is this message already encrypted? Do we need to do all these
         # checks? Such as an OMEMO heartbeat.

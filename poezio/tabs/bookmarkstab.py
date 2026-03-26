@@ -91,7 +91,6 @@ class BookmarksTab(Tab):
                     'Error')
                 return
 
-
         for bm in self.removed_bookmarks:
             if bm in self.bookmarks:
                 self.bookmarks.remove(bm)

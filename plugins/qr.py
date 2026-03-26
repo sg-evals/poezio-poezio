@@ -18,6 +18,7 @@ from poezio.windows.base_wins import Win
 
 log = logging.getLogger(__name__)
 
+
 class QrWindow(Win):
     __slots__ = ('qr', 'invert', 'inverted')
 
@@ -65,6 +66,7 @@ class QrWindow(Win):
             return False
         else:
             return True
+
 
 class QrTab(Tab):
     plugin_commands = {}  # type: Dict[str, Command]
@@ -123,6 +125,7 @@ class QrTab(Tab):
             self.refresh()
             self.core.doupdate()
 
+
 class Plugin(BasePlugin):
     def init(self):
         self.api.add_command(
@@ -165,7 +168,6 @@ class Plugin(BasePlugin):
             self.core.doupdate()
         else:
             self.core.handler.next_adhoc_step(iq, adhoc_session)
-        
 
     @command_args_parser.quoted(0, 1, defaults=[])
     def command_invite(self, args):

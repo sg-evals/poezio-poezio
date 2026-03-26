@@ -134,6 +134,6 @@ class Plugin(BasePlugin):
     def complete_nick(self, the_input):
         tab = self.api.current_tab()
         compare_users = lambda x: x.last_talked
-        word_list = [user.nick for user in sorted(tab.users, key=compare_users, reverse=True)\
+        word_list = [user.nick for user in sorted(tab.users, key=compare_users, reverse=True)
                          if user.nick != tab.own_nick]
         return Completion(the_input.auto_completion, word_list, '')

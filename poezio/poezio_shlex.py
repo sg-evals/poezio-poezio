@@ -56,7 +56,7 @@ class shlex:
         self.filestack = deque()
         self.source = None
         if self.debug:
-            print('shlex: reading from %s, line %d' \
+            print('shlex: reading from %s, line %d'
                   % (self.instream, self.lineno))
 
     def push_token(self, tok):
@@ -84,7 +84,7 @@ class shlex:
         self.instream.close()
         (self.infile, self.instream, self.lineno) = self.filestack.popleft()
         if self.debug:
-            print('shlex: popping to %s, line %d' \
+            print('shlex: popping to %s, line %d'
                   % (self.instream, self.lineno))
         self.state = ' '
 
@@ -110,7 +110,7 @@ class shlex:
             if nextchar == '\n':
                 self.lineno = self.lineno + 1
             if self.debug >= 3:
-                print("shlex: in state", repr(self.state), \
+                print("shlex: in state", repr(self.state),
                       "I see character:", repr(nextchar))
             if self.state == '\0':
                 self.token = ''  # past end of file

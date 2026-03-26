@@ -645,7 +645,7 @@ class Core:
         """
 
         log.debug("Input is readable.")
-        big_char_list = [replace_key_with_bound(key)\
+        big_char_list = [replace_key_with_bound(key)
                          for key in self.read_keyboard()]
         log.debug("Got from keyboard: %s", (big_char_list, ))
 

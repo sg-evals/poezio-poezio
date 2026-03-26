@@ -230,7 +230,7 @@ class ListMultiWin(FieldInputMixin):
     def __init__(self, field):
         FieldInputMixin.__init__(self, field)
         values = field.get_value() or []
-        self.options = [[option, True if option['value'] in values else False]\
+        self.options = [[option, True if option['value'] in values else False]
                         for option in field.get_options()]
         self.val_pos = 0
 

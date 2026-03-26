@@ -4,10 +4,12 @@ import io
 import logging
 import qrcode
 
+from typing import Callable
 from slixmpp import JID, InvalidJID
 
 from poezio import windows
 from poezio.tabs import Tab
+from poezio.core.structs import Command
 from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
 from poezio.theming import get_theme, to_curses_attr
@@ -66,8 +68,8 @@ class QrWindow(Win):
 
 
 class QrTab(Tab):
-    plugin_commands = {}  # type: dict[str, Command]
-    plugin_keys = {}  # type: dict[str, Callable]
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable] = {}
 
     def __init__(self, core, qr):
         Tab.__init__(self, core)

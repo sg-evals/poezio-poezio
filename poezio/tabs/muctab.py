@@ -34,7 +34,7 @@ from typing import (
     TYPE_CHECKING,
 )
 
-from slixmpp import InvalidJID, JID, Presence, Iq, Message as SMessage
+from slixmpp import InvalidJID, JID, Presence, Message as SMessage
 from slixmpp.exceptions import IqError, IqTimeout
 from slixmpp.plugins.xep_0410 import PingStatus
 from poezio.tabs import ChatTab, Tab, SHOW_NAME

@@ -29,7 +29,6 @@ Configuration
 """
 
 import random
-from typing import Optional
 
 from poezio import tabs
 from poezio.decorators import command_args_parser

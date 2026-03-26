@@ -10,7 +10,6 @@ both participant’s nicks. It also has slightly different features than
 the ConversationTab (such as tab-completion on nicks from the room).
 
 """
-import asyncio
 import curses
 import logging
 from datetime import datetime

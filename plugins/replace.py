@@ -58,7 +58,6 @@ from poezio import tabs
 import datetime
 import random
 import re
-from slixmpp.xmlstream.stanzabase import JID
 
 
 class Plugin(BasePlugin):

@@ -30,14 +30,12 @@ Configuration options
 '''
 
 import asyncio
-import concurrent.futures
 from poezio import xdg
 from poezio.plugin import BasePlugin
 from poezio.config import config
-from poezio.decorators import command_args_parser
 from poezio.core.structs import Completion
 from pathlib import Path
-from asyncio.subprocess import PIPE, DEVNULL
+from asyncio.subprocess import PIPE
 
 
 class Plugin(BasePlugin):

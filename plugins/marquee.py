@@ -34,7 +34,6 @@ Configuration
 
 
 """
-import asyncio
 from poezio.plugin import BasePlugin
 from poezio import tabs
 from poezio import xhtml

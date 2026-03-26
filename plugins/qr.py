@@ -4,13 +4,10 @@ import io
 import logging
 import qrcode
 
-from typing import Dict, Callable
-
 from slixmpp import JID, InvalidJID
 
 from poezio import windows
 from poezio.tabs import Tab
-from poezio.core.structs import Command
 from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
 from poezio.theming import get_theme, to_curses_attr

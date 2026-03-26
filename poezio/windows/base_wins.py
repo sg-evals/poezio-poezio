@@ -14,7 +14,7 @@ import logging
 import string
 
 from contextlib import contextmanager
-from typing import Optional, Tuple, TYPE_CHECKING, cast
+from typing import Optional, Tuple, cast
 
 from poezio.theming import to_curses_attr, read_tuple
 

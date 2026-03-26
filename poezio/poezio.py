@@ -113,8 +113,6 @@ def main():
     signal.signal(signal.SIGTERM, cocore.exit_from_signal)
     cocore.start()
 
-    from slixmpp.exceptions import IqError, IqTimeout
-
     # Warning: asyncio must always be imported after the config. Otherwise
     # the asyncio logger will not follow our configuration and won't write
     # the tracebacks in the correct file, etc

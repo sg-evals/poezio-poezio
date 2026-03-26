@@ -18,7 +18,7 @@ from slixmpp.xmlstream.matcher import StanzaPath
 from poezio import common, config as config_module, tabs, multiuserchat as muc
 from poezio.bookmarks import Bookmark
 from poezio.config import config, DEFAULT_CONFIG
-from poezio.contact import Contact, Resource
+from poezio.contact import Contact
 from poezio.decorators import deny_anonymous
 from poezio.plugin import PluginConfig
 from poezio.roster import roster

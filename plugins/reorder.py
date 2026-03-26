@@ -59,7 +59,7 @@ And finally, the ``[tab name]`` must be:
 - For a type ``static``, the full JID of the contact
 """
 
-from slixmpp import InvalidJID, JID
+from slixmpp import JID
 
 from poezio import tabs
 from poezio.decorators import command_args_parser

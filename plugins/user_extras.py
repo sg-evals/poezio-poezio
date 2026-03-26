@@ -92,17 +92,14 @@ Configuration
 
 """
 import asyncio
-from functools import reduce
 from typing import Dict
 
-from slixmpp import InvalidJID, JID, Message
+from slixmpp import Message
 from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
 from poezio.roster import roster
-from poezio.contact import Contact, Resource
 from poezio.core.structs import Completion
 from poezio import common
-from poezio import tabs
 
 
 class Plugin(BasePlugin):

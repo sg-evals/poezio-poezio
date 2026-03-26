@@ -11,7 +11,7 @@ conversations and roster changes
 
 import mmap
 import re
-from typing import List, Dict, Optional, IO, Any, Union, Generator, TypedDict
+from typing import List, Dict, Optional, IO, Union, Generator, TypedDict
 from datetime import datetime
 from pathlib import Path
 

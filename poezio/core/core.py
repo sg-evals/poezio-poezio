@@ -26,7 +26,6 @@ from typing import (
     Tuple,
     Type,
     TypeVar,
-    TYPE_CHECKING,
 )
 from xml.etree import ElementTree as ET
 from pathlib import Path

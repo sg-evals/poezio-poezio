@@ -2,7 +2,7 @@
     UntrackMe wannabe plugin
 """
 
-from typing import Callable, Dict, List, Tuple, Union
+from typing import Callable, Dict, Tuple, Union
 
 import re
 import logging

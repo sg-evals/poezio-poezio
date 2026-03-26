@@ -6,7 +6,6 @@ does not inherit from the Win base class), as it will create the
 others when needed.
 """
 
-from typing import Type
 from poezio.windows import base_wins
 from poezio.windows.base_wins import Win
 from poezio.windows.inputs import Input

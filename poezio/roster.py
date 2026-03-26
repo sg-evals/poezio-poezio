@@ -177,13 +177,13 @@ class Roster:
 
     def jids(self) -> List[JID]:
         """List of the contact JIDS"""
-        l = []
+        jids = []
         for key in self.__node.keys():
             contact = self.get_and_set(key)
             if key != self.jid and (contact and self.exists(contact)):
-                l.append(key)
-        self.update_size(l)
-        return l
+                jids.append(key)
+        self.update_size(jids)
+        return jids
 
     def update_size(self, jids=None):
         if jids is None:

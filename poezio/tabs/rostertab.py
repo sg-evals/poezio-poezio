@@ -1121,11 +1121,11 @@ def diffmatch(search, string):
     """
     if len(search) > len(string):
         return False
-    l = len(search)
+    length = len(search)
     ratio = 0.7
-    for i in range(len(string) - l + 1):
+    for i in range(len(string) - length + 1):
         if difflib.SequenceMatcher(None, search,
-                                   string[i:i + l]).ratio() >= ratio:
+                                   string[i:i + length]).ratio() >= ratio:
             return True
     return False
 

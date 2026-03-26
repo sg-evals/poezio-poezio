@@ -98,11 +98,11 @@ class CompletionCore:
 
     def win(self, the_input):
         """Completion for /win"""
-        l = []
+        comp_list = []
         for tab in self.core.tabs:
-            l.extend(tab.matching_names())
-        l = [i[1] for i in l]
-        return Completion(the_input.new_completion, l, 1, '', quotify=False)
+            comp_list.extend(tab.matching_names())
+        comp = [i[1] for i in comp_list]
+        return Completion(the_input.new_completion, comp, 1, '', quotify=False)
 
     def join(self, the_input):
         """
@@ -484,8 +484,8 @@ class CompletionCore:
         def on_result(iq):
             if iq['type'] == 'error':
                 return None
-            l = sorted(str(item['jid']) for item in iq['blocklist']['items'])
-            return Completion(the_input.new_completion, l, 1, quotify=False)
+            comp = sorted(str(item['jid']) for item in iq['blocklist']['items'])
+            return Completion(the_input.new_completion, comp, 1, quotify=False)
 
         if the_input.get_argument_position():
             self.core.xmpp.plugin['xep_0191'].get_blocked(callback=on_result)

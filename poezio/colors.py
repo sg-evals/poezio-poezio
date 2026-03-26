@@ -19,7 +19,7 @@ def ncurses_color_to_rgb(color: int) -> Tuple[float, float, float]:
         b: Union[int, float]
         try:
             (r, g, b) = curses.color_content(color)
-        except:  # fallback in faulty terminals (e.g. xterm)
+        except Exception:  # fallback in faulty terminals (e.g. xterm)
             (r, g, b) = curses.color_content(color % 8)
         r = r / 1000 * 5
         g = g / 1000 * 5

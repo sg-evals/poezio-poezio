@@ -74,7 +74,7 @@ def run_cmdline_args() -> Tuple[Namespace, bool]:
         default = Path(__file__).parent / '..' / 'data' / 'default_config.cfg'
         try:
             other = importlib.resources.files('poezio') / 'default_config.cfg'
-        except:
+        except Exception:
             other = Path()
         if default.is_file():
             copy2(str(default), str(options.filename))

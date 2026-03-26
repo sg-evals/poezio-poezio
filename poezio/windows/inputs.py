@@ -444,7 +444,7 @@ class Input(Win):
         for _ in range(end):
             try:
                 self.key_left(reset=False)
-            except:
+            except Exception:
                 pass
         for _ in range(len(hit) + len(after)):
             self.key_right(reset=False)

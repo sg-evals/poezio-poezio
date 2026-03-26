@@ -184,7 +184,7 @@ class Plugin(BasePlugin):
                         new_tabs.append(new_tab)
                     else:
                         new_tabs.append(tabs.GapTab())
-            except:
+            except Exception:
                 self.api.information('Failed to create tab \'%s\'.' % jid, 'Error')
                 if create_gaps:
                     new_tabs.append(tabs.GapTab())

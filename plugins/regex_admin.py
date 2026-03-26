@@ -52,7 +52,7 @@ class Plugin(BasePlugin):
     def return_users(self, users, regex):
         try:
             reg = re.compile(regex)
-        except:
+        except re.PatternError:
             return []
 
         ret = []

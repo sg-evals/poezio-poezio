@@ -431,7 +431,7 @@ class Config:
                 for line in lines:
                     fd.write('%s\n' % line)
             filename.replace(self.file_name)
-        except:
+        except Exception:
             success = False
             log.error('Unable to save the config file.', exc_info=True)
         else:
@@ -645,7 +645,7 @@ def create_global_config(filename):
     try:
         global config
         config = Config(filename, DEFAULT_CONFIG)
-    except:
+    except Exception:
         import traceback
         sys.stderr.write('Poezio was unable to read or'
                          ' parse the config file.\n')

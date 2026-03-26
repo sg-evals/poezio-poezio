@@ -38,7 +38,7 @@ def get_next_byte(s) -> Tuple[Optional[int], Optional[bytes]]:
     """
     try:
         c = s.getkey()
-    except:
+    except (Exception, KeyboardInterrupt):
         return (None, None)
     if len(c) >= 4:
         return (None, c)

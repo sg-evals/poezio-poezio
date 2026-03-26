@@ -80,7 +80,7 @@ class SafetyMetaclass(type):
             passthrough = kwargs.pop('passthrough', False)
             try:
                 return f(*args, **kwargs)
-            except:
+            except Exception:
                 if passthrough:
                     raise
                 if inspect.stack()[1][1] == inspect.getfile(f):
@@ -94,7 +94,7 @@ class SafetyMetaclass(type):
             passthrough = kwargs.pop('passthrough', False)
             try:
                 return await f(*args, **kwargs)
-            except:
+            except Exception:
                 if passthrough:
                     raise
                 if inspect.stack()[1][1] == inspect.getfile(f):

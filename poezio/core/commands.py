@@ -1163,7 +1163,7 @@ class CommandCore:
                     Callback('Iq %s' % iq_id, StanzaPath('iq@id=%s' % iq_id),
                              iqfunc))
             stanza.send()
-        except:
+        except Exception:
             self.core.information('Could not send custom stanza', 'Error')
             log.debug(
                 '/rawxml: Could not send custom stanza (%s)',

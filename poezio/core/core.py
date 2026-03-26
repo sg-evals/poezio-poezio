@@ -615,7 +615,7 @@ class Core:
         """
         try:
             self.reset_curses()
-        except:
+        except Exception:
             pass
         sys.__excepthook__(typ, value, trace)
 
@@ -857,7 +857,7 @@ class Core:
         line = '/' + line
         try:
             self.tabs.current_tab.execute_command(line)
-        except:
+        except Exception:
             log.error('Execute failed (%s)', line, exc_info=True)
 
 ########################## TImed Events #######################################
@@ -1689,7 +1689,7 @@ class Core:
                 height, _ = self.stdscr.getmaxyx()
                 truncated_win = self.stdscr.subwin(
                     height, config.getint('vertical_tab_list_size'), 0, 0)
-            except:
+            except Exception:
                 log.error('Curses error on infobar resize', exc_info=True)
                 return
             self.left_tab_win = windows.VerticalGlobalInfoBar(
@@ -1723,7 +1723,7 @@ class Core:
                     0,
                     config.getint('vertical_tab_list_size')
                 )
-            except:
+            except Exception:
                 log.error('Curses error on resize', exc_info=True)
                 return
         else:

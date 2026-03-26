@@ -69,6 +69,6 @@ class Fifo:
             self.fd.close()
             if self.trick:
                 self.trick.fd.close()
-        except:
+        except Exception:
             log.error(
                 'Unable to close descriptors for the fifo', exc_info=True)

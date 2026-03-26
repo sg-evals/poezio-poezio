@@ -239,7 +239,7 @@ class XMLTab(Tab):
                 matcher.MatchXPath(
                     xpath.replace('%n', self.core.xmpp.default_ns)))
             self.refresh()
-        except:
+        except Exception:
             self.core.information('Invalid XML Path', 'Error')
             self.command_filter_reset()
 

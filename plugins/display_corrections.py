@@ -68,7 +68,7 @@ class Plugin(BasePlugin):
         if len(args) == 1:
             try:
                 nb = int(args[0])
-            except:
+            except ValueError:
                 return self.api.run_command('/help display_corrections')
         else:
             nb = 1

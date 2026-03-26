@@ -76,5 +76,5 @@ class Plugin(BasePlugin):
         # anything could happen to the tab during the interval
         try:
             asyncio.ensure_future(tab.command_say(args[1]))
-        except:
+        except Exception:
             pass

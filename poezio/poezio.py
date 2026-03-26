@@ -129,5 +129,5 @@ def main():
     # We reach this point only when loop.stop() is called
     try:
         cocore.reset_curses()
-    except:
+    except Exception:
         pass

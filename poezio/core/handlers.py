@@ -1226,7 +1226,7 @@ class HandlerCore:
                     self.core.xml_tab.filtered_buffer.add_message(
                         XMLLog(txt=poezio_colored, incoming=False),
                     )
-            except:
+            except Exception:
                 # Most of the time what gets logged is whitespace pings. Skip.
                 # And also skip tab updates.
                 if stanza_str.strip() == '':
@@ -1256,7 +1256,7 @@ class HandlerCore:
                     self.core.xml_tab.filtered_buffer.add_message(
                         XMLLog(txt=poezio_colored, incoming=True),
                     )
-            except:
+            except Exception:
                 log.debug('', exc_info=True)
             if isinstance(self.core.tabs.current_tab, tabs.XMLTab):
                 self.core.tabs.current_tab.refresh()
@@ -1301,7 +1301,7 @@ class HandlerCore:
                 sel = select.select([sys.stdin], [], [], 0.5)[0]
                 if sel:
                     self.core.on_input_readable()
-            except:
+            except Exception:
                 continue
         signal.signal(signal.SIGWINCH, prev_value)
 

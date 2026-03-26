@@ -66,7 +66,7 @@ class Executor(threading.Thread):
                 return
         try:
             subprocess.call(self.command, stdout=stdout, stderr=DEVNULL)
-        except:
+        except Exception:
             if self.remote:
                 import traceback
                 print(traceback.format_exc())

@@ -108,7 +108,7 @@ class GlobalInfoBar(Win):
                         self.addstr("%s" % tab.name, to_curses_attr(color))
                 self.addstr("|",
                             to_curses_attr(theme.COLOR_INFORMATION_BAR))
-            except:  # end of line
+            except Exception:  # end of line
                 break
         (y, x) = self._win.getyx()
         self.addstr(y, x - 1, '] ',

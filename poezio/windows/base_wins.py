@@ -46,7 +46,7 @@ class Win:
             if TAB_WIN is None:
                 raise ValueError('TAB_WIN is None')
             self._win = TAB_WIN.derwin(height, width, y, x)
-        except:
+        except Exception:
             log.debug('DEBUG: mvwin returned ERR. Please investigate')
 
     def resize(self, height: int, width: int, y: int, x: int) -> None:
@@ -64,7 +64,7 @@ class Win:
         """
         try:
             self._win.addnstr(*args)
-        except:
+        except Exception:
             # this actually mostly returns ERR, but works.
             # more specifically, when the added string reaches the end
             # of the screen.
@@ -94,13 +94,13 @@ class Win:
         """
         try:
             self._win.addstr(*args)
-        except:
+        except Exception:
             pass
 
     def move(self, y: int, x: int) -> None:
         try:
             self._win.move(y, x)
-        except:
+        except Exception:
             pass
 
     def addstr_colored(self, text: str, y: Optional[int] = None, x: Optional[int] = None) -> None:

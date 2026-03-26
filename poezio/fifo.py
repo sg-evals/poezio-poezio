@@ -6,10 +6,10 @@ and a local computer, with ssh+cat.
 """
 
 import logging
-log = logging.getLogger(__name__)
-
 import os
 import threading
+
+log = logging.getLogger(__name__)
 
 
 class OpenTrick(threading.Thread):

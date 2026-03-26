@@ -4,12 +4,10 @@ but which are not inputs.
 """
 
 import logging
-log = logging.getLogger(__name__)
-
 from poezio.windows.base_wins import Win
 from poezio.theming import get_theme, to_curses_attr
 
-from typing import Optional
+log = logging.getLogger(__name__)
 
 
 class HelpText(Win):
@@ -25,7 +23,7 @@ class HelpText(Win):
         Win.__init__(self)
         self.txt: str = text
 
-    def refresh(self, txt: Optional[str] = None) -> None:
+    def refresh(self, txt: str | None = None) -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
         if txt is not None:
             self.txt = txt

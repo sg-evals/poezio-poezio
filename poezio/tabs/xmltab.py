@@ -5,23 +5,23 @@ in order to only show the relevant ones, and it can also be frozen or
 unfrozen on demand so that the relevant information is not drowned by
 the traffic.
 """
-import logging
-log = logging.getLogger(__name__)
-
 import curses
+import logging
 import os
-from slixmpp import JID, InvalidJID
-from slixmpp.xmlstream import matcher, StanzaBase
-from slixmpp.xmlstream.tostring import tostring
-from slixmpp.xmlstream.stanzabase import ElementBase
 from xml.etree import ElementTree as ET
 
-from poezio.tabs import Tab
+from slixmpp import JID, InvalidJID
+from slixmpp.xmlstream import matcher, StanzaBase
+from slixmpp.xmlstream.stanzabase import ElementBase
+from slixmpp.xmlstream.tostring import tostring
 
-from poezio import text_buffer
-from poezio import windows
-from poezio.xhtml import clean_text
+from poezio import text_buffer, windows
 from poezio.decorators import command_args_parser, refresh_wrapper
+from poezio.tabs import Tab
+from poezio.xhtml import clean_text
+
+
+log = logging.getLogger(__name__)
 
 
 class MatchJID:

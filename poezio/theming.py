@@ -63,25 +63,25 @@ Such a list SHOULD contain at least one color tuple.
 It is used for example to define color gradient, etc.
 """
 
-import logging
-log = logging.getLogger(__name__)
 
+import curses
+import functools
+import logging
+from datetime import datetime
+from importlib import machinery
+from os import path
+from pathlib import Path
+from typing import Dict, List, Union, Tuple, Optional, cast
+
+from poezio import colors, xdg
 try:
     from poezio.config import config
 except ImportError:
     if __name__ != "__main__":
         raise
 
-import curses
-import functools
-from typing import Dict, List, Union, Tuple, Optional, cast
-from pathlib import Path
-from os import path
-from poezio import colors, xdg
-from datetime import datetime
-
-from importlib import machinery
 finder = machinery.PathFinder()
+log = logging.getLogger(__name__)
 
 
 class Theme:

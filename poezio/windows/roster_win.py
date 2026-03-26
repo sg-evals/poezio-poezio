@@ -3,8 +3,6 @@ Windows used with the roster (window displaying the contacts, and the
 one showing detailed info on the current selection)
 """
 import logging
-log = logging.getLogger(__name__)
-
 from datetime import datetime
 from typing import Optional, List, Union
 
@@ -14,6 +12,8 @@ from poezio.config import config
 from poezio.contact import Contact, Resource
 from poezio.roster import Roster, RosterGroup
 from poezio.theming import get_theme, to_curses_attr
+
+log = logging.getLogger(__name__)
 
 Row = Union[RosterGroup, Contact]
 

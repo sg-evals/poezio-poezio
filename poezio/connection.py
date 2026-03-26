@@ -9,8 +9,6 @@ Defines the Connection class
 """
 
 import logging
-log = logging.getLogger(__name__)
-
 import getpass
 import subprocess
 import sys
@@ -30,6 +28,9 @@ from poezio import common
 from poezio import fixes
 from poezio import xdg
 from poezio.config import config
+
+
+log = logging.getLogger(__name__)
 
 
 class Connection(slixmpp.ClientXMPP):

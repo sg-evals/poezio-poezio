@@ -66,8 +66,8 @@ class QrWindow(Win):
 
 
 class QrTab(Tab):
-    plugin_commands = {}  # type: Dict[str, Command]
-    plugin_keys = {}  # type: Dict[str, Callable]
+    plugin_commands = {}  # type: dict[str, Command]
+    plugin_keys = {}  # type: dict[str, Callable]
 
     def __init__(self, core, qr):
         Tab.__init__(self, core)

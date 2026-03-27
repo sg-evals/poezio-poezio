@@ -222,7 +222,7 @@ class HandlerCore:
             return
         invite = message['muc']['invite']
         # TODO: find out why pylint thinks "inviter" is a list
-        #pylint: disable=no-member
+        # pylint: disable=no-member
         inviter = invite['from']
         reason = invite['reason']
         password = invite['password']
@@ -296,7 +296,7 @@ class HandlerCore:
         When receiving an encrypted message
         """
         if message["body"]:
-            return # Already being handled by on_message.
+            return  # Already being handled by on_message.
         await self.on_message(message)
 
     async def on_error_message(self, message: Message):
@@ -659,10 +659,10 @@ class HandlerCore:
 
     @staticmethod
     def _format_error(error):
-            error_condition = error['condition']
-            error_text = error['text']
-            return '%s: %s' % (error_condition,
-                               error_text) if error_text else error_condition
+        error_condition = error['condition']
+        error_text = error['text']
+        return '%s: %s' % (error_condition,
+                           error_text) if error_text else error_condition
 
     def on_version_result(self, iq: Iq):
         """
@@ -1321,7 +1321,7 @@ class HandlerCore:
         der = ssl.PEM_cert_to_DER_cert(pem)
         asn1 = pyasn1.codec.der.decoder.decode(
             der, asn1Spec=pyasn1_modules.rfc2459.Certificate())[0]
-        #pylint: disable=no-member
+        # pylint: disable=no-member
         spki = asn1.getComponentByName("tbsCertificate").getComponentByName(
             "subjectPublicKeyInfo")
         spki_digest = sha256(

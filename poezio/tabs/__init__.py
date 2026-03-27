@@ -4,8 +4,11 @@ from poezio.tabs.rostertab import RosterInfoTab
 from poezio.tabs.muctab import MucTab, NS_MUC_USER
 from poezio.tabs.privatetab import PrivateTab
 from poezio.tabs.confirmtab import ConfirmTab
-from poezio.tabs.conversationtab import ConversationTab, StaticConversationTab,\
-        DynamicConversationTab
+from poezio.tabs.conversationtab import (
+    ConversationTab,
+    StaticConversationTab,
+    DynamicConversationTab,
+)
 from poezio.tabs.xmltab import XMLTab
 from poezio.tabs.listtab import ListTab
 from poezio.tabs.muclisttab import MucListTab

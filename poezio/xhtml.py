@@ -268,7 +268,7 @@ def _parse_css(css: str) -> str:
         key = key.strip()
         value = value.strip()
         if key == 'background-color':
-            pass  #shell += '\x191'
+            pass  # shell += '\x191'
         elif key == 'color':
             color = _parse_css_color(value)
             if color != -1:

@@ -25,7 +25,6 @@ from poezio.config import config
 from poezio.contact import Contact, Resource
 from poezio.decorators import refresh_wrapper
 from poezio.roster import RosterGroup, roster
-from poezio.theming import get_theme, dump_tuple
 from poezio.decorators import command_args_parser, deny_anonymous
 from poezio.core.structs import Command, Completion
 from poezio.tabs import Tab
@@ -359,8 +358,8 @@ class RosterInfoTab(Tab):
         if not tab:
             log.debug('Received message from nonexistent tab: %s',
                       message['from'])
+            return
         message = 'Cannot send message to %(jid)s: contact blocked' % {
-            'info_col': dump_tuple(get_theme().COLOR_INFORMATION_TEXT),
             'jid': message['from'],
         }
         tab.add_message(InfoMessage(message))

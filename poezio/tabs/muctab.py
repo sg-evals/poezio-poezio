@@ -94,6 +94,13 @@ class MessageData:
     is_history: bool
 
 
+# This maxsize is kinda arbitrary, but most users won’t have that many
+# nicknames anyway.
+@functools.lru_cache(maxsize=8)
+def build_highlight_regex(nickname: str) -> Pattern:
+    return re.compile(r"(^|\W)" + re.escape(nickname) + r"(\W|$)", re.I)
+
+
 class MucTab(ChatTab):
     """
     The tab containing a multi-user-chat room.
@@ -1368,7 +1375,7 @@ class MucTab(ChatTab):
         """
         Enable the ping event.
         """
-        timeout= config.get_by_tabname("self_ping_timeout", self.general_jid)
+        timeout = config.get_by_tabname("self_ping_timeout", self.general_jid)
         interval = int(
             config.get_by_tabname("self_ping_interval", self.general_jid)
         )
@@ -1545,12 +1552,6 @@ class MucTab(ChatTab):
             1, self.width, self.height - 2 - self.core.information_win_size -
             Tab.tab_win_height(), 0)
 
-    # This maxsize is kinda arbitrary, but most users won’t have that many
-    # nicknames anyway.
-    @functools.lru_cache(maxsize=8)
-    def build_highlight_regex(self, nickname: str) -> Pattern:
-        return re.compile(r"(^|\W)" + re.escape(nickname) + r"(\W|$)", re.I)
-
     def message_is_highlight(self, txt: str, nickname: Optional[str], history: bool,
                              corrected: bool = False) -> bool:
         """Highlight algorithm for MUC tabs"""
@@ -1563,7 +1564,7 @@ class MucTab(ChatTab):
         ).split(':')
         highlighted = False
         if not history:
-            if self.build_highlight_regex(self.own_nick).search(txt):
+            if build_highlight_regex(self.own_nick).search(txt):
                 highlighted = True
             else:
                 for word in highlight_on:

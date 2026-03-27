@@ -21,7 +21,7 @@ class FieldInput:
     """
 
     # XXX: This conflicts with Win in the FieldInputMixin.
-    #__slots__ = ('_field', 'color')
+    # __slots__ = ('_field', 'color')
 
     def __init__(self, field):
         self._field = field
@@ -394,7 +394,7 @@ class FormWin:
         self.scroll_pos = 0
         self.current_input = 0
         self.inputs = []  # dict list
-        for (name, field) in self._form.getFields().items():
+        for (_name, field) in self._form.getFields().items():
             if field['type'] == 'hidden':
                 continue
             if field['type'] not in self.input_classes:
@@ -505,7 +505,7 @@ class FormWin:
         self._win.erase()
         y = -self.scroll_pos
         i = 0
-        for name, field in self._form.getFields().items():
+        for _name, field in self._form.getFields().items():
             if field['type'] == 'hidden':
                 continue
             self.inputs[i]['label'].resize(1, self.width // 2, y + 1, 0)

@@ -197,14 +197,14 @@ class E2EEPlugin(BasePlugin):
                 self.api.add_tab_command(
                     tab_t,
                     self.encryption_short_name + '_' + state,
-                    lambda args: self.__command_set_state_local(args, state),
+                    lambda args, state=state: self.__command_set_state_local(args, state),
                     usage='<fingerprint>',
                     short=trust_msg.format(name=self.encryption_short_name, state=state),
                     help=trust_msg.format(name=self.encryption_short_name, state=state),
                 )
             self.api.add_command(
                 self.encryption_short_name + '_' + state,
-                lambda args: self.__command_set_state_global(args, state),
+                lambda args, state=state: self.__command_set_state_global(args, state),
                 usage='<JID> <fingerprint>',
                 short=trust_msg.format(name=self.encryption_short_name, state=state),
                 help=trust_msg.format(name=self.encryption_short_name, state=state),

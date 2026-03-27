@@ -196,7 +196,7 @@ class ColumnHeaderWin(Win):
                     txt += theme.CHAR_COLUMN_ASC
                 else:
                     txt += theme.CHAR_COLUMN_DESC
-            #⇓⇑↑↓⇧⇩▲▼
+            # ⇓⇑↑↓⇧⇩▲▼
             size = self._columns_sizes[col]
             txt += ' ' * (size - len(txt))
             if col in self._column_sel:

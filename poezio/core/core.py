@@ -796,7 +796,7 @@ class Core:
             if not self.remote_fifo:
                 try:
                     self.remote_fifo = Fifo(filename, 'w')
-                except (OSError, IOError) as exc:
+                except OSError as exc:
                     log.error(
                         'Could not open the fifo for writing (%s)',
                         filename,
@@ -1193,7 +1193,6 @@ class Core:
         room_name_jump = []
 
         def read_next_letter(s) -> None:
-            nonlocal room_name_jump
             room_name_jump.append(s)
             any_matched, unique_tab = self.tabs.find_by_unique_prefix(
                 "".join(room_name_jump)
@@ -1589,8 +1588,8 @@ class Core:
         """
         Expand the information win a number of lines
         """
-        if self.information_win_size >= self.tabs.current_tab.height -5 or \
-                self.information_win_size+nb >= self.tabs.current_tab.height-4 or\
+        if self.information_win_size >= self.tabs.current_tab.height - 5 or \
+                self.information_win_size + nb >= self.tabs.current_tab.height - 4 or \
                 self.size.core_degrade_y:
             return 0
         self.information_win_size += nb

@@ -31,9 +31,16 @@ from poezio.ui.types import (
 log = logging.getLogger(__name__)
 
 
-class DiscoInfoException(Exception): pass
-class MAMQueryException(Exception): pass
-class NoMAMSupportException(Exception): pass
+class DiscoInfoException(Exception):
+    pass
+
+
+class MAMQueryException(Exception):
+    pass
+
+
+class NoMAMSupportException(Exception):
+    pass
 
 
 def make_line(

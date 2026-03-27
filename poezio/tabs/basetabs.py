@@ -286,8 +286,10 @@ class Tab:
         if txt.startswith('/') and not txt.startswith('//'):
             position = the_input.get_argument_position(quoted=False)
             if position == 0:
-                words = ['/%s'% (name) for name in sorted(self.core.commands)] +\
-                    ['/%s' % (name) for name in sorted(self.commands)]
+                words = (
+                    ['/%s' % (name) for name in sorted(self.core.commands)]
+                    + ['/%s' % (name) for name in sorted(self.commands)]
+                )
                 the_input.new_completion(words, 0)
                 # Do not try to cycle command completion if there was only
                 # one possibility. The next tab will complete the argument.

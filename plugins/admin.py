@@ -136,6 +136,8 @@ class Plugin(BasePlugin):
 
         def compare_users(user):
             return user.last_talked
-        word_list = [user.nick for user in sorted(tab.users, key=compare_users, reverse=True)
-                         if user.nick != tab.own_nick]
+        word_list = [
+            user.nick for user in sorted(tab.users, key=compare_users, reverse=True)
+            if user.nick != tab.own_nick
+        ]
         return Completion(the_input.auto_completion, word_list, '')

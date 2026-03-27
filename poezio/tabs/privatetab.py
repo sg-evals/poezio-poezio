@@ -121,12 +121,15 @@ class PrivateTab(OneToOneTab):
         # If we are not completing a command or a command's argument, complete a nick
         def compare_users(user):
             return user.last_talked
-        word_list = [user.nick for user in sorted(self.parent_muc.users, key=compare_users, reverse=True)
-                         if user.nick != self.own_nick]
+        word_list = [
+            user.nick for user in sorted(self.parent_muc.users, key=compare_users, reverse=True)
+            if user.nick != self.own_nick
+        ]
         after = config.getstr('after_completion') + ' '
         input_pos = self.input.pos
-        if ' ' not in self.input.get_text()[:input_pos] or (self.input.last_completion and
-                     self.input.get_text()[:input_pos] == self.input.last_completion + after):
+        if ' ' not in self.input.get_text()[:input_pos] or \
+                (self.input.last_completion and
+                 self.input.get_text()[:input_pos] == self.input.last_completion + after):
             add_after = after
         else:
             add_after = ''

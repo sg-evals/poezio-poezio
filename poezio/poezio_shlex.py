@@ -165,7 +165,7 @@ class shlex:
                     else:
                         self.state = 'a'
                 elif self.posix and nextchar == self.escape and \
-                     self.state == self.escapedquotes:
+                        self.state == self.escapedquotes:
                     escapedstate = self.state
                     self.state = nextchar
                 else:

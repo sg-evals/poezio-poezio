@@ -25,7 +25,7 @@ def add_line(
         text_buffer: TextBuffer,
         text: str,
         datetime: Optional[datetime] = None,
-    ) -> None:
+) -> None:
     """Adds a textual entry in the TextBuffer"""
     text_buffer.add_message(InfoMessage(text, time=datetime))
 

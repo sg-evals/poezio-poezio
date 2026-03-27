@@ -167,10 +167,13 @@ class E2EEPlugin(BasePlugin):
         if self.encrypted_tags is not None:
             default_ns = self.core.xmpp.default_ns
             for i, (namespace, tag) in enumerate(self.encrypted_tags):
-                self.core.xmpp.register_handler(CoroutineCallback(f'EncryptedTag{i}',
-                    MatchXPath(f'{{{default_ns}}}message/{{{namespace}}}{tag}'),
-                    self._decrypt_encryptedtag,
-                ))
+                self.core.xmpp.register_handler(
+                    CoroutineCallback(
+                        f'EncryptedTag{i}',
+                        MatchXPath(f'{{{default_ns}}}message/{{{namespace}}}{tag}'),
+                        self._decrypt_encryptedtag,
+                    )
+                )
 
         # Ensure encryption is done after everything, so that whatever can be
         # encrypted is encrypted, and no plain element slips in.

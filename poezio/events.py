@@ -105,8 +105,10 @@ class EventHandler:
                 if not iscoroutinefunction(callback):
                     callback(*args, **kwargs)
                 else:
-                    log.error(f'async event handler {callback} '
-                               'called in sync trigger!')
+                    log.error(
+                        f'async event handler {callback} '
+                        'called in sync trigger!'
+                    )
 
     def del_event_handler(self, name: str, callback: Callable):
         """

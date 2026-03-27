@@ -21,10 +21,13 @@ CONTACT_TYPES = ['abuse', 'admin', 'feedback', 'sales', 'security', 'support']
 
 class Plugin(BasePlugin):
     def init(self):
-        self.api.add_command('contact', self.command_disco,
-                usage='<JID>',
-                short='Get the Contact Addresses of a JID',
-                help='Get the Contact Addresses of a JID')
+        self.api.add_command(
+            'contact',
+            self.command_disco,
+            usage='<JID>',
+            short='Get the Contact Addresses of a JID',
+            help='Get the Contact Addresses of a JID',
+        )
 
     def on_disco(self, iq):
         info = iq['disco_info']

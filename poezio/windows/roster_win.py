@@ -109,8 +109,8 @@ class RosterWin(Win):
             # build the cache
             for group in roster.get_groups(group_sort):
                 contacts_filtered = group.get_contacts()
-                if (not show_offline and group.get_nb_connected_contacts() == 0
-                    ) or not contacts_filtered:
+                if (not show_offline and group.get_nb_connected_contacts() == 0)\
+                        or not contacts_filtered:
                     continue  # Ignore empty groups
                 self.roster_cache.append(group)
                 if group.folded:

@@ -770,8 +770,9 @@ class CommandCore:
                             theme.COLOR_INFORMATION_TEXT),
                     })
                 for option_name, option_value in section.items():
-                    if isinstance(option_name, str) and \
-                        'password' in option_name and 'eval_password' not in option_name:
+                    if (isinstance(option_name, str) and
+                            'password' in option_name and
+                            'eval_password' not in option_name):
                         option_value = '********'
                     lines.append(
                         '%s\x19%s}=\x19o%s' %
@@ -784,8 +785,10 @@ class CommandCore:
                 args = option.split('=', 1)
             else:
                 value = config.get(option)
-                if isinstance(option, str) and \
-                    'password' in option and 'eval_password' not in option and value is not None:
+                if (isinstance(option, str) and
+                        'password' in option and
+                        'eval_password' not in option and
+                        value is not None):
                     value = '********'
                 info = ('%s=%s' % (option, value), 'Info')
         if len(args) == 2:

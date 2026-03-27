@@ -43,7 +43,7 @@ def make_line(
         jid: JID,
         identifier: str = '',
         nick: str = ''
-    ) -> Message:
+) -> Message:
     """Adds a textual entry in the TextBuffer"""
 
     # Convert to local timezone
@@ -93,7 +93,7 @@ async def get_mam_iterator(
         start: Optional[str] = None,
         end: Optional[str] = None,
         before: Optional[str] = None,
-    ) -> AsyncIterable[SMessage]:
+) -> AsyncIterable[SMessage]:
     """Get an async iterator for this mam query"""
     try:
         query_jid = remote_jid if groupchat else JID(core.xmpp.boundjid.bare)

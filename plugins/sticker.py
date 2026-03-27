@@ -54,11 +54,14 @@ class Plugin(BasePlugin):
         self.directory.mkdir(parents=True, exist_ok=True)
 
         self.upload = self.refs['upload']
-        self.api.add_command('sticker', self.command_sticker,
-                usage='<sticker pack>',
-                short='Send a sticker',
-                help='Send a sticker, with a helper GUI sticker picker',
-                completion=self.completion_sticker)
+        self.api.add_command(
+            'sticker',
+            self.command_sticker,
+            usage='<sticker pack>',
+            short='Send a sticker',
+            help='Send a sticker, with a helper GUI sticker picker',
+            completion=self.completion_sticker,
+        )
 
     def command_sticker(self, pack):
         '''

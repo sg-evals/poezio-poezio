@@ -133,9 +133,15 @@ class Plugin(BasePlugin):
         # ref_src, ref_url: twitter
         # Others exist but are excluded because they are not common.
         # See https://en.wikipedia.org/wiki/UTM_parameters
-        return re.sub('(https?://[^ ]+)&?(fbclid|dclid|ncid|utm_source|utm_medium|utm_campaign|utm_term|utm_content|ref_src|ref_url)=[^ &#]*',
-                             r'\1',
-                             txt)
+        return re.sub(
+            (
+                '(https?://[^ ]+)&?'
+                '(fbclid|dclid|ncid|utm_source|utm_medium|utm_campaign|utm_term|utm_content|ref_src|ref_url)'
+                '=[^ &#]*'
+            ),
+            r'\1',
+            txt,
+        )
 
     def redirect_url(self, txt: str) -> str:
         return RE_URL.sub(self.map_services, txt)

@@ -1695,7 +1695,7 @@ class MucTab(ChatTab):
         nick = args[0]
         if not self.joined:
             self.core.information('/nick only works in joined rooms',
-                                         'Info')
+                                  'Info')
             return
         current_status = self.core.get_status()
         try:
@@ -2080,8 +2080,8 @@ class MucTab(ChatTab):
         input_pos = self.input.pos
         text_before = self.input.get_text()[:input_pos]
         if (' ' not in text_before and '\n' not in text_before) or (
-                self.input.last_completion and self.input.get_text()
-            [:input_pos] == self.input.last_completion + after):
+                self.input.last_completion and
+                self.input.get_text()[:input_pos] == self.input.last_completion + after):
             add_after = after
         else:
             if not config.getbool('add_space_after_completion'):

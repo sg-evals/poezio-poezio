@@ -77,7 +77,9 @@ log = logging.getLogger(__name__)
 
 NS_MUC_USER = 'http://jabber.org/protocol/muc#user'
 
-COMPARE_USERS_LAST_TALKED = lambda x: x.last_talked
+
+def compare_users_last_talked(user):
+    return user.last_talked
 
 
 @dataclass
@@ -2071,7 +2073,7 @@ class MucTab(ChatTab):
         # If we are not completing a command or a command argument,
         # complete a nick
         word_list = []
-        for user in sorted(self.users, key=COMPARE_USERS_LAST_TALKED, reverse=True):
+        for user in sorted(self.users, key=compare_users_last_talked, reverse=True):
             if user.nick != self.own_nick:
                 word_list.append(user.nick)
         after = config.getstr('after_completion') + ' '
@@ -2096,7 +2098,7 @@ class MucTab(ChatTab):
     def completion_version(self, the_input: windows.MessageInput) -> Completion:
         """Completion for /version"""
         userlist = []
-        for user in sorted(self.users, key=COMPARE_USERS_LAST_TALKED, reverse=True):
+        for user in sorted(self.users, key=compare_users_last_talked, reverse=True):
             if user.nick != self.own_nick:
                 userlist.append(user.nick)
         comp = []
@@ -2111,7 +2113,7 @@ class MucTab(ChatTab):
     def completion_info(self, the_input: windows.MessageInput) -> Completion:
         """Completion for /info"""
         userlist = []
-        for user in sorted(self.users, key=COMPARE_USERS_LAST_TALKED, reverse=True):
+        for user in sorted(self.users, key=compare_users_last_talked, reverse=True):
             userlist.append(user.nick)
         return Completion(the_input.auto_completion, userlist, quotify=False)
 
@@ -2218,7 +2220,7 @@ class MucTab(ChatTab):
         """Nick completion, but with quotes"""
         if the_input.get_argument_position(quoted=True) == 1:
             word_list = []
-            for user in sorted(self.users, key=COMPARE_USERS_LAST_TALKED, reverse=True):
+            for user in sorted(self.users, key=compare_users_last_talked, reverse=True):
                 if user.nick != self.own_nick:
                     word_list.append(user.nick)
 

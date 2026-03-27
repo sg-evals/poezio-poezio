@@ -1392,7 +1392,9 @@ class HandlerCore:
             return self.core.information(
                 "An error occurred while executing the command")
 
-        on_validate = on_cancel = lambda *args, **kwargs: False
+        def default_handler(*args, **kwargs):
+            return False
+        on_validate = on_cancel = default_handler
         if status == 'executing':
             if not form:
                 self.core.information(
@@ -1403,8 +1405,14 @@ class HandlerCore:
             on_validate = self._validate_adhoc_step
             on_cancel = self._cancel_adhoc_command
         if status == 'completed':
-            on_validate = lambda form, session: self.core.close_tab()
-            on_cancel = lambda form, session: self.core.close_tab()
+            def validate_handler(form, session):
+                self.core.close_tab()
+
+            def cancel_handler(form, session):
+                self.core.close_tab()
+
+            on_validate = validate_handler
+            on_cancel = cancel_handler
 
         # If a form is available, use it, and add the Notes from the
         # response to it, if any

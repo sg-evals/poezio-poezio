@@ -237,8 +237,10 @@ class Plugin(BasePlugin):
                 label='Description',
                 value=desc['DESC'])
 
-        on_validate = lambda form: self.core.close_tab()
-        on_cancel = lambda form: self.core.close_tab()
+        def handler(form):
+            self.core.close_tab()
+
+        on_validate = on_cancel = handler
         self.core.open_new_form(form, on_cancel, on_validate)
 
     async def _get_vcard(self, jid):

@@ -190,7 +190,8 @@ class Contact:
 
     def get_resources(self) -> List[Resource]:
         """Return all resources, sorted by priority """
-        compare_resources = lambda x: x.priority
+        def compare_resources(res):
+            return res.priority
         return sorted(self.resources, key=compare_resources, reverse=True)
 
     def get_highest_priority_resource(self) -> Optional[Resource]:

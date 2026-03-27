@@ -18,7 +18,9 @@ from poezio.theming import to_curses_attr
 
 log = logging.getLogger(__name__)
 
-DEFAULT_ON_INPUT = lambda x: None
+
+def default_on_input(x):
+    return None
 
 
 class Input(Win):
@@ -74,7 +76,7 @@ class Input(Win):
         self.view_pos = 0  # The position (in the text) of the
         # first character displayed on the
         # screen
-        self.on_input = DEFAULT_ON_INPUT  # callback called on any key pressed
+        self.on_input = default_on_input  # callback called on any key pressed
         self.color = None  # use this color on addstr
         self.last_completion: Optional[str] = None
         self.hit_list: List[str] = []
@@ -455,7 +457,7 @@ class Input(Win):
     def do_command(self, key, reset: bool = True, raw: bool = False) -> bool:
         if key in self.key_func:
             res = self.key_func[key]()
-            if not raw and self.on_input is not DEFAULT_ON_INPUT:
+            if not raw and self.on_input is not default_on_input:
                 self.on_input(self.get_text())
             return res
         if not raw and (not key or len(key) > 1):
@@ -467,7 +469,7 @@ class Input(Win):
         self.pos += len(key)
         if reset:
             self.rewrite_text()
-        if self.on_input is not DEFAULT_ON_INPUT:
+        if self.on_input is not default_on_input:
             self.on_input(self.get_text())
 
         return True
@@ -739,7 +741,7 @@ class CommandInput(HistoryInput):
         if on_input is not None:
             self.on_input = on_input
         else:
-            self.on_input = DEFAULT_ON_INPUT
+            self.on_input = default_on_input
         self.help_message = help_message
         self.key_func['^M'] = self.success
         self.key_func['^G'] = self.abort
@@ -751,7 +753,7 @@ class CommandInput(HistoryInput):
 
     def do_command(self, key, reset: bool = True, raw: bool = False) -> bool:
         res = Input.do_command(self, key, reset=reset, raw=raw)
-        if self.on_input is not DEFAULT_ON_INPUT:
+        if self.on_input is not default_on_input:
             self.on_input(self.get_text())
         return res
 
@@ -772,7 +774,7 @@ class CommandInput(HistoryInput):
         """
         call the success callback, passing the text as argument
         """
-        self.on_input = DEFAULT_ON_INPUT
+        self.on_input = default_on_input
         if self.search:
             self.history_enter()
         res = self.on_success(self.get_text())
@@ -782,7 +784,7 @@ class CommandInput(HistoryInput):
         """
         Call the abort callback, passing the text as argument
         """
-        self.on_input = DEFAULT_ON_INPUT
+        self.on_input = default_on_input
         return self.on_abort(self.get_text())
 
     def on_delete(self) -> None:
@@ -798,7 +800,7 @@ class CommandInput(HistoryInput):
         """
         self.on_abort = None
         self.on_success = None
-        self.on_input = DEFAULT_ON_INPUT
+        self.on_input = default_on_input
         self.key_func.clear()
 
     def key_enter(self) -> Optional[str]:

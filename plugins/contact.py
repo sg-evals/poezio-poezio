@@ -30,7 +30,6 @@ class Plugin(BasePlugin):
         )
 
     def on_disco(self, iq):
-        info = iq['disco_info']
         contacts = []
         # iterate all data forms, in case there are multiple
         for form in iq['disco_info']:
@@ -39,7 +38,7 @@ class Plugin(BasePlugin):
                 for var in values:
                     if not var.endswith('-addresses'):
                         continue
-                    title = var[:-10] # strip '-addresses'
+                    title = var[:-10]  # strip '-addresses'
                     sep = '\n  ' + len(title) * ' '
                     field_value = values[var]
                     if field_value:

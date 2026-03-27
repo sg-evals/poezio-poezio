@@ -220,7 +220,6 @@ class Plugin(BasePlugin):
             except InvalidJID:
                 self.api.information(f'Invalid address: {args[0]}', 'Error')
                 return
-            #self.config.get_by_tabname('rooms', section_jid)
             await self.join_server_rooms(section_jid)
         else:
             await self.join_room(args[0])

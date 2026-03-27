@@ -45,5 +45,5 @@ class Plugin(BasePlugin):
             help='Insert a random number of dots in the input')
 
     def command_pointpoint(self, args):
-        for i in range(randrange(8, 25)):
+        for _ in range(randrange(8, 25)):
             self.core.current_tab().input.do_command(".")

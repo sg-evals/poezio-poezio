@@ -40,8 +40,11 @@ class Plugin(BasePlugin):
                 'lastlog',
                 self.command_lastlog,
                 usage='<keyword>',
-                help='Search <keyword> in the buffer and returns results'
-                  'on the screen')
+                help=(
+                    'Search <keyword> in the buffer and returns results'
+                    'on the screen'
+                ),
+            )
 
     def command_lastlog(self, input_):
         """Define lastlog command"""

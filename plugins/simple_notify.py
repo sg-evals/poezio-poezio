@@ -55,8 +55,8 @@ Third example:
 If present and set to ``True``, the ``muc_too`` option will also trigger a
 notification when a new message arrives on a Multi User Chat you've joined.
 
-If present and set to a colon separated list of muc JIDs, muc_list together 
-with muc_too = true will only notify when a new message arrives on a Multi 
+If present and set to a colon separated list of muc JIDs, muc_list together
+with muc_too = true will only notify when a new message arrives on a Multi
 User Chat, you've joined if it is present on the list.
 
 .. note:: If you set the :term:`exec_remote` option to ``true`` into the

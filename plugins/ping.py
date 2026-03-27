@@ -113,8 +113,7 @@ class Plugin(BasePlugin):
 
     def completion_muc_ping(self, the_input):
         users = [user.nick for user in self.api.current_tab().users]
-        l = self.resources()
-        users.extend(l)
+        users.extend(self.resources())
         return Completion(the_input.auto_completion, users, '', quotify=False)
 
     @command_args_parser.raw
@@ -155,18 +154,18 @@ class Plugin(BasePlugin):
             elif isinstance(current, Contact):
                 res = current.get_highest_priority_resource()
                 if res is not None:
-                    jid =res.jid
+                    jid = res.jid
         if jid:
             asyncio.create_task(
                 self.command_ping(jid)
             )
 
     def resources(self):
-        l = []
+        resources = []
         for contact in roster.get_contacts():
             for resource in contact.resources:
-                l.append(resource.jid)
-        return l
+                resources.append(resource.jid)
+        return resources
 
     def completion_ping(self, the_input):
         return Completion(

@@ -46,4 +46,3 @@ class Plugin(BasePlugin):
         except (IqError, IqTimeout):
             pass
         self.api.information('Could not retrieve uptime', 'Error')
-

@@ -256,10 +256,10 @@ class Plugin(BasePlugin):
                 quotify=True)
         elif n == 2:
             if args[1] in ACTIVITIES:
-                l = list(ACTIVITIES[args[1]])
-                l.remove('category')
-                l.sort()
-                return Completion(the_input.new_completion, l, n, quotify=True)
+                activities = list(ACTIVITIES[args[1]])
+                activities.remove('category')
+                activities.sort()
+                return Completion(the_input.new_completion, activities, n, quotify=True)
 
     def comp_mood(self, the_input):
         """Completion for /mood"""

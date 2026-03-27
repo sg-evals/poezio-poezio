@@ -178,8 +178,7 @@ class Plugin(BasePlugin):
                 self.api.information(f'Invalid JID: {args[0]}', 'Error')
                 return
         session = {
-            'next' : self.on_next,
+            'next': self.on_next,
             'error': self.core.handler.adhoc_error
         }
         self.core.xmpp.plugin['xep_0050'].start_command(server, 'urn:xmpp:invite#invite', session)
-

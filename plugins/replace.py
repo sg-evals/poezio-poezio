@@ -77,11 +77,17 @@ class Plugin(BasePlugin):
         Look for a %*% pattern in the message and replace it by the result
         of the corresponding function.
         """
+        def pattern_handler(handler):
+            def inner(_):
+                return handler(message, tab)
+            return inner
         body = message['body']
         for pattern in self.patterns:
-            new = body
-            body = re.sub('%%%s%%' % pattern,
-                          lambda x: self.patterns[pattern](message, tab), body)
+            body = re.sub(
+                '%%%s%%' % pattern,
+                pattern_handler(self.patterns[pattern]),
+                body
+            )
         message['body'] = body
 
 

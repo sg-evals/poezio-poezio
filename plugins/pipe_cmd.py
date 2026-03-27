@@ -57,9 +57,9 @@ class Plugin(BasePlugin):
             self.data = b''
         else:
             self.data += data
-        l = self.data.split(b'\n', 1)
-        if len(l) == 2:
-            line, self.data = l
+        split_data = self.data.split(b'\n', 1)
+        if len(split_data) == 2:
+            line, self.data = split_data
             log.debug("run: %s" % (line.decode().strip()))
             self.api.run_command(line.decode().strip())
 

@@ -73,7 +73,7 @@ docs = ["sphinx>=8.1.3"]
 plugins = ["pyinotify", "aiohttp", "pygments", "qrcode", "pillow", "python-musicpd"]
 
 [tool.flake8]
-extend-ignore = ['E501']
+extend-ignore = ['E501', 'E266']
 per-file-ignores = [
     'poezio/hsluv.py:E741',
     'poezio/theming.py:E241',

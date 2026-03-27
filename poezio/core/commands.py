@@ -212,7 +212,6 @@ class CommandCore:
             return
         prev_nb = self.core.previous_tab_nb
         self.core.previous_tab_nb = self.core.tabs.current_tab
-        old_tab = self.core.tabs.current_tab
         if 0 <= number < len(self.core.tabs):
             if not self.core.tabs[number]:
                 self.core.previous_tab_nb = prev_nb
@@ -579,7 +578,6 @@ class CommandCore:
     def bookmarks(self):
         """/bookmarks"""
         tab = self.core.tabs.by_name_and_class('Bookmarks', tabs.BookmarksTab)
-        old_tab = self.core.tabs.current_tab
         if tab:
             self.core.tabs.set_current_tab(tab)
         else:

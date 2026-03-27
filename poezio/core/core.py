@@ -1043,7 +1043,7 @@ class Core:
                 return None
 
             try:
-                iq = await self.xmpp['xep_0030'].get_info(
+                await self.xmpp['xep_0030'].get_info(
                     jid=room,
                     cached=False,
                 )

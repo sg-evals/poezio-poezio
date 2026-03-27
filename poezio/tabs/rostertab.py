@@ -372,7 +372,7 @@ class RosterInfoTab(Tab):
         """
         try:
             iq = await self.core.xmpp.plugin['xep_0191'].get_blocked()
-        except (IqError, IqTimeout) as iq:
+        except (IqError, IqTimeout):
             return self.core.information(
                 'Could not retrieve the blocklist.', 'Error')
         s = 'List of blocked JIDs:\n'

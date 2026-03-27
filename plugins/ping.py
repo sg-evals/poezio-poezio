@@ -65,8 +65,7 @@ class Plugin(BasePlugin):
                 'ping',
                 self.command_private_ping,
                 usage='[jid]',
-                help=
-                'Send an XMPP ping to the current interlocutor or the given JID.',
+                help='Send an XMPP ping to the current interlocutor or the given JID.',
                 short='Send a ping',
                 completion=self.completion_ping)
 

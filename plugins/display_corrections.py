@@ -39,8 +39,10 @@ class Plugin(BasePlugin):
                 'display_corrections',
                 handler=self.command_display_corrections,
                 usage='<number>',
-                help=
-                'Display all the corrections of the number-th last corrected message.',
+                help=(
+                    'Display all the corrections of the number-th last '
+                    'corrected message.'
+                ),
                 short='Display the corrections of a message')
 
     def find_corrected(self, nb: int) -> Message | None:

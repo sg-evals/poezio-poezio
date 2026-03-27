@@ -93,8 +93,7 @@ class XMLTab(Tab):
             'filter_jid',
             self.command_filter_jid,
             usage='<jid>',
-            desc=
-            'Show only the stanzas matching the jid <jid> in from= or to=.',
+            desc='Show only the stanzas matching the jid <jid> in from= or to=.',
             shortdesc='Filter by JID.')
         self.register_command(
             'filter_from',

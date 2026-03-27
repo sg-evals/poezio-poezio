@@ -68,8 +68,11 @@ class Plugin(BasePlugin):
                 'mpd',
                 self.command_mpd,
                 usage='[full]',
-                help=
-                'Sends a message showing the current song of an MPD instance. If full is provided, the message is more verbose.',
+                help=(
+                    'Sends a message showing the current song of an MPD '
+                    'instance. If full is provided, the message is more '
+                    'verbose.'
+                ),
                 short='Send the MPD status',
                 completion=self.completion_mpd)
 

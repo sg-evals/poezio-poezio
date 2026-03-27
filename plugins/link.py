@@ -112,10 +112,11 @@ class Plugin(BasePlugin):
                 'link',
                 self.command_link,
                 usage='[num] [command]',
-                help=
-                'Opens the last link from the conversation into a browser.\n\
-                    If [num] is given, then it will open the num-th link displayed. \
-                    Use a [command] argument to override the configured browser value.',
+                help=(
+                    'Opens the last link from the conversation into a browser.\n'
+                    'If [num] is given, then it will open the num-th link displayed. '
+                    'Use a [command] argument to override the configured browser value.'
+                ),
                 short='Open links into a browser')
 
     def find_link(self, nb):

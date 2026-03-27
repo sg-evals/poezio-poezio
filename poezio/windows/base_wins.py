@@ -71,7 +71,7 @@ class Win:
             pass
 
     @contextmanager
-    def colored_text(self, color: Optional[Tuple]=None, attr: Optional[int]=None):
+    def colored_text(self, color: Optional[Tuple] = None, attr: Optional[int] = None):
         """Context manager which sets up an attr/color when inside"""
         if color is None and attr is None:
             yield None

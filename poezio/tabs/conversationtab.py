@@ -60,8 +60,10 @@ class ConversationTab(OneToOneTab):
         self.register_command(
             'version',
             self.command_version,
-            desc=
-            'Get the software version of the current interlocutor (usually its XMPP client and Operating System).',
+            desc=(
+                'Get the software version of the current interlocutor '
+                '(usually their XMPP client and Operating System).'
+            ),
             shortdesc='Get the software version of the user.')
         self.register_command(
             'info',

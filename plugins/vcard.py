@@ -68,8 +68,10 @@ class Plugin(BasePlugin):
                 'vcard',
                 self.command_private_vcard,
                 usage='[jid]',
-                help=
-                'Send an XMPP vcard request to the current interlocutor or the given JID.',
+                help=(
+                    'Send an XMPP vcard request to the current '
+                    'interlocutor or the given JID.'
+                ),
                 short='Send a vcard request',
                 completion=self.completion_vcard)
 

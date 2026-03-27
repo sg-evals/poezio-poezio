@@ -57,14 +57,18 @@ class PrivateTab(OneToOneTab):
         self.register_command(
             'info',
             self.command_info,
-            desc=
-            'Display some information about the user in the MUC: their role, affiliation, status and status message.',
+            desc=(
+                'Display some information about the user in the MUC: '
+                'their role, affiliation, status and status message.'
+            ),
             shortdesc='Info about the user.')
         self.register_command(
             'version',
             self.command_version,
-            desc=
-            'Get the software version of the current interlocutor (usually its XMPP client and Operating System).',
+            desc=(
+                'Get the software version of the current interlocutor '
+                '(usually their XMPP client and Operating System).'
+            ),
             shortdesc='Get the software version of a jid.')
         self.resize()
         self.parent_muc = self.core.tabs.by_name_and_class(self.jid.bare, MucTab)

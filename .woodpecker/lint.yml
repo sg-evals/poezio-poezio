@@ -6,40 +6,15 @@ labels:
 
 steps:
 
-  flake8:
+  lint:
     image: codeberg.org/poezio/slixmpp:ci
     commands:
       - apt-get update && apt-get install -y libidn11-dev python3-dev
-      - uv sync --all-extras --all-groups
-      - uv run flake8 ./poezio
-      - uv run flake8 ./plugins
-
-  typos:
-    image: codeberg.org/poezio/slixmpp:ci
-    commands:
-      - typos
-
-  mypy-latest:
-    image: codeberg.org/poezio/slixmpp:ci
-    commands:
-      - apt-get update && apt-get install -y libidn11-dev git python3-dev
       - uv sync --all-extras --all-groups
       - uv pip install mypy types-setuptools
-      - uv run mypy --ignore-missing-imports ./poezio
-      - uv run mypy --ignore-missing-imports ./plugins
-
-  mypy-fixed:
-    image: codeberg.org/poezio/slixmpp:ci
-    commands:
-      - apt-get update && apt-get install -y libidn11-dev python3-dev
-      - uv sync --all-extras --all-groups
+      - uv run flake8 ./poezio ./plugins
+      - typos
+      - uv run mypy --ignore-missing-imports ./poezio ./plugins
       - uv pip install mypy==1.19.1 types-setuptools
-      - uv run mypy --ignore-missing-imports ./poezio
-      - uv run mypy --ignore-missing-imports ./plugins
-
-  pylint:
-    image: codeberg.org/poezio/slixmpp:ci
-    commands:
-      - apt-get update && apt-get install -y libidn11-dev git python3-dev
-      - uv sync --all-groups --all-extras
+      - uv run mypy --ignore-missing-imports ./poezio ./plugins
       - uv run pylint -E poezio plugins

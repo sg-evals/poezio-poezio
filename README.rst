@@ -11,6 +11,10 @@ poezio
 .. image:: https://img.shields.io/badge/license-gpl--3.0--or--later-blue.svg
    :alt: GPLv3+ image
 
+.. image:: https://ci.codeberg.org/api/badges/14200/status.svg
+   :alt: Pipeline status badge
+   :target: https://ci.codeberg.org/repos/14200
+
 Homepage:      https://poez.io
 
 Forge Page:    https://codeberg.org/poezio/poezio

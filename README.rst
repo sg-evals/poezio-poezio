@@ -48,8 +48,7 @@ etc.), to build C modules, and the slixmpp python library. You also need
 aiodns if you want SRV record support.
 
 The easiest way to have up-to-date dependencies and to be able to test
-this development version is to use the ``update.sh`` script that relies on
-the uv_ tool.
+this development version is to use the ``update.sh`` script.
 
 You can then launch poezio with
 
@@ -185,4 +184,3 @@ Thanks
    :target: https://chat.jabberfr.org/converse.js/poezio@muc.poez.io
 
 .. _web chat: https://chat.jabberfr.org/converse.js/poezio@muc.poez.io
-.. _uv: https://docs.astral.sh/uv/

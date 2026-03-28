@@ -42,7 +42,7 @@ Stable version
 `Stable version`_ packages are available in standalone (dependencies provided)
 and poezio-only packages (both with prebuilt html doc for convenience).
 
-Those versions are also available on pypi_ (using uv, for example), and it is
+Those versions are also available on pypi_, and it is
 recommended to install them this way if you absolutely want to **install** poezio
 and your distribution provides no package.
 
@@ -64,16 +64,13 @@ General
 
 Poezio is a python3.11 (and above)-only application, so you will first need that.
 
-.. note:: If not building a package for a distribution, use of the ``uv`` tool
-          is highly recommended.
-
 Packages required for building poezio and deps:
 
 - make
 - gcc
 - python3-devel (or equivalent)
 - python3-setuptools
-- (for slixmpp_) maturin and rustc/cargo
+- (for slixmpp_) maturin and rustc/cargo if not taking the latest binary from pypi
 
 Poezio only needs slixmpp_ for its base functionality, and building slixmpp
 from source requires the maturin build backend, as well as a rust compiler.
@@ -81,19 +78,25 @@ from source requires the maturin build backend, as well as a rust compiler.
 Users
 """""
 
-uv takes care of everything, so building and installing all required packages is
-simple as:
+Running ``update.sh`` will take care of setting up a virtualenv and installing
+all required deps.
 
 .. code-block::
 
-    uv sync --all-groups --all-extras
+    ./update.sh
+
+
+Alternatively, you can do the steps by hand if you know what you are doing:
+
+.. code-block::
+
+    python3 -m venv poezio-venv
+    ./poezio-venv/bin/pip install --group plugins .
+
+
 
 Then you can just :ref:`run it <poezio-run-label>`.
 
-.. note:: We provide an ``update.sh`` script that creates a virtualenv and
-          downloads all the required and optional dependencies inside it.
-          we recommend using it with the git version of poezio, in order
-          to keep everything up-to-date.
 
 Packagers
 """""""""
@@ -118,7 +121,7 @@ with:
 
     ./launch.sh
     # Or
-    uv run poezio
+    ./poezio-venv/bin/poezio
 
 Docker images
 -------------

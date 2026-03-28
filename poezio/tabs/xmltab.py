@@ -185,7 +185,7 @@ class XMLTab(Tab):
             self.update_filters(matcher.MatchXMLMask(mask))
             self.refresh()
         except Exception as e:
-            self.core.information('Invalid XML Mask: %s' % e, 'Error')
+            self.information('Invalid XML Mask: %s' % e, 'Error')
             self.command_filter_reset()
 
     @command_args_parser.raw
@@ -194,7 +194,7 @@ class XMLTab(Tab):
         try:
             jid = JID(jid_str)
         except InvalidJID:
-            return self.core.information('Invalid JID: %s' % jid_str, 'Error')
+            return self.information('Invalid JID: %s' % jid_str, 'Error')
 
         self.update_filters(MatchJID(jid, dest='to'))
         self.refresh()
@@ -205,7 +205,7 @@ class XMLTab(Tab):
         try:
             jid = JID(jid_str)
         except InvalidJID:
-            return self.core.information('Invalid JID: %s' % jid_str, 'Error')
+            return self.information('Invalid JID: %s' % jid_str, 'Error')
 
         self.update_filters(MatchJID(jid, dest='from'))
         self.refresh()
@@ -216,7 +216,7 @@ class XMLTab(Tab):
         try:
             jid = JID(jid_str)
         except InvalidJID:
-            return self.core.information('Invalid JID: %s' % jid_str, 'Error')
+            return self.information('Invalid JID: %s' % jid_str, 'Error')
 
         self.update_filters(MatchJID(jid))
         self.refresh()
@@ -239,7 +239,7 @@ class XMLTab(Tab):
                     xpath.replace('%n', self.core.xmpp.default_ns)))
             self.refresh()
         except Exception:
-            self.core.information('Invalid XML Path', 'Error')
+            self.information('Invalid XML Path', 'Error')
             self.command_filter_reset()
 
     @command_args_parser.ignored
@@ -274,8 +274,10 @@ class XMLTab(Tab):
             with open(filename, 'w') as fd:
                 fd.write(text)
         except Exception as e:
-            self.core.information('Could not write the XML dump: %s' % e,
-                                  'Error')
+            self.information(
+                'Could not write the XML dump: %s' % e,
+                'Error',
+            )
 
     def on_slash(self):
         """

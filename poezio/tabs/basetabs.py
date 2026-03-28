@@ -228,6 +228,10 @@ class Tab:
         Tab.height, Tab.width = scr.getmaxyx()
         windows.base_wins.TAB_WIN = scr
 
+    def information(self, msg: str, typ: str = '') -> bool:
+        """Shorthand for self.core.information"""
+        return self.information(msg, typ)
+
     def missing_command_callback(self, command_name):
         """
         Callback executed when a command is not found.
@@ -345,7 +349,7 @@ class Tab:
                     if self.missing_command_callback is not None:
                         error_handled = self.missing_command_callback(low)
                     if not error_handled:
-                        self.core.information(
+                        self.information(
                             "Unknown command (%s)" % (command), 'Error')
             if command in ('correct', 'say'):  # hack
                 arg = xhtml.convert_simple_to_full_colors(arg)
@@ -622,7 +626,7 @@ class ChatTab(Tab):
         if not isinstance(message, LoggableTrait):
             return
         if not logger.log_message(self.log_name, message):
-            self.core.information('Unable to write in the log file', 'Error')
+            self.information('Unable to write in the log file', 'Error')
 
     def add_message(self, message: BaseMessage):
         self.log_message(message)
@@ -696,7 +700,7 @@ class ChatTab(Tab):
                 xhtml.xhtml_to_poezio_colors(arg, force=True))
             ET.fromstring(arg)
         except SAXParseException:
-            self.core.information('Could not send custom xhtml', 'Error')
+            self.information('Could not send custom xhtml', 'Error')
             log.error('/xhtml: Unable to send custom xhtml')
             return None
 
@@ -813,7 +817,7 @@ class ChatTab(Tab):
             self.core.command.help('correct')
             return
         if not self.last_sent_message:
-            self.core.information('There is no message to correct.', 'Error')
+            self.information('There is no message to correct.', 'Error')
             return
         await self.command_say(line, correct=True)
 
@@ -929,7 +933,7 @@ class ChatTab(Tab):
                 self.core.refresh_window()
                 return
             elif args[0] == 'status':
-                self.core.information('Total %s lines in this tab.' % len(self.text_win.built_lines), 'Info')
+                self.information('Total %s lines in this tab.' % len(self.text_win.built_lines), 'Info')
                 return
         elif len(args) == 2 and args[0] == 'goto':
             for fmt in ('%d %H:%M', '%d %H:%M:%S', '%d:%m %H:%M', '%d:%m %H:%M:%S', '%H:%M', '%H:%M:%S'):
@@ -1090,7 +1094,7 @@ class OneToOneTab(ChatTab):
             )
         except DeletionError as exc:
             err = exc.args[0]
-            self.core.information(err, 'Warning')
+            self.information(err, 'Warning')
             log.error('Failed to retract a message: %s', exc)
         self.core.refresh_window()
 
@@ -1168,5 +1172,5 @@ class OneToOneTab(ChatTab):
             msg = ('%s does not support %s, therefore the /%s '
                    'command is currently disabled in this tab.')
             msg = msg % (self.name, feature, command_name)
-            self.core.information(msg, 'Info')
+            self.information(msg, 'Info')
         return True

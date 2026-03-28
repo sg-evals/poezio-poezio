@@ -257,12 +257,15 @@ class ConversationTab(OneToOneTab):
         )
         if iq['type'] != 'result':
             if iq['error']['type'] == 'auth':
-                self.core.information(
+                self.information(
                     'You are not allowed to see the activity of this contact.',
-                    'Error')
+                    'Error',
+                )
             else:
-                self.core.information('Error retrieving the activity',
-                                      'Error')
+                self.information(
+                    'Error retrieving the activity',
+                    'Error',
+                )
             return
         seconds = iq['last_activity']['seconds']
         status = iq['last_activity']['status']

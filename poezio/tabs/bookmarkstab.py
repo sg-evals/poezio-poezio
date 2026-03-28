@@ -77,7 +77,7 @@ class BookmarksTab(Tab):
     def on_save(self):
         self.bookmarks_win.save()
         if find_duplicates(self.new_bookmarks):
-            self.core.information(
+            self.information(
                 'Duplicate bookmarks in list (saving aborted)', 'Error')
             return
         for bm in self.new_bookmarks:
@@ -86,7 +86,7 @@ class BookmarksTab(Tab):
                 if not self.bookmarks[bm.jid]:
                     self.bookmarks.append(bm)
             except InvalidJID:
-                self.core.information(
+                self.information(
                     'Invalid JID for bookmark: %s/%s' % (bm.jid, bm.nick),
                     'Error')
                 return
@@ -102,9 +102,9 @@ class BookmarksTab(Tab):
     async def save_routine(self):
         try:
             await self.bookmarks.save(self.core.xmpp)
-            self.core.information('Bookmarks saved', 'Info')
+            self.information('Bookmarks saved', 'Info')
         except (IqError, IqTimeout):
-            self.core.information('Remote bookmarks not saved.', 'Error')
+            self.information('Remote bookmarks not saved.', 'Error')
         self.core.close_tab(self)
         return True
 

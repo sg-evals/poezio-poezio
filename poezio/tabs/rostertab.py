@@ -209,7 +209,7 @@ class RosterInfoTab(Tab):
         try:
             iq = await self.core.xmpp.plugin['xep_0257'].get_certs(timeout=3)
         except (IqError, IqTimeout):
-            self.core.information(
+            self.information(
                 'Unable to retrieve the certificate list.', 'Error')
             return
         certs = []
@@ -218,12 +218,12 @@ class RosterInfoTab(Tab):
             certs.append((item['name'], users))
 
         if not certs:
-            return self.core.information('No certificates found', 'Info')
+            return self.information('No certificates found', 'Info')
         msg = 'Certificates:\n'
         msg += '\n'.join(
             (('  %s%s' % (item[0] + (': ' if item[1] else ''), item[1]))
              for item in certs))
-        self.core.information(msg, 'Info')
+        self.information(msg, 'Info')
 
     @command_args_parser.quoted(2, 1)
     async def command_cert_add(self, args):
@@ -240,8 +240,10 @@ class RosterInfoTab(Tab):
             crt = crt.replace(ssl.PEM_FOOTER, '').replace(
                 ssl.PEM_HEADER, '').replace(' ', '').replace('\n', '')
         except Exception as e:
-            self.core.information('Unable to read the certificate: %s' % e,
-                                  'Error')
+            self.information(
+                'Unable to read the certificate: %s' % e,
+                'Error',
+            )
             return
 
         if len(args) > 2:
@@ -263,10 +265,12 @@ class RosterInfoTab(Tab):
                 crt,
                 allow_management=management
             )
-            self.core.information('Certificate added.', 'Info')
+            self.information('Certificate added.', 'Info')
         except (IqError, IqTimeout):
-            self.core.information('Unable to add the certificate.',
-                                  'Error')
+            self.information(
+                'Unable to add the certificate.',
+                'Error',
+            )
 
     def completion_cert_add(self, the_input):
         """
@@ -291,10 +295,12 @@ class RosterInfoTab(Tab):
         name = args[0]
         try:
             await self.core.xmpp.plugin['xep_0257'].disable_cert(name)
-            self.core.information('Certificate disabled.', 'Info')
+            self.information('Certificate disabled.', 'Info')
         except (IqError, IqTimeout):
-            self.core.information('Unable to disable the certificate.',
-                                  'Error')
+            self.information(
+                'Unable to disable the certificate.',
+                'Error',
+            )
 
     @command_args_parser.quoted(1)
     async def command_cert_revoke(self, args):
@@ -306,10 +312,12 @@ class RosterInfoTab(Tab):
         name = args[0]
         try:
             await self.core.xmpp.plugin['xep_0257'].revoke_cert(name)
-            self.core.information('Certificate revoked.', 'Info')
+            self.information('Certificate revoked.', 'Info')
         except (IqError, IqTimeout):
-            self.core.information('Unable to revoke the certificate.',
-                                  'Error')
+            self.information(
+                'Unable to revoke the certificate.',
+                'Error',
+            )
 
     @command_args_parser.quoted(2)
     async def command_cert_fetch(self, args):
@@ -324,8 +332,10 @@ class RosterInfoTab(Tab):
         try:
             iq = await self.core.xmpp.plugin['xep_0257'].get_certs()
         except (IqError, IqTimeout):
-            self.core.information('Unable to fetch the certificate.',
-                                  'Error')
+            self.information(
+                'Unable to fetch the certificate.',
+                'Error',
+            )
             return
         cert = None
         for item in iq['sasl_certs']['items']:
@@ -333,11 +343,11 @@ class RosterInfoTab(Tab):
                 cert = base64.b64decode(item['x509cert'])
                 break
         if not cert:
-            return self.core.information('Certificate not found.', 'Info')
+            return self.information('Certificate not found.', 'Info')
         cert = ssl.DER_cert_to_PEM_cert(cert)
         with open(path, 'w') as fd:
             fd.write(cert)
-        self.core.information('File stored at %s' % path, 'Info')
+        self.information('File stored at %s' % path, 'Info')
 
     def completion_cert_fetch(self, the_input):
         """
@@ -372,7 +382,7 @@ class RosterInfoTab(Tab):
         try:
             iq = await self.core.xmpp.plugin['xep_0191'].get_blocked()
         except (IqError, IqTimeout):
-            return self.core.information(
+            return self.information(
                 'Could not retrieve the blocklist.', 'Error')
         s = 'List of blocked JIDs:\n'
         items = (str(item['jid']) for item in iq['blocklist']['items'])
@@ -381,7 +391,7 @@ class RosterInfoTab(Tab):
             s += jids
         else:
             s = 'No blocked JIDs.'
-        self.core.information(s, 'Info')
+        self.information(s, 'Info')
 
     @command_args_parser.ignored
     def command_disconnect(self):
@@ -403,7 +413,7 @@ class RosterInfoTab(Tab):
         elif isinstance(item, Resource):
             jid = item.jid
         else:
-            self.core.information('No JID selected.', 'Error')
+            self.information('No JID selected.', 'Error')
             return
         self.core.command.last_activity(jid)
 
@@ -518,12 +528,14 @@ class RosterInfoTab(Tab):
             await self.core.xmpp.plugin['xep_0077'].change_password(
                 args[0]
             )
-            self.core.information('Password updated', 'Account')
+            self.information('Password updated', 'Account')
             if config.getstr('password'):
                 config.silent_set('password', args[0])
         except (IqError, IqTimeout):
-            self.core.information('Unable to change the password',
-                                  'Account')
+            self.information(
+                'Unable to change the password',
+                'Account',
+            )
 
     @deny_anonymous
     @command_args_parser.quoted(1, 1)
@@ -536,13 +548,13 @@ class RosterInfoTab(Tab):
         try:
             jid = JID(args[0]).bare
         except InvalidJID:
-            self.core.information(f'Invalid JID: {args[0]}', 'Error')
+            self.information(f'Invalid JID: {args[0]}', 'Error')
             return
         name = args[1] if len(args) == 2 else ''
 
         contact = roster[jid]
         if contact is None:
-            self.core.information('No such JID in roster', 'Error')
+            self.information('No such JID in roster', 'Error')
             return
 
         groups = set(contact.groups)
@@ -557,7 +569,7 @@ class RosterInfoTab(Tab):
                 subscription=subscription
             )
         except (IqError, IqTimeout):
-            self.core.information('The name could not be set.', 'Error')
+            self.information('The name could not be set.', 'Error')
 
     @deny_anonymous
     @command_args_parser.quoted(1, 1)
@@ -580,18 +592,18 @@ class RosterInfoTab(Tab):
             try:
                 jid = JID(args[0]).bare
             except InvalidJID:
-                self.core.information(f'Invalid JID: {args[0]}', 'Error')
+                self.information(f'Invalid JID: {args[0]}', 'Error')
                 return
             group = args[1]
 
         contact = roster[jid]
         if contact is None:
-            self.core.information('No such JID in roster', 'Error')
+            self.information('No such JID in roster', 'Error')
             return
 
         new_groups = set(contact.groups)
         if group in new_groups:
-            self.core.information('JID already in group', 'Error')
+            self.information('JID already in group', 'Error')
             return
 
         roster.modified()
@@ -613,7 +625,7 @@ class RosterInfoTab(Tab):
             )
             roster.update_contact_groups(jid)
         except (IqError, IqTimeout):
-            self.core.information('The group could not be set.', 'Error')
+            self.information('The group could not be set.', 'Error')
 
     @deny_anonymous
     @command_args_parser.quoted(3)
@@ -626,14 +638,14 @@ class RosterInfoTab(Tab):
         try:
             jid = JID(args[0]).bare
         except InvalidJID:
-            self.core.information(f'Invalid JID: {args[0]}', 'Error')
+            self.information(f'Invalid JID: {args[0]}', 'Error')
             return
         group_from = args[1]
         group_to = args[2]
 
         contact = roster[jid]
         if not contact:
-            self.core.information('No such JID in roster', 'Error')
+            self.information('No such JID in roster', 'Error')
             return
 
         new_groups = set(contact.groups)
@@ -641,19 +653,19 @@ class RosterInfoTab(Tab):
             new_groups.remove('none')
 
         if group_to == 'none' or group_from == 'none':
-            self.core.information('"none" is not a group.', 'Error')
+            self.information('"none" is not a group.', 'Error')
             return
 
         if group_from not in new_groups:
-            self.core.information('JID not in first group', 'Error')
+            self.information('JID not in first group', 'Error')
             return
 
         if group_to in new_groups:
-            self.core.information('JID already in second group', 'Error')
+            self.information('JID already in second group', 'Error')
             return
 
         if group_to == group_from:
-            self.core.information('The groups are the same.', 'Error')
+            self.information('The groups are the same.', 'Error')
             return
 
         roster.modified()
@@ -673,7 +685,7 @@ class RosterInfoTab(Tab):
             )
             roster.update_contact_groups(contact)
         except (IqError, IqTimeout):
-            self.core.information('The group could not be set', 'Error')
+            self.information('The group could not be set', 'Error')
 
     @deny_anonymous
     @command_args_parser.quoted(2)
@@ -687,13 +699,13 @@ class RosterInfoTab(Tab):
         try:
             jid = JID(args[0]).bare
         except InvalidJID:
-            self.core.information(f'Invalid JID: {args[0]}', 'Error')
+            self.information(f'Invalid JID: {args[0]}', 'Error')
             return
         group = args[1]
 
         contact = roster[jid]
         if contact is None:
-            self.core.information('No such JID in roster', 'Error')
+            self.information('No such JID in roster', 'Error')
             return
 
         new_groups = set(contact.groups)
@@ -702,7 +714,7 @@ class RosterInfoTab(Tab):
         except KeyError:
             pass
         if group not in new_groups:
-            self.core.information('JID not in group', 'Error')
+            self.information('JID not in group', 'Error')
             return
 
         roster.modified()
@@ -719,7 +731,7 @@ class RosterInfoTab(Tab):
             )
             roster.update_contact_groups(jid)
         except (IqError, IqTimeout):
-            self.core.information('The group could not be set')
+            self.information('The group could not be set')
 
     @deny_anonymous
     @command_args_parser.quoted(0, 1)
@@ -735,20 +747,20 @@ class RosterInfoTab(Tab):
         else:
             filepath = path.join(getenv('HOME'), 'poezio_contacts')
         if not path.isfile(filepath):
-            self.core.information('The file %s does not exist' % filepath,
-                                  'Error')
+            self.information('The file %s does not exist' % filepath,
+                             'Error')
             return
         try:
             handle = open(filepath, 'r', encoding='utf-8')
             lines = handle.readlines()
             handle.close()
         except IOError:
-            self.core.information('Could not open %s' % filepath, 'Error')
+            self.information('Could not open %s' % filepath, 'Error')
             log.error('Unable to correct a message', exc_info=True)
             return
         for jid in lines:
             self.core.command.command_add(jid.lstrip('\n'))
-        self.core.information('Contacts imported from %s' % filepath, 'Info')
+        self.information('Contacts imported from %s' % filepath, 'Info')
 
     @deny_anonymous
     @command_args_parser.quoted(0, 1)
@@ -764,16 +776,18 @@ class RosterInfoTab(Tab):
         else:
             filepath = path.join(getenv('HOME'), 'poezio_contacts')
         if path.isfile(filepath):
-            self.core.information('The file already exists', 'Error')
+            self.information('The file already exists', 'Error')
             return
         elif not path.isdir(path.dirname(filepath)):
-            self.core.information('Parent directory not found', 'Error')
+            self.information('Parent directory not found', 'Error')
             return
         if roster.export(filepath):
-            self.core.information('Contacts exported to %s' % filepath, 'Info')
+            self.information('Contacts exported to %s' % filepath, 'Info')
         else:
-            self.core.information('Failed to export contacts to %s' % filepath,
-                                  'Info')
+            self.information(
+                'Failed to export contacts to %s' % filepath,
+                'Info',
+            )
 
     def completion_remove(self, the_input):
         """
@@ -889,8 +903,10 @@ class RosterInfoTab(Tab):
         success = config.silent_set(option, str(not value))
         roster.modified()
         if not success:
-            self.core.information('Unable to write in the config file',
-                                  'Error')
+            self.information(
+                'Unable to write in the config file',
+                'Error',
+            )
         return True
 
     def on_slash(self):
@@ -1010,7 +1026,7 @@ class RosterInfoTab(Tab):
         elif isinstance(selected_row, Resource):
             self.core.command.version(str(selected_row.jid))
         else:
-            self.core.information('Nothing to get versions from', 'Info')
+            self.information('Nothing to get versions from', 'Info')
 
     def show_contact_info(self):
         """
@@ -1044,7 +1060,7 @@ class RosterInfoTab(Tab):
         else:
             msg = None
         if msg:
-            self.core.information(msg, 'Info')
+            self.information(msg, 'Info')
 
     def change_contact_name(self):
         """

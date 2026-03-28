@@ -284,7 +284,7 @@ class MucTab(ChatTab):
 
         valid_affiliations = ('outcast', 'none', 'member', 'admin', 'owner')
         if affiliation not in valid_affiliations:
-            self.core.information(
+            self.information(
                 'The affiliation must be one of ' +
                 ', '.join(valid_affiliations), 'Error')
             return
@@ -302,7 +302,7 @@ class MucTab(ChatTab):
             try:
                 jid = JID(nick_or_jid)
             except InvalidJID:
-                self.core.information(
+                self.information(
                     f'Invalid JID or missing occupant: {nick_or_jid}',
                     'Error'
                 )
@@ -318,12 +318,12 @@ class MucTab(ChatTab):
                 affiliation=affiliation,
                 reason=reason
             )
-            self.core.information(
+            self.information(
                 f"Affiliation of {jid} set to {affiliation} successfully",
                 "Info"
             )
         except (IqError, IqTimeout) as exc:
-            self.core.information(
+            self.information(
                 f"Could not set affiliation '{affiliation}' for '{jid}': {exc}",
                 "Warning",
             )
@@ -336,7 +336,7 @@ class MucTab(ChatTab):
         valid_roles = ('none', 'visitor', 'participant', 'moderator')
 
         if not self.joined or role not in valid_roles:
-            self.core.information(
+            self.information(
                 'The role must be one of ' + ', '.join(valid_roles), 'Error')
             return
 
@@ -344,19 +344,19 @@ class MucTab(ChatTab):
             target_jid = JID(self.jid)
             target_jid.resource = nick
         except InvalidJID:
-            self.core.information('Invalid nick', 'Info')
+            self.information('Invalid nick', 'Info')
             return
 
         try:
             await self.core.xmpp['xep_0045'].set_role(
                 self.jid, nick, role=role, reason=reason
             )
-            self.core.information(
+            self.information(
                 f'Role of {nick} changed to {role} successfully.'
                 'Info'
             )
         except (IqError, IqTimeout) as e:
-            self.core.information(
+            self.information(
                 "Could not set role '%s' for '%s': %s" % (role, nick, e),
                 "Warning")
 
@@ -444,8 +444,10 @@ class MucTab(ChatTab):
             return False
         if color == 'unset':
             if config.remove_and_save(nick, 'muc_colors'):
-                self.core.information('Color for nick %s unset' % (nick),
-                                      'Info')
+                self.information(
+                    'Color for nick %s unset' % (nick),
+                    'Info',
+                )
         else:
             if color == 'random':
                 color = random.choice(list(xhtml.colors))
@@ -558,7 +560,7 @@ class MucTab(ChatTab):
             )
         except DeletionError as exc:
             err = exc.args[0]
-            self.core.information(err, 'Warning')
+            self.information(err, 'Warning')
             log.error('Failed to retract a message: %s', exc)
 
         self.core.refresh_window()
@@ -890,7 +892,7 @@ class MucTab(ChatTab):
                         info += f' “{reason}”.'
                     if altroom:
                         info += f' The new address now is {altroom}.'
-                self.core.information(info, 'Info')
+                self.information(info, 'Info')
         # status change
         else:
             self.on_user_change_status(user, pres.from_nick, pres.from_room,
@@ -1610,7 +1612,7 @@ class MucTab(ChatTab):
             return
         nick = args[0]
         if not self.print_info(nick):
-            self.core.information("Unknown user: %s" % nick, "Error")
+            self.information("Unknown user: %s" % nick, "Error")
 
     @command_args_parser.quoted(0)
     async def command_configure(self, ignored: Any) -> None:
@@ -1624,7 +1626,7 @@ class MucTab(ChatTab):
             )
             self.core.open_new_form(form, self.cancel_config, self.send_config)
         except (IqError, IqTimeout, ValueError):
-            self.core.information(
+            self.information(
                 'Could not retrieve the configuration form', 'Error')
 
     @command_args_parser.raw
@@ -1655,12 +1657,12 @@ class MucTab(ChatTab):
         nick = args[0]
         color = args[1].lower()
         if nick == self.own_nick:
-            self.core.information(
+            self.information(
                 "You cannot change the color of your"
                 " own nick.", 'Error'
             )
         elif color not in xhtml.colors and color not in ('unset', 'random'):
-            self.core.information("Unknown color: %s" % color, 'Error')
+            self.information("Unknown color: %s" % color, 'Error')
         else:
             self.set_nick_color(nick, color)
 
@@ -1680,7 +1682,7 @@ class MucTab(ChatTab):
             else:
                 jid = JID(nick)
         except InvalidJID:
-            self.core.information('Invalid jid or nick %r' % nick, 'Error')
+            self.information('Invalid jid or nick %r' % nick, 'Error')
             return
         iq = await self.core.xmpp.plugin['xep_0092'].get_version(jid)
         self.core.handler.on_version_result(iq)
@@ -1695,15 +1697,17 @@ class MucTab(ChatTab):
             return
         nick = args[0]
         if not self.joined:
-            self.core.information('/nick only works in joined rooms',
-                                  'Info')
+            self.information(
+                '/nick only works in joined rooms',
+                'Info',
+            )
             return
         current_status = self.core.get_status()
         try:
             target_jid = JID(self.jid)
             target_jid.resource = nick
         except InvalidJID:
-            self.core.information('Invalid nick', 'Info')
+            self.information('Invalid nick', 'Info')
             return
         muc.change_nick(
             self.core,
@@ -1773,7 +1777,7 @@ class MucTab(ChatTab):
                 )
             )
         if not r:
-            self.core.information("Cannot find user: %s" % nick, 'Error')
+            self.information("Cannot find user: %s" % nick, 'Error')
 
     @command_args_parser.raw
     def command_topic(self, subject: str) -> None:
@@ -1877,7 +1881,7 @@ class MucTab(ChatTab):
 
         room = JID(self.name)
         if not room:
-            self.core.information('affiliation: requires a valid chat address', 'Error')
+            self.information('affiliation: requires a valid chat address', 'Error')
             return
 
         # List affiliations
@@ -1912,7 +1916,7 @@ class MucTab(ChatTab):
             True,
         )
         if all_errors:
-            self.core.information(
+            self.information(
                 'Can’t access affiliations for %s' % jid.bare,
                 'Error',
             )
@@ -1941,7 +1945,7 @@ class MucTab(ChatTab):
             for ajid in sorted(items, key=lambda x: x.full):
                 lines.append('    %s' % ajid)
 
-        self.core.information('\n'.join(lines), 'Info')
+        self.information('\n'.join(lines), 'Info')
         return None
 
     @command_args_parser.raw
@@ -2006,14 +2010,14 @@ class MucTab(ChatTab):
         user = self.get_user_by_name(nick)
 
         if nick in self.ignores:
-            self.core.information(f'{nick} is already ignored')
+            self.information(f'{nick} is already ignored')
             return
 
         self.ignores.append(nick)
         if not user:
-            self.core.information(f'{nick} is not in the room but is now ignored')
+            self.information(f'{nick} is not in the room but is now ignored')
         else:
-            self.core.information(f'{nick} is now ignored', 'info')
+            self.information(f'{nick} is now ignored', 'info')
 
     @command_args_parser.quoted(1)
     def command_unignore(self, args: List[str]) -> None:
@@ -2030,13 +2034,13 @@ class MucTab(ChatTab):
         try:
             self.ignores.remove(nick)
         except ValueError:
-            self.core.information(f'{nick} is not ignored')
+            self.information(f'{nick} is not ignored')
             return
 
         if not user:
-            self.core.information(f'{nick} is not in the room but is now unignored')
+            self.information(f'{nick} is not in the room but is now unignored')
         else:
-            self.core.information(f'{nick} is now unignored')
+            self.information(f'{nick} is now unignored')
 
     @command_args_parser.quoted(0, 1)
     def command_request_voice(self, args: List[str]) -> None:
@@ -2048,7 +2052,7 @@ class MucTab(ChatTab):
 
         room = JID(self.name)
         if not room:
-            self.core.information('request_voice: requires a valid chat address', 'Error')
+            self.information('request_voice: requires a valid chat address', 'Error')
             return
 
         if len(args) > 1:

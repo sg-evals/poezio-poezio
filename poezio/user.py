@@ -125,7 +125,7 @@ class User:
         return ">%s<" % (self.nick)
 
     def __eq__(self, b) -> bool:
-        if self.occupant_id is not None:
+        if self.occupant_id:
             return self.occupant_id == b.occupant_id
         else:
             return self is b

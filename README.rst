@@ -1,7 +1,7 @@
 poezio
 ======
 
-.. image:: https://codeberg.org/poezio/poezio/-/raw/main/data/poezio_logo.svg
+.. image:: https://codeberg.org/poezio/poezio/raw/branch/main/data/poezio_logo.svg
    :alt: Poezio logo
    :width: 200
 

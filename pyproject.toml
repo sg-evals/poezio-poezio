@@ -44,14 +44,6 @@ code_plugin = ['pygments']
 qr_plugin = ['qrcode']
 avatar_support = ['pillow']
 mpd_plugin = ['python-musicpd']
-test = [
-    "pytest",
-    "mypy",
-    "pylint",
-    "flake8",
-    "flake8-pyproject==1.2.4",
-    "flake8-bugbear",
-]
 
 [project.urls]
 Homepage = "https://poez.io"
@@ -68,9 +60,17 @@ requires = [
 build-backend = "setuptools.build_meta"
 
 [dependency-groups]
-dev = ["typos>=1.39.2", "pytest", "pylint"]
 docs = ["sphinx>=8.1.3"]
 plugins = ["pyinotify", "aiohttp", "pygments", "qrcode", "pillow", "python-musicpd"]
+test = [
+    "typos>=1.39.2",
+    "pytest",
+    "mypy",
+    "pylint",
+    "flake8",
+    "flake8-pyproject==1.2.4",
+    "flake8-bugbear",
+]
 
 [tool.flake8]
 extend-ignore = ['E501', 'E266']

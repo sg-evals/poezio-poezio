@@ -9,12 +9,12 @@ steps:
   lint:
     image: codeberg.org/poezio/slixmpp:ci
     commands:
-      - apt-get update && apt-get install -y libidn11-dev python3-dev
-      - uv sync --all-extras --all-groups
-      - uv pip install mypy types-setuptools
-      - uv run flake8 ./poezio ./plugins
+      - apt-get update && apt-get install -y libidn11-dev python3-dev python3-venv
+      - python3 -m venv venv
+      - . ./venv/bin/activate
+      - pip install -e .
+      - pip install --group plugins --group test
+      - flake8 ./poezio ./plugins
       - typos
-      - uv run mypy --ignore-missing-imports ./poezio ./plugins
-      - uv pip install mypy==1.19.1 types-setuptools
-      - uv run mypy --ignore-missing-imports ./poezio ./plugins
-      - uv run pylint -E poezio plugins
+      - mypy --ignore-missing-imports ./poezio ./plugins
+      - pylint -E poezio plugins

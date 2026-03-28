@@ -23,7 +23,7 @@ command -v "$POEZIO_PYTHON" > /dev/null 2>&1 || {
 }
 
 $POEZIO_PYTHON -c 'import venv' &> /dev/null || {
-    echo "'$POEZIO_PYTHON' venv module not found. Check that you have python (>= 3.7) installed,"
+    echo "'$POEZIO_PYTHON' venv module not found. Check that you have python (>= 3.11) installed,"
     exit 1
 }
 

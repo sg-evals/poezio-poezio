@@ -5,9 +5,11 @@ poezio
    :alt: Poezio logo
    :width: 200
 
-|python versions| |license|
+.. image:: https://img.shields.io/pypi/pyversions/poezio.svg
+   :alt: Image listing the python versions supported by poezio.
 
-|discuss|
+.. image:: https://img.shields.io/badge/license-gpl--3.0--or--later-blue.svg
+   :alt: GPLv3+ image
 
 Homepage:      https://poez.io
 
@@ -175,12 +177,5 @@ Thanks
     - And all the people using and testing poezio, and especially the ones present
       on the jabber chatroom doing bug reports and/or feature requests.
 
-
-.. |python versions| image:: https://img.shields.io/pypi/pyversions/poezio.svg
-
-.. |license| image:: https://img.shields.io/badge/license-gpl--3.0--or--later-blue.svg
-
-.. |discuss| image:: https://inverse.chat/badge.svg?room=poezio@muc.poez.io
-   :target: https://chat.jabberfr.org/converse.js/poezio@muc.poez.io
 
 .. _web chat: https://chat.jabberfr.org/converse.js/poezio@muc.poez.io

@@ -230,7 +230,7 @@ class Tab:
 
     def information(self, msg: str, typ: str = '') -> bool:
         """Shorthand for self.core.information"""
-        return self.information(msg, typ)
+        return self.core.information(msg, typ)
 
     def missing_command_callback(self, command_name):
         """

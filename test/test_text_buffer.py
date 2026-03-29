@@ -51,6 +51,16 @@ def msgs_doublejoin():
     return [join, msg1, msg2, join2]
 
 
+@fixture(scope='function')
+def msgs_join_leave_nomsg():
+    msg1 = Message('1', 'd')
+    msg2 = Message('2', 'f')
+    join = MucOwnJoinMessage('join')
+    leave = MucOwnLeaveMessage('leave')
+    join2 = MucOwnJoinMessage('join')
+    return [msg1, msg2, join, leave, join2]
+
+
 def test_last_message(buf2048):
     msg = BaseMessage('toto')
     buf2048.add_message(BaseMessage('titi'))
@@ -80,6 +90,15 @@ def test_find_gap(buf2048, msgs_noleave):
     assert gap.join_message == join
     assert gap.last_timestamp_before_leave == msg2.time
     assert gap.first_timestamp_after_join == msg3.time
+
+
+def test_find_gap_leavejoin(buf2048, msgs_join_leave_nomsg):
+    for msg in msgs_join_leave_nomsg:
+        buf2048.add_message(msg)
+    gap = buf2048.find_last_gap_muc()
+    assert gap.leave_message == msgs_join_leave_nomsg[3]
+    assert gap.join_message == msgs_join_leave_nomsg[4]
+    assert gap.last_timestamp_before_leave == msgs_join_leave_nomsg[3].time
 
 
 def test_find_gap_doublejoin(buf2048, msgs_doublejoin):

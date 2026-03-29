@@ -90,7 +90,21 @@ class TextBuffer:
         self._windows.append(win)
 
     def find_last_gap_muc(self) -> Optional[HistoryGap]:
-        """Find the last known history gap contained in buffer"""
+        """
+        Find the last known history gap contained in buffer.
+
+        The idea is to be able to fetch all messages between a leave
+        and a join. It is made quite complicated by the fact that due to
+        possible network issues on our side, on the remote side, or on our
+        server side (or other bugs in poezio!), we can disappear from a room
+        without leaving properly.
+
+        We want to know the last timestamp of the message before we left (in
+        case a race condition made us miss something) if any, and the first
+        timestamp of the message after our join if any, so that the mam query
+        can be properly calibrated.
+
+        """
         leave: Optional[Tuple[int, BaseMessage]] = None
         join: Optional[Tuple[int, BaseMessage]] = None
         for i, item in enumerate(reversed(self.messages)):
@@ -137,6 +151,12 @@ class TextBuffer:
                 if isinstance(self.messages[i], Message):
                     last_timestamp = self.messages[i].time
                     break
+                # If we encounter a join, assume that we can take the "leave"
+                # time instead.
+                if isinstance(self.messages[i], MucOwnJoinMessage):
+                    break
+            if not last_timestamp:
+                last_timestamp = leave[1].time
         else:
             leave_msg = leave[1]
         # If a join message is found, get the first Message timestamp

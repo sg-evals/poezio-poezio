@@ -326,9 +326,12 @@ class MAMFiller:
     future: asyncio.Future
     done: asyncio.Event
     limit: int
+    end_date: datetime | None
 
-    def __init__(self, logger: Logger, tab: tabs.ChatTab, limit: int = 2000):
+    def __init__(self, logger: Logger, tab: tabs.ChatTab, limit: int = 2000,
+                 end: datetime | None = None):
         self.tab = tab
+        self.end_date = end
         self.logger = logger
         logger.fd_busy(tab.jid)
         self.future = asyncio.create_task(self.fetch_routine())
@@ -355,6 +358,7 @@ class MAMFiller:
                     self.tab,
                     start=last_msg_time,
                     amount=self.limit,
+                    end=self.end_date,
                 )
                 log.debug(
                     'Fetched %s messages to fill local logs for %s',

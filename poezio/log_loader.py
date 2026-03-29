@@ -109,7 +109,7 @@ class LogLoader:
             len(messages), self.tab.jid
         )
         if messages:
-            self.tab._text_buffer.add_history_messages(messages)
+            self.tab._text_buffer.add_history_messages(messages, gap=gap)
             self.tab.core.refresh_window()
         self._done()
 

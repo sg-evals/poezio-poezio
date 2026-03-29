@@ -175,10 +175,20 @@ class TextBuffer:
             if new_index is None:  # Not sure what happened, abort
                 return
             index = new_index
+        # Crappy heuristic: assume if a message has the same text and nickname
+        # as the last message we know, we only need to take the messages that
+        # come afterwards.
+        if gap and isinstance(gap.leave_message, Message):
+            leave_msg = gap.leave_message
+            for i, message in enumerate(messages[:]):
+                if (message.txt == leave_msg.txt
+                        and message.nickname == leave_msg.nickname):
+                    messages = messages[i+1:]
+                    break
+
         for message in messages:
             self.messages.insert(index, message)
             index += 1
-            log.debug('inserted message: %s', message)
         for window in self._windows:  # make the associated windows
             window.rebuild_everything(self)
 

@@ -201,6 +201,8 @@ class TextBuffer:
         if gap and isinstance(gap.leave_message, Message):
             leave_msg = gap.leave_message
             for i, message in enumerate(messages[:]):
+                if not isinstance(message, Message):
+                    continue
                 if (message.txt == leave_msg.txt
                         and message.nickname == leave_msg.nickname):
                     messages = messages[i+1:]

@@ -732,7 +732,7 @@ class MucTab(ChatTab):
         self.users.sort()
         # Enable the self ping event, to regularly check if we
         # are still in the room.
-        if own:
+        if own and last_presence['type'] != 'unavailable':
             self.enable_self_ping_event()
         if self.core.tabs.current_tab is not self:
             self.refresh_tab_win()
@@ -1385,6 +1385,7 @@ class MucTab(ChatTab):
         self.disable_self_ping_event()
         if interval <= 0:  # use 0 or some negative value to disable it
             return
+        log.debug('Enabling self-ping for MUC %s', self.general_jid)
         jid = JID(self.general_jid)
         jid.resource = self.own_nick
         self.core.xmpp.plugin['xep_0410'].enable_self_ping(  # type: ignore
@@ -1395,7 +1396,10 @@ class MucTab(ChatTab):
 
     def disable_self_ping_event(self) -> None:
         """Disable the ping event"""
-        self.core.xmpp.plugin['xep_0410'].disable_self_ping(self.general_jid)  # type: ignore
+        jid = JID(self.general_jid)
+        jid.resource = self.own_nick
+        log.debug('Disabling self-ping for %s', jid)
+        self.core.xmpp.plugin['xep_0410'].disable_self_ping(jid)  # type: ignore
 
     def on_self_ping_result(self, status: PingStatus) -> None:
         """

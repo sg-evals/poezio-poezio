@@ -190,6 +190,7 @@ class Connection(slixmpp.ClientXMPP):
         self.register_plugin('xep_0092', pconfig=info)
         if config.getbool('send_time'):
             self.register_plugin('xep_0202')
+        self.register_plugin('xep_0203')
         self.register_plugin('xep_0224')
         self.register_plugin('xep_0231')
         self.register_plugin('xep_0249')

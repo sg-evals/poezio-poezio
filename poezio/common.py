@@ -255,6 +255,15 @@ def find_delayed_tag(message: Message) -> Tuple[bool, Optional[datetime]]:
     if delay_tag is not None:
         delayed = True
         date = delay_tag['stamp']
+        # Convert a tz-aware date to localtime
+        if date.tzinfo:
+            # convert UTC to local time, with DST etc.
+            if time.daylight and time.localtime().tm_isdst:
+                tz = timedelta(seconds=-time.altzone)
+            else:
+                tz = timedelta(seconds=-time.timezone)
+            offset = date.tzinfo.utcoffset(date)
+            date = date.replace(tzinfo=None) + offset + tz
     else:
         # We support the OLD and deprecated XEP: http://xmpp.org/extensions/xep-0091.html
         # But it sucks, please, Jabber servers, don't do this :(

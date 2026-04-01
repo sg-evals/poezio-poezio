@@ -262,7 +262,7 @@ def find_delayed_tag(message: Message) -> Tuple[bool, Optional[datetime]]:
                 tz = timedelta(seconds=-time.altzone)
             else:
                 tz = timedelta(seconds=-time.timezone)
-            offset = date.tzinfo.utcoffset(date)
+            offset = date.tzinfo.utcoffset(date) or timedelta(0)
             date = date.replace(tzinfo=None) + offset + tz
     else:
         # We support the OLD and deprecated XEP: http://xmpp.org/extensions/xep-0091.html

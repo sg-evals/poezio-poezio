@@ -590,7 +590,7 @@ def find_line(lines: List[str], start: int, end: int, option: str) -> int:
 
 def file_ok(filepath: Path) -> bool:
     """
-    Returns True if the file exists and is readable and writeable,
+    Returns True if the file exists and is readable and writable,
     False otherwise.
     """
     val = filepath.exists()

@@ -267,10 +267,10 @@ def find_delayed_tag(message: Message) -> Tuple[bool, Optional[datetime]]:
     else:
         # We support the OLD and deprecated XEP: http://xmpp.org/extensions/xep-0091.html
         # But it sucks, please, Jabber servers, don't do this :(
-        delay_tag = find_delay('{jabber:x:delay}x')
-        if delay_tag is not None:
+        raw_delay_tag = find_delay('{jabber:x:delay}x')
+        if raw_delay_tag is not None:
             delayed = True
-            date = _datetime_tuple(delay_tag.attrib['stamp'])
+            date = _datetime_tuple(raw_delay_tag.attrib['stamp'])
         else:
             delayed = False
     return (delayed, date)

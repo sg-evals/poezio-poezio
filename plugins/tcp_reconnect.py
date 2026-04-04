@@ -25,4 +25,7 @@ class Plugin(BasePlugin):
         )
 
     def reconnect(self, arg=None):
-        self.core.xmpp.transport.abort()
+        if self.core.xmpp.transport:
+            self.core.xmpp.transport.abort()
+        else:
+            self.core.xmpp.reconnect()

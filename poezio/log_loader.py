@@ -395,6 +395,6 @@ class MAMFiller:
         try:
             self.logger.fd_available(self.tab.jid)
         except Exception:
-            log.error('Error when restoring log fd:', exc_info=True)
+            log.exception('Error when restoring log fd:')
         self.tab.mam_filler = None
         self.done.set()

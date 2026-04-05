@@ -433,7 +433,7 @@ class Config:
             filename.replace(self.file_name)
         except Exception:
             success = False
-            log.error('Unable to save the config file.', exc_info=True)
+            log.exception('Unable to save the config file.')
         else:
             success = True
         return success
@@ -452,10 +452,10 @@ class Config:
                 with self.file_name.open('r', encoding='utf-8') as df:
                     lines_before: List[str] = [line.strip() for line in df]
             except OSError:
-                log.error(
+                log.exception(
                     'Unable to read the config file %s',
                     self.file_name,
-                    exc_info=True)
+                )
                 return None
         else:
             lines_before = []

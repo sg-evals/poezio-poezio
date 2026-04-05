@@ -133,7 +133,7 @@ class PluginManager:
             self.set_rdeps(name)
 
         except Exception as e:
-            log.error('Error while loading the plugin %s', name, exc_info=True)
+            log.exception('Error while loading the plugin %s', name)
             if notify:
                 self.core.information(
                     'Unable to load the plugin %s: %s' % (name, e), 'Error')
@@ -396,10 +396,10 @@ class PluginManager:
             try:
                 self.plugins_conf_dir.mkdir(parents=True, exist_ok=True)
             except OSError:
-                log.error(
+                log.exception(
                     'Unable to create the plugin conf dir: %s',
                     self.plugins_conf_dir,
-                    exc_info=True)
+                )
                 return False
         return True
 
@@ -421,10 +421,10 @@ class PluginManager:
             try:
                 self.plugins_dir.mkdir(parents=True, exist_ok=True)
             except OSError:
-                log.error(
+                log.exception(
                     'Unable to create the plugins dir: %s',
                     self.plugins_dir,
-                    exc_info=True)
+                )
                 return False
         return True
 

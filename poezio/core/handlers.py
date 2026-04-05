@@ -702,7 +702,7 @@ class HandlerCore:
                 jid = item['jid']
             except InvalidJID:
                 jid = item._get_attr('jid', '')
-                log.error('Invalid JID: "%s"', jid, exc_info=True)
+                log.exception('Invalid JID: "%s"', jid)
             else:
                 if item['subscription'] == 'remove':
                     del roster[jid]

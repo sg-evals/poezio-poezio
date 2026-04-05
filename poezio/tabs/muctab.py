@@ -562,7 +562,7 @@ class MucTab(ChatTab):
         except DeletionError as exc:
             err = exc.args[0]
             self.information(err, 'Warning')
-            log.error('Failed to retract a message: %s', exc)
+            log.exception('Failed to retract a message:')
 
         self.core.refresh_window()
 

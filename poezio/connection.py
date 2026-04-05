@@ -206,8 +206,10 @@ class Connection(slixmpp.ClientXMPP):
             self.register_plugin('xep_0363')
             self.register_plugin('xep_0454')
         except slixmpp.plugins.base.PluginNotFound:
-            log.error('Failed to load HTTP File Upload plugin, it can only be '
-                      'used with aiohttp installed')
+            log.exception(
+                'Failed to load HTTP File Upload plugin, it can only be '
+                'used with aiohttp installed'
+            )
         self.register_plugin('xep_0377')
         self.register_plugin('xep_0380')
         self.register_plugin('xep_0410')

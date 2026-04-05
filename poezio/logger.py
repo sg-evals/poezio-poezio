@@ -200,9 +200,9 @@ class Logger:
         try:
             self.log_dir.mkdir(parents=True, exist_ok=True)
         except OSError:
-            log.error('Unable to create the log dir', exc_info=True)
+            log.exception('Unable to create the log dir')
         except Exception:
-            log.error('Unable to create the log dir', exc_info=True)
+            log.exception('Unable to create the log dir')
             return None
         if not open_fd:
             return None
@@ -212,8 +212,7 @@ class Logger:
             self._fds[jid] = fd
             return fd
         except IOError:
-            log.error(
-                'Unable to open the log file (%s)', filename, exc_info=True)
+            log.exception('Unable to open the log file (%s)', filename)
         return None
 
     def log_message(self,
@@ -267,19 +266,19 @@ class Logger:
                 return True
             fd.write(logged_msg)
         except (OSError, ValueError):
-            log.error(
+            log.exception(
                 'Unable to write in the log file (%s)',
                 filename,
-                exc_info=True)
+            )
             return False
         else:
             try:
                 fd.flush()  # TODO do something better here?
             except (OSError, ValueError):
-                log.error(
+                log.exception(
                     'Unable to flush the log file (%s)',
                     filename,
-                    exc_info=True)
+                )
                 return False
         return True
 
@@ -299,10 +298,10 @@ class Logger:
             try:
                 self._roster_logfile = filename.open('a', encoding='utf-8')
             except IOError:
-                log.error(
+                log.exception(
                     'Unable to create the log file (%s)',
                     filename,
-                    exc_info=True)
+                )
                 return False
         try:
             str_time = common.get_utc_time().strftime('%Y%m%dT%H:%M:%SZ')
@@ -316,10 +315,10 @@ class Logger:
                 self._roster_logfile.write(' %s\n' % line)
             self._roster_logfile.flush()
         except Exception:
-            log.error(
+            log.exception(
                 'Unable to write in the log file (%s)',
                 filename,
-                exc_info=True)
+            )
             return False
         return True
 

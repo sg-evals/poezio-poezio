@@ -756,7 +756,7 @@ class RosterInfoTab(Tab):
             handle.close()
         except IOError:
             self.information('Could not open %s' % filepath, 'Error')
-            log.error('Unable to correct a message', exc_info=True)
+            log.exception('Unable to correct a message')
             return
         for jid in lines:
             self.core.command.command_add(jid.lstrip('\n'))

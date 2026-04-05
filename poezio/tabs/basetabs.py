@@ -701,7 +701,7 @@ class ChatTab(Tab):
             ET.fromstring(arg)
         except SAXParseException:
             self.information('Could not send custom xhtml', 'Error')
-            log.error('/xhtml: Unable to send custom xhtml')
+            log.exception('/xhtml: Unable to send custom xhtml')
             return None
 
         msg: SMessage = self.core.xmpp.make_message(self.get_dest_jid())
@@ -1095,7 +1095,7 @@ class OneToOneTab(ChatTab):
         except DeletionError as exc:
             err = exc.args[0]
             self.information(err, 'Warning')
-            log.error('Failed to retract a message: %s', exc)
+            log.exception('Failed to retract a message:')
         self.core.refresh_window()
 
     def ack_message(self, msg_id: str, msg_jid: JID):

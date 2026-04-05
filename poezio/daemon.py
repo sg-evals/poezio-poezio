@@ -59,10 +59,10 @@ class Executor(threading.Thread):
             try:
                 stdout = open(self.filename, self.redirection_mode)
             except OSError:
-                log.error(
+                log.exception(
                     'Could not open redirection file: %s',
                     self.filename,
-                    exc_info=True)
+                )
                 return
         try:
             subprocess.call(self.command, stdout=stdout, stderr=DEVNULL)
@@ -71,7 +71,7 @@ class Executor(threading.Thread):
                 import traceback
                 print(traceback.format_exc())
             else:
-                log.error('Could not execute %s:', self.command, exc_info=True)
+                log.exception('Could not execute %s:', self.command)
 
 
 def main():

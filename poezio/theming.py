@@ -580,7 +580,7 @@ def reload_theme() -> Optional[str]:
             return 'Failed to load the theme %s' % theme_name
         new_theme = spec.loader.load_module(theme_name)
     except Exception as e:
-        log.error('Failed to load the theme %s', theme_name, exc_info=True)
+        log.exception('Failed to load the theme %s', theme_name)
         exc = e
 
     if not new_theme:

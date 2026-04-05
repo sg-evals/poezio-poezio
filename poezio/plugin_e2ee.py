@@ -403,7 +403,7 @@ class E2EEPlugin(BasePlugin):
             if tab and not isinstance(tab, MucTab):
                 tab.nack_message(msg, stanza['id'], stanza['to'])
             # TODO: display exceptions to the user properly
-            log.error('Exception in encrypt:', exc_info=True)
+            log.exception('Exception in encrypt:')
             return None
         return result
 
@@ -425,7 +425,7 @@ class E2EEPlugin(BasePlugin):
             if tab and not isinstance(tab, MucTab):
                 tab.nack_message(msg, stanza['id'], stanza['from'])
             # TODO: display exceptions to the user properly
-            log.error('Exception in decrypt:', exc_info=True)
+            log.exception('Exception in decrypt:')
             return None
         return None
 

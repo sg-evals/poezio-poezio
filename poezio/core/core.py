@@ -797,10 +797,10 @@ class Core:
                 try:
                     self.remote_fifo = Fifo(filename, 'w')
                 except OSError as exc:
-                    log.error(
+                    log.exception(
                         'Could not open the fifo for writing (%s)',
                         filename,
-                        exc_info=True)
+                    )
                     self.information(
                         'Could not open the fifo '
                         'file for writing: %s' % exc, 'Error')
@@ -811,11 +811,11 @@ class Core:
             try:
                 self.remote_fifo.write(command_str)
             except IOError as exc:
-                log.error(
+                log.exception(
                     'Could not write in the fifo (%s): %s',
                     filename,
                     repr(command),
-                    exc_info=True)
+                )
                 self.information('Could not execute %s: %s' % (command, exc),
                                  'Error')
                 self.remote_fifo = None
@@ -824,10 +824,10 @@ class Core:
             try:
                 executor.start()
             except ValueError as exc:
-                log.error(
+                log.exception(
                     'Could not execute command (%s)',
                     repr(command),
-                    exc_info=True)
+                )
                 self.information(str(exc), 'Error')
 
     def do_command(self, key: str, raw: bool):
@@ -857,7 +857,7 @@ class Core:
         try:
             self.tabs.current_tab.execute_command(line)
         except Exception:
-            log.error('Execute failed (%s)', line, exc_info=True)
+            log.exception('Execute failed (%s)', line)
 
 ########################## TImed Events #######################################
 
@@ -1688,7 +1688,7 @@ class Core:
                 truncated_win = self.stdscr.subwin(
                     height, config.getint('vertical_tab_list_size'), 0, 0)
             except Exception:
-                log.error('Curses error on infobar resize', exc_info=True)
+                log.exception('Curses error on infobar resize')
                 return
             self.left_tab_win = windows.VerticalGlobalInfoBar(
                 self, truncated_win)
@@ -1722,7 +1722,7 @@ class Core:
                     config.getint('vertical_tab_list_size')
                 )
             except Exception:
-                log.error('Curses error on resize', exc_info=True)
+                log.exception('Curses error on resize')
                 return
         else:
             scr = self.stdscr

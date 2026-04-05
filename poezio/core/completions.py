@@ -89,7 +89,7 @@ class CompletionCore:
                 if name.suffix == '.py' and name.name != '__init__.py'
             ]
         except OSError:
-            log.error('Completion for /theme failed', exc_info=True)
+            log.exception('Completion for /theme failed')
             return False
         if 'default' not in theme_files:
             theme_files.append('default')

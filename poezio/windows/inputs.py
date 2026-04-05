@@ -446,8 +446,8 @@ class Input(Win):
         for _ in range(end):
             try:
                 self.key_left(reset=False)
-            except Exception:
-                pass
+            except Exception as exc:
+                log.debug('Key: unable to go left: %s', exc)
         for _ in range(len(hit) + len(after)):
             self.key_right(reset=False)
 

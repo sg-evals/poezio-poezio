@@ -111,16 +111,17 @@ class Logger:
 
     def __del__(self):
         """Close all fds on exit"""
-        for opened_file in self._fds.values():
+        for jid, opened_file in self._fds.items():
             if opened_file:
                 try:
                     opened_file.close()
                 except Exception:  # Can't close? too bad
-                    pass
-        try:
-            self._roster_logfile.close()
-        except Exception:
-            pass
+                    log.debug('Unable to close a file for %s', jid)
+        if self._roster_logfile:
+            try:
+                self._roster_logfile.close()
+            except Exception:
+                log.debug('Unable to close the roster log')
 
     def get_file_path(self, jid: Union[str, JID]) -> Path:
         """Return the log path for a specific jid"""

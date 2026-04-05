@@ -19,12 +19,15 @@ This plugin adds a command to the chat tabs.
 
 """
 import asyncio
+import logging
 from poezio.plugin import BasePlugin
 from poezio.core.structs import Completion
 from poezio.decorators import command_args_parser
 from poezio import tabs
 from poezio import common
 from poezio import timed_events
+
+log = logging.getLogger(__name__)
 
 
 class Plugin(BasePlugin):
@@ -77,4 +80,4 @@ class Plugin(BasePlugin):
         try:
             asyncio.ensure_future(tab.command_say(args[1]))
         except Exception:
-            pass
+            log.warning('Unable to send delayed message: ', exc_info=True)

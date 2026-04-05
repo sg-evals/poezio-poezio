@@ -615,7 +615,7 @@ class Core:
         try:
             self.reset_curses()
         except Exception:
-            pass
+            log.debug('Unable to reset curses', exc_info=True)
         sys.__excepthook__(typ, value, trace)
 
     def sigwinch_handler(self, *args):

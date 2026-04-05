@@ -128,4 +128,4 @@ def main():
     try:
         cocore.reset_curses()
     except Exception:
-        pass
+        logging.getLogger(__name__).debug('Unable to reset the screen')

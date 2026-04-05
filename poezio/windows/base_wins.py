@@ -64,11 +64,11 @@ class Win:
         """
         try:
             self._win.addnstr(*args)
-        except Exception:
+        except Exception as exc:
             # this actually mostly returns ERR, but works.
             # more specifically, when the added string reaches the end
             # of the screen.
-            pass
+            log.debug('addnstr returned ERR (%s): %s', exc, args)
 
     @contextmanager
     def colored_text(self, color: Optional[Tuple] = None, attr: Optional[int] = None):
@@ -95,13 +95,13 @@ class Win:
         try:
             self._win.addstr(*args)
         except Exception:
-            pass
+            log.debug('Unable to addstr to win: %s', args)
 
     def move(self, y: int, x: int) -> None:
         try:
             self._win.move(y, x)
         except Exception:
-            pass
+            log.debug('Unable to move win to x:%s y:%s', x, y)
 
     def addstr_colored(self, text: str, y: Optional[int] = None, x: Optional[int] = None) -> None:
         """

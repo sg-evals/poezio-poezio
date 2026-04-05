@@ -209,10 +209,11 @@ class Logger:
         filename = self.get_file_path(jid)
         try:
             fd = filename.open('a', encoding='utf-8')
-            self._fds[jid] = fd
-            return fd
         except IOError:
             log.exception('Unable to open the log file (%s)', filename)
+        else:
+            self._fds[jid] = fd
+            return fd
         return None
 
     def log_message(self,

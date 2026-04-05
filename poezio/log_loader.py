@@ -286,6 +286,15 @@ class LogLoader:
         tab = self.tab
         try:
             messages = await fetch_history(tab, amount=nb)
+        except NoMAMSupportException:
+            return []
+        except (MAMQueryException, DiscoInfoException):
+            tab.core.information(
+                f'An error occurred when fetching MAM for {tab.jid}',
+                'Error'
+            )
+            return []
+        else:
             last_message_exists = False
             last_message = None
             if tab._text_buffer.messages:
@@ -297,14 +306,6 @@ class LogLoader:
                 time = tab._text_buffer.messages[0].time
                 messages = [EndOfArchive('End of archive reached', time=time)]
             return messages
-        except NoMAMSupportException:
-            return []
-        except (MAMQueryException, DiscoInfoException):
-            tab.core.information(
-                f'An error occurred when fetching MAM for {tab.jid}',
-                'Error'
-            )
-            return []
         finally:
             tab.query_status = False
 

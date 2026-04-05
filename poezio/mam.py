@@ -176,11 +176,11 @@ async def retrieve_messages(tab: tabs.ChatTab,
                 if msg_count == amount:
                     to_add.reverse()
                     return to_add
-        to_add.reverse()
-        return to_add
     except (IqError, IqTimeout) as exc:
         log.debug('Unable to complete MAM query: %s', exc, exc_info=True)
         raise MAMQueryException('Query interrupted') from exc
+    to_add.reverse()
+    return to_add
 
 
 async def fetch_history(tab: tabs.ChatTab,

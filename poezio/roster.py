@@ -282,9 +282,9 @@ class Roster:
                 if self[i] and (self[i].subscription == "both" or self[i].ask)
             ])
             f.close()
-            return True
         except OSError:
             return False
+        return True
 
     def exists(self, contact):
         if not contact:

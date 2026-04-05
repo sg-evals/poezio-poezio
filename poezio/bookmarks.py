@@ -248,9 +248,6 @@ class BookmarkList:
         if config.getbool('use_remote_bookmarks'):
             try:
                 result = await self.save_remote(xmpp)
-                if core is not None:
-                    core.information('Bookmarks saved', 'Info')
-                return result
             except (IqError, IqTimeout):
                 if core is not None:
                     core.information(
@@ -258,6 +255,9 @@ class BookmarkList:
                         'Error'
                     )
                 raise
+            if core is not None:
+                core.information('Bookmarks saved', 'Info')
+            return result
 
     async def get_pep(self, xmpp: Connection):
         """Add the remotely stored bookmarks via pep to the list."""

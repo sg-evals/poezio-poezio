@@ -217,26 +217,25 @@ class CompletionCore:
             args.append('')
         try:
             jid = JID(args[1])
-            tab = self.core.tabs.by_name_and_class(jid.bare, tabs.MucTab)
-            nicks = [tab.own_nick] if tab else []
-            default = os.environ.get('USER') if os.environ.get(
-                'USER') else 'poezio'
-            nick = config.getstr('default_nick')
-            if not nick:
-                if default not in nicks:
-                    nicks.append(default)
-            else:
-                if nick not in nicks:
-                    nicks.append(nick)
-            jids_list = ['%s/%s' % (jid.bare, nick) for nick in nicks]
-            return Completion(
-                the_input.new_completion, jids_list, 1, quotify=True)
         except InvalidJID:
-            pass
-        muc_list = [tab.name for tab in self.core.get_tabs(tabs.MucTab)]
-        muc_list.sort()
-        muc_list.append('*')
-        return Completion(the_input.new_completion, muc_list, 1, quotify=True)
+            muc_list = [tab.name for tab in self.core.get_tabs(tabs.MucTab)]
+            muc_list.sort()
+            muc_list.append('*')
+            return Completion(the_input.new_completion, muc_list, 1, quotify=True)
+        tab = self.core.tabs.by_name_and_class(jid.bare, tabs.MucTab)
+        nicks = [tab.own_nick] if tab else []
+        default = os.environ.get('USER') if os.environ.get(
+            'USER') else 'poezio'
+        nick = config.getstr('default_nick')
+        if not nick:
+            if default not in nicks:
+                nicks.append(default)
+        else:
+            if nick not in nicks:
+                nicks.append(nick)
+        jids_list = ['%s/%s' % (jid.bare, nick) for nick in nicks]
+        return Completion(
+            the_input.new_completion, jids_list, 1, quotify=True)
 
     def remove_bookmark(self, the_input):
         """Completion for /remove_bookmark"""
@@ -434,25 +433,24 @@ class CompletionCore:
             args.append('')
         try:
             jid = JID(args[1])
-            tab = self.core.tabs.by_name_and_class(jid.bare, tabs.MucTab)
-            nicks = [tab.own_nick] if tab else []
-            default = os.environ.get('USER') if os.environ.get(
-                'USER') else 'poezio'
-            nick = config.getstr('default_nick')
-            if not nick:
-                if default not in nicks:
-                    nicks.append(default)
-            else:
-                if nick not in nicks:
-                    nicks.append(nick)
-            jids_list = ['%s/%s' % (jid.bare, nick) for nick in nicks]
-            return Completion(
-                the_input.new_completion, jids_list, 1, quotify=True)
         except InvalidJID:
-            pass
-        muc_list = [tab.name for tab in self.core.get_tabs(tabs.MucTab)]
-        muc_list.append('*')
-        return Completion(the_input.new_completion, muc_list, 1, quotify=True)
+            muc_list = [tab.name for tab in self.core.get_tabs(tabs.MucTab)]
+            muc_list.append('*')
+            return Completion(the_input.new_completion, muc_list, 1, quotify=True)
+        tab = self.core.tabs.by_name_and_class(jid.bare, tabs.MucTab)
+        nicks = [tab.own_nick] if tab else []
+        default = os.environ.get('USER') if os.environ.get(
+            'USER') else 'poezio'
+        nick = config.getstr('default_nick')
+        if not nick:
+            if default not in nicks:
+                nicks.append(default)
+        else:
+            if nick not in nicks:
+                nicks.append(nick)
+        jids_list = ['%s/%s' % (jid.bare, nick) for nick in nicks]
+        return Completion(
+            the_input.new_completion, jids_list, 1, quotify=True)
 
     def block(self, the_input) -> Optional[Completion]:
         """

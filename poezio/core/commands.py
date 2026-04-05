@@ -1012,11 +1012,11 @@ class CommandCore:
         """Block a JID"""
         try:
             await self.core.xmpp.plugin['xep_0191'].block(jid)
-            return self.core.information('Blocked %s.' % jid, 'Info')
         except (IqError, IqTimeout):
             return self.core.information(
                 'Could not block %s.' % jid, 'Error',
             )
+        return self.core.information('Blocked %s.' % jid, 'Info')
 
     @command_args_parser.quoted(0, 1)
     @command_jid_from_context
@@ -1024,10 +1024,10 @@ class CommandCore:
         """Unblock a JID"""
         try:
             await self.core.xmpp.plugin['xep_0191'].unblock(jid)
-            return self.core.information('Unblocked %s.' % jid, 'Info')
         except (IqError, IqTimeout):
             return self.core.information('Could not unblock the contact.',
                                          'Error')
+        return self.core.information('Unblocked %s.' % jid, 'Info')
 
     @command_args_parser.quoted(0, 1)
     @command_jid_from_context
@@ -1035,9 +1035,9 @@ class CommandCore:
         """Reports a JID to the account server"""
         try:
             await self.core.xmpp.plugin['xep_0377'].report(jid)
-            return self.core.information(f'Reported {jid}.', 'Info')
         except (IqError, IqTimeout):
             return self.core.information(f'Could not report {jid} to the server.', 'Error')
+        return self.core.information(f'Reported {jid}.', 'Info')
 
 ### Commands without a completion in this class ###
 

@@ -641,15 +641,15 @@ class MucTab(ChatTab):
                     nickname=message.nick,
                     user=message.user
                 )
-                if modify_hl:
-                    await self.core.events.trigger_async(
-                        'highlight',
-                        message.message,
-                        self
-                    )
-                return True
             except CorrectionError:
                 log.debug('Unable to correct a message', exc_info=True)
+            if modify_hl:
+                await self.core.events.trigger_async(
+                    'highlight',
+                    message.message,
+                    self
+                )
+            return True
         return False
 
     async def _handle_normal_message(self, message: MessageData) -> None:

@@ -65,9 +65,9 @@ class PluginConfig(config.Config):
         try:
             with self.file_name.open('w') as fp:
                 RawConfigParser.write(self.configparser, fp)
-            return True
         except IOError:
             return False
+        return True
 
 
 class SafetyMetaclass(type):

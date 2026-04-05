@@ -56,7 +56,7 @@ def render_svg(svg: bytes) -> Optional[Image.Image]:
         # format, and PIL an ABGR (in byte order) format.  Yes, this is
         # confusing.
         b, g, r, a = image.split()
-        return Image.merge('RGB', (r, g, b))
+        return Image.merge('RGB', (r, g, b))  # noqa: TRY300
     except Exception:
         return None
 

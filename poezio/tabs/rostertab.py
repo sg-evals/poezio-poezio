@@ -759,7 +759,7 @@ class RosterInfoTab(Tab):
             log.exception('Unable to correct a message')
             return
         for jid in lines:
-            self.core.command.command_add(jid.lstrip('\n'))
+            self.core.command.add(jid.lstrip('\n'))
         self.information('Contacts imported from %s' % filepath, 'Info')
 
     @deny_anonymous

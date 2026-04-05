@@ -20,6 +20,7 @@ from pathlib import Path
 import slixmpp
 from slixmpp import JID, InvalidJID
 from slixmpp.xmlstream import ET
+from slixmpp.plugins import PluginNotFound
 from slixmpp.plugins.xep_0184 import XEP_0184
 from slixmpp.plugins.xep_0030 import DiscoInfo
 from slixmpp.util import FileSystemCache
@@ -129,6 +130,11 @@ class Connection(slixmpp.ClientXMPP):
             self.whitespace_keepalive_interval = int(interval)
         else:
             self.whitespace_keepalive = False
+        self.__register_slix_plugins(custom_version=custom_version)
+        self.init_plugins()
+
+    def __register_slix_plugins(self, custom_version: str = ''):
+        """Register all slix plugins"""
         self.register_plugin('xep_0004')
         self.register_plugin('xep_0012')
         # Must be loaded before 0030.
@@ -205,7 +211,7 @@ class Connection(slixmpp.ClientXMPP):
         try:
             self.register_plugin('xep_0363')
             self.register_plugin('xep_0454')
-        except slixmpp.plugins.base.PluginNotFound:
+        except PluginNotFound:
             log.exception(
                 'Failed to load HTTP File Upload plugin, it can only be '
                 'used with aiohttp installed'
@@ -216,7 +222,6 @@ class Connection(slixmpp.ClientXMPP):
         self.register_plugin('xep_0421')
         self.register_plugin('xep_0424')
         self.register_plugin('xep_0425')
-        self.init_plugins()
 
     def set_keepalive_values(self, option=None, value=None):
         """

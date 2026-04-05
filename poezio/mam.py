@@ -105,8 +105,8 @@ async def get_mam_iterator(
     try:
         query_jid = remote_jid if groupchat else JID(core.xmpp.boundjid.bare)
         iq = await core.xmpp.plugin['xep_0030'].get_info(jid=query_jid)
-    except (IqError, IqTimeout):
-        raise DiscoInfoException()
+    except (IqError, IqTimeout) as exc:
+        raise DiscoInfoException() from exc
     if 'urn:xmpp:mam:2' not in iq['disco_info'].get_features():
         raise NoMAMSupportException()
 
@@ -180,7 +180,7 @@ async def retrieve_messages(tab: tabs.ChatTab,
         return to_add
     except (IqError, IqTimeout) as exc:
         log.debug('Unable to complete MAM query: %s', exc, exc_info=True)
-        raise MAMQueryException('Query interrupted')
+        raise MAMQueryException('Query interrupted') from exc
 
 
 async def fetch_history(tab: tabs.ChatTab,

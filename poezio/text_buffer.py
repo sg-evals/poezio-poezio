@@ -41,7 +41,30 @@ log = logging.getLogger(__name__)
 
 
 class CorrectionError(Exception):
-    pass
+    """
+    Exception raised when the text buffer fails to correct a message.
+    There are plenty of reasons for that.
+    """
+    def __init__(self, found: bool = True, is_message: bool = True,  # noqa: B042
+                 same_user: bool = True, delayed: bool = False,
+                 no_identity: bool = False, no_match: bool = False,
+                 ):
+        if not found:
+            msg = 'Message not found in text buffer.'
+        elif not is_message:
+            msg = 'Message in text buffer is not a proper message.'
+        elif not same_user:
+            msg = 'Message and corrections are from different users.'
+        elif delayed:
+            msg = 'Cannot correct a delayed message.'
+        elif no_identity:
+            msg = 'Could not verify the sender’s identity.'
+        elif no_match:
+            msg = (
+                'Messages and corrections have not been'
+                'sent by the same fullJID.'
+            )
+        super().__init__(msg)
 
 
 class DeletionError(Exception):
@@ -50,7 +73,22 @@ class DeletionError(Exception):
     failing the permission check (either similar user, similar jid, or
     moderated message.
     """
-    pass
+    def __init__(self,  # noqa: B042
+                 users: tuple['User', 'User' | None] | None = None,
+                 jids: tuple[str, str] | None = None) -> None:
+        if users:
+            msg = (
+                f'Retraction failed: {users[0]} and '
+                f'{users[1]} are different users!'
+            )
+        elif jids:
+            msg = (
+                f'Retraction failed: {jids[0]} and '
+                f'{jids[1]} are different jids!'
+            )
+        else:
+            msg = "no jid, no user, no moderation, should not happen"
+        super().__init__(msg)
 
 
 class AckError(Exception):
@@ -343,18 +381,12 @@ class TextBuffer:
             pass
         elif user and isinstance(message, Message):
             if user != message.user:
-                raise DeletionError(
-                    f'Retraction failed: {user} and '
-                    f'{message.user} are different users!')
+                raise DeletionError(users=(user, message.user))
         elif jid and isinstance(message, Message):
             if message.jid and jid.bare != message.jid.bare:
-                raise DeletionError(
-                    f'Retraction failed: {jid.bare} and '
-                    f'{message.jid.bare} are different jids!')
+                raise DeletionError(jids=(jid.bare, message.jid.bare))
         else:
-            raise DeletionError(
-                "no jid, no user, no moderation, should not happen"
-            )
+            raise DeletionError()
         tombstone_msg = None
         if tombstone:
             old_message: Message | None
@@ -394,22 +426,19 @@ class TextBuffer:
             log.debug(
                 'Message %s not found in text_buffer, abort replacement.',
                 orig_id)
-            raise CorrectionError("nothing to replace")
+            raise CorrectionError(found=False)
 
         msg = self.messages[i]
         if not isinstance(msg, Message):
-            raise CorrectionError('Wrong message type')
+            raise CorrectionError(is_message=False)
         if msg.user and msg.user != user:
-            raise CorrectionError("Different users")
+            raise CorrectionError(same_user=False)
         elif msg.delayed:
-            raise CorrectionError("Delayed message")
+            raise CorrectionError(delayed=True)
         elif not msg.user and (msg.jid is None or jid is None):
-            raise CorrectionError('Could not check the '
-                                  'identity of the sender')
+            raise CorrectionError(no_identity=True)
         elif not msg.user and msg.jid != jid:
-            raise CorrectionError(
-                'Messages %s and %s have not been '
-                'sent by the same fullJID' % (orig_id, new_id))
+            raise CorrectionError(no_match=True)
 
         if not time:
             time = datetime.now()

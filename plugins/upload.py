@@ -34,7 +34,8 @@ from poezio import tabs
 
 
 class HTTPUploadNotFound(Exception):
-    pass
+    def __init__(self):
+        super().__init__('slixmpp XEP-0363 plugin failed to load')
 
 
 class Plugin(BasePlugin):
@@ -44,7 +45,7 @@ class Plugin(BasePlugin):
         self.embed = self.refs['embed']
 
         if not self.core.xmpp['xep_0363']:
-            raise HTTPUploadNotFound('slixmpp XEP-0363 plugin failed to load')
+            raise HTTPUploadNotFound()
         if not self.core.xmpp['xep_0454']:
             self.api.information(
                 'slixmpp XEP-0454 plugin failed to load. '

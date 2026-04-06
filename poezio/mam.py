@@ -36,7 +36,8 @@ class DiscoInfoException(Exception):
 
 
 class MAMQueryException(Exception):
-    pass
+    def __init__(self):
+        super().__init__("Query interrupted")
 
 
 class NoMAMSupportException(Exception):
@@ -178,7 +179,7 @@ async def retrieve_messages(tab: tabs.ChatTab,
                     return to_add
     except (IqError, IqTimeout) as exc:
         log.debug('Unable to complete MAM query: %s', exc, exc_info=True)
-        raise MAMQueryException('Query interrupted') from exc
+        raise MAMQueryException() from exc
     to_add.reverse()
     return to_add
 

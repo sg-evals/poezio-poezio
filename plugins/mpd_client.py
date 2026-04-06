@@ -58,10 +58,15 @@ except ImportError:
     mpd = None
 
 
+class MPDLibNotFound(ImportError):
+    def __init__(self):
+        super().__init__("musicpd library not found")
+
+
 class Plugin(BasePlugin):
     def init(self):
         if mpd is None:
-            raise ImportError("musicpd library not found")
+            raise MPDLibNotFound()
         for _class in (tabs.DynamicConversationTab, tabs.StaticConversationTab, tabs.MucTab, tabs.PrivateTab):
             self.api.add_tab_command(
                 _class,

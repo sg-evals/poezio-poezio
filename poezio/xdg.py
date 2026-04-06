@@ -22,12 +22,17 @@ DEFAULT_PATHS: Dict[str, Path] = {
 }
 
 
+class BadXDGVariable(ValueError):
+    def __init__(self):
+        super().__init__("Invalid XDG basedir variable")
+
+
 def _get_directory(variable: str) -> Path:
     """
     returns the default configuration directory path
     """
     if variable not in DEFAULT_PATHS:
-        raise ValueError('Invalid XDG basedir variable')
+        raise BadXDGVariable()
     xdg = environ.get(variable)
     if xdg is not None:
         xdg_path = Path(xdg)

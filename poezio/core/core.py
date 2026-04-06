@@ -1712,7 +1712,7 @@ class Core:
         # the screen that they can occupy, and we draw the tab list on the
         # remaining space, on the left
         if self.stdscr is None:
-            raise ValueError('No output available')
+            raise ScreenNotAvailable()
         height, width = self.stdscr.getmaxyx()
         if (config.getbool('enable_vertical_tab_list')
                 and not self.size.core_degrade_x):
@@ -1866,6 +1866,16 @@ class Core:
         self.refresh_window()
 
 
+class ScreenNotAvailable(ValueError):
+    def __init__(self):
+        super().__init__('No output available')
+
+
+class KeyDictNotSetup(ValueError):
+    def __init__(self):
+        super().__init__("KeyDict not initialized")
+
+
 class KeyDict(dict):
     """
     A dict, with a wrapper for get() that will return a custom value
@@ -1878,7 +1888,7 @@ class KeyDict(dict):
             if self.try_execute is not None:
                 try_execute = self.try_execute
                 return lambda: try_execute(key[5:])
-            raise ValueError("KeyDict not initialized")
+            raise KeyDictNotSetup()
         return dict.get(self, key, default)
 
 

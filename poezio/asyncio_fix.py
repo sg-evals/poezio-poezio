@@ -15,10 +15,15 @@ from inspect import iscoroutinefunction
 import slixmpp
 
 
+class BadIdleCallParam(TypeError):
+    def __init__(self):
+        super().__init__("coroutines cannot be used with idle_call()")
+
+
 def monkey_patch_asyncio_slixmpp():
     def idle_call(self, callback):
         if iscoroutinefunction(callback):
-            raise TypeError("coroutines cannot be used with idle_call()")
+            raise BadIdleCallParam()
         handle = events.Handle(callback, [], self)
         self._idle.append(handle)
 

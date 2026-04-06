@@ -12,6 +12,11 @@ K_G = 0.587
 K_B = 1 - K_R - K_G
 
 
+class ColorNotFoundInPalette(ValueError):
+    def __init__(self):
+        super.__init__("Color not found in palette")
+
+
 def ncurses_color_to_rgb(color: int) -> Tuple[float, float, float]:
     if color <= 15:
         r: Union[int, float]
@@ -86,7 +91,7 @@ def ccg_palette_lookup(palette: Palette, angle: float) -> int:
             best = color
 
     if best is None:
-        raise ValueError("No color in palette")
+        raise ColorNotFoundInPalette()
 
     return best
 

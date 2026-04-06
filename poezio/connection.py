@@ -166,7 +166,11 @@ class Connection(slixmpp.ClientXMPP):
 
         # monkey-patch xep_0184 to avoid requesting receipts for messages
         # without a body
-        XEP_0184._filter_add_receipt_request = fixes._filter_add_receipt_request
+        setattr(
+            XEP_0184,
+            "_filter_add_receipt_request",
+            fixes._filter_add_receipt_request,
+        )
         self.register_plugin('xep_0184')
         self.plugin['xep_0184'].auto_ack = config.getbool('ack_message_receipts')
         self.plugin['xep_0184'].auto_request = config.getbool(

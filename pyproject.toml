@@ -70,6 +70,7 @@ test = [
     "flake8",
     "flake8-pyproject==1.2.4",
     "flake8-bugbear",
+    "tryceratops",
 ]
 
 [tool.flake8]

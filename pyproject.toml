@@ -71,6 +71,9 @@ test = [
     "flake8-pyproject==1.2.4",
     "flake8-bugbear",
     "tryceratops",
+    "types-qrcode",
+    "types-pyasn1",
+    "types-Pygments",
 ]
 
 [tool.flake8]

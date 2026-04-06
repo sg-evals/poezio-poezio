@@ -200,21 +200,18 @@ class Logger:
         jid = str(jid).replace('/', '\\')
         try:
             self.log_dir.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            log.exception('Unable to create the log dir')
         except Exception:
             log.exception('Unable to create the log dir')
             return None
-        if not open_fd:
-            return None
-        filename = self.get_file_path(jid)
-        try:
-            fd = filename.open('a', encoding='utf-8')
-        except IOError:
-            log.exception('Unable to open the log file (%s)', filename)
-        else:
-            self._fds[jid] = fd
-            return fd
+        if open_fd:
+            filename = self.get_file_path(jid)
+            try:
+                fd = filename.open('a', encoding='utf-8')
+            except IOError:
+                log.exception('Unable to open the log file (%s)', filename)
+            else:
+                self._fds[jid] = fd
+                return fd
         return None
 
     def log_message(self,

@@ -86,7 +86,10 @@ class PluginManager:
             module = None
             finder = self.finder.find_spec(name, self.load_path)
             if finder and finder.loader:
-                log.debug('Found candidate loader for plugin %s: %r', name, finder.loader)
+                log.debug(
+                    'Found candidate loader for plugin %s: %r',
+                    name, finder.loader,
+                )
                 module = finder.loader.load_module()
                 if module is None:
                     log.debug('Failed to load plugin %s from loader', name)
@@ -97,50 +100,58 @@ class PluginManager:
                     log.debug('Failed to import plugin: %s\n%r', name,
                               exn, exc_info=True)
             if not module:
-                self.core.information('Could not find plugin: %s' % name,
-                                      'Error')
+                if notify:
+                    self.core.information(f'Could not find plugin: {name}',
+                                          'Error')
                 return
             log.debug('Plugin %s loaded from "%s"', name, module.__file__)
         except Exception as e:
             log.debug("Could not load plugin %s", name, exc_info=True)
-            self.core.information("Could not load plugin %s: %s" % (name, e),
-                                  'Error')
+            if notify:
+                self.core.information(f"Could not load plugin {name}: {e}",
+                                      'Error')
         if not module:
             return
+        self._init_module(name, module, notify=notify)
 
+    def _init_module(self, name: str, module, notify: bool = True) -> None:
+        """
+        Init the plugin once the module has been found.
+        Fails to load if dependencies do not load.
+        """
         self.modules[name] = module
         self.commands[name] = {}
         self.keys[name] = {}
         self.tab_keys[name] = {}
         self.tab_commands[name] = {}
         self.event_handlers[name] = []
-        try:
-            self.plugins[name] = None
-
-            for dep in module.Plugin.dependencies:
-                self.load(dep, unload_first=False)
-                if dep not in self.plugins:
-                    log.debug(
-                        'Plugin %s couldn\'t load because of dependency %s',
-                        name, dep
+        self.plugins[name] = None
+        for dep in module.Plugin.dependencies:
+            self.load(dep, unload_first=False)
+            if dep not in self.plugins:
+                if notify:
+                    self.core.information(
+                        f'Plugin {name} could not load because of dependency {dep}',
+                        'Error',
                     )
-                    return None
-                # Add reference of the dep to the plugin's usage
-                module.Plugin.refs[dep] = self.plugins[dep]
+                self.unload(name, notify=False)
+                return
+            # Add reference of the dep to the plugin's usage
+            module.Plugin.refs[dep] = self.plugins[dep]
 
+        try:
             self.plugins[name] = module.Plugin(name, self.plugin_api, self.core,
                                                self.plugins_conf_dir)
-            self.set_rdeps(name)
-
         except Exception as e:
             log.exception('Error while loading the plugin %s', name)
+            self.unload(name, notify=False)
             if notify:
                 self.core.information(
-                    'Unable to load the plugin %s: %s' % (name, e), 'Error')
-            self.unload(name, notify=False)
+                    f'Unable to load the plugin {name}: {e}', 'Error')
         else:
+            self.set_rdeps(name)
             if notify:
-                self.core.information('Plugin %s loaded' % name, 'Info')
+                self.core.information(f'Plugin {name} loaded', 'Info')
 
     def unload(self, name: str, notify=True):
         """

@@ -532,7 +532,7 @@ def update_themes_dir(option: Optional[str] = None,
         load_path.append(str(themes_dir))
 
     # system-wide import
-    try:
+    try:  # noqa: TRY101
         import poezio_themes
     except ImportError:
         pass

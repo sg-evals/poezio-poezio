@@ -183,15 +183,16 @@ def _datetime_tuple(timestamp: str) -> datetime:
     except ValueError:
         ret = datetime.now()
     # add the message timezone if any
-    try:
-        if tz_msg and tz_msg != 'Z':
-            tz_mod = -1 if tz_msg[0] == '-' else 1
+    if tz_msg and tz_msg != 'Z':
+        tz_mod = -1 if tz_msg[0] == '-' else 1
+        try:
             tz_parsed = time.strptime(tz_msg[1:], '%H%M')
+        except ValueError:
+            pass  # ignore if we got a badly-formatted offset
+        else:
             tz_seconds = tz_parsed.tm_hour * 3600 + tz_parsed.tm_min * 60
             delta = timedelta(seconds=tz_mod * tz_seconds)
             ret -= delta
-    except ValueError:
-        pass  # ignore if we got a badly-formatted offset
     # convert UTC to local time, with DST etc.
     if time.daylight and time.localtime().tm_isdst:
         tz = timedelta(seconds=-time.altzone)

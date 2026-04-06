@@ -201,7 +201,7 @@ class PluginManager:
         Add a global command.
         """
         if name in self.core.commands:
-            raise Exception("Command '%s' already exists" % (name, ))
+            raise KeyError("Command '%s' already exists" % (name, ))
 
         commands = self.commands[module_name]
         commands[name] = Command(handler, help, completion, short, usage)
@@ -295,7 +295,7 @@ class PluginManager:
         already exists.
         """
         if key in self.core.key_func:
-            raise Exception("Key '%s' already exists" % (key, ))
+            raise KeyError("Key '%s' already exists" % (key, ))
         keys = self.keys[module_name]
         keys[key] = handler
         self.core.key_func[key] = handler

@@ -33,6 +33,10 @@ from poezio.decorators import command_args_parser
 from poezio import tabs
 
 
+class HTTPUploadNotFound(Exception):
+    pass
+
+
 class Plugin(BasePlugin):
     dependencies = {'embed'}
 
@@ -40,7 +44,7 @@ class Plugin(BasePlugin):
         self.embed = self.refs['embed']
 
         if not self.core.xmpp['xep_0363']:
-            raise Exception('slixmpp XEP-0363 plugin failed to load')
+            raise HTTPUploadNotFound('slixmpp XEP-0363 plugin failed to load')
         if not self.core.xmpp['xep_0454']:
             self.api.information(
                 'slixmpp XEP-0454 plugin failed to load. '

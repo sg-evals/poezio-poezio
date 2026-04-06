@@ -426,7 +426,12 @@ class HandlerCore:
                     avatar = result['pubsub']['items']['item']['avatar_data'][
                         'value']
                     if sha1(avatar).hexdigest().lower() != avatar_hash.lower():
-                        raise Exception('Avatar sha1 doesn’t match 0084 hash.')
+                        log.debug(
+                            'Avatar sha1 doesn’t match 0153 hash. (%s != %s)',
+                            sha1(avatar).hexdigest().lower(),
+                            avatar_hash.lower(),
+                        )
+                        continue
                     contact.avatar = avatar
                 except Exception:
                     log.debug(
@@ -468,7 +473,11 @@ class HandlerCore:
             avatar = result['vcard_temp']['PHOTO']
             binval = avatar['BINVAL']
             if sha1(binval).hexdigest().lower() != avatar_hash.lower():
-                raise Exception('Avatar sha1 doesn’t match 0153 hash.')
+                log.debug(
+                    'Avatar sha1 doesn’t match 0153 hash. (%s != %s)',
+                    sha1(binval).hexdigest().lower(), avatar_hash.lower(),
+                )
+                return
             contact.avatar = binval
         except Exception:
             log.debug('Failed retrieving vCard from %s:', jid, exc_info=True)

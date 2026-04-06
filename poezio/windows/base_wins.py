@@ -44,8 +44,9 @@ class Win:
         self.height, self.width, self.x, self.y = height, width, x, y
         try:
             if TAB_WIN is None:
-                raise ValueError('TAB_WIN is None')
-            self._win = TAB_WIN.derwin(height, width, y, x)
+                log.debug('error in resize %s: TAB_WIN is None', self)
+            else:
+                self._win = TAB_WIN.derwin(height, width, y, x)
         except Exception:
             log.debug('DEBUG: mvwin returned ERR. Please investigate')
 

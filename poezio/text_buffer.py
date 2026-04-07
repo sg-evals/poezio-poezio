@@ -64,6 +64,9 @@ class CorrectionError(Exception):
                 'Messages and corrections have not been'
                 'sent by the same fullJID.'
             )
+        else:
+            msg = 'unexplained correction error'
+
         super().__init__(msg)
 
 

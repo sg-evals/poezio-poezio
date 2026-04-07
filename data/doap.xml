@@ -556,6 +556,16 @@
 
     <release>
         <Version>
+            <revision>0.16.1</revision>
+            <created>2026-04-07</created>
+            <file-release rdf:resource="https://codeberg.org/poezio/poezio/archive/v0.16.1.tar.gz"/>
+        </Version>
+        <Version>
+            <revision>0.16.0</revision>
+            <created>2026-03-24</created>
+            <file-release rdf:resource="https://codeberg.org/poezio/poezio/archive/v0.16.tar.gz"/>
+        </Version>
+        <Version>
             <revision>0.15.1</revision>
             <created>2025-03-28</created>
             <file-release rdf:resource="https://codeberg.org/poezio/poezio/archive/v0.15.1.tar.gz"/>

@@ -678,7 +678,11 @@ class Core:
     def loop_exception_handler(self, loop, context) -> None:
         """Do not log unhandled iq errors and timeouts"""
         handled_exceptions = (IqError, IqTimeout, InvalidCABundle)
-        if not isinstance(context['exception'], handled_exceptions):
+        # Can happen when the loop is being shut down
+        if 'exception' not in context:
+            if 'message' in context:
+                log.error('Unhandled error: %s', context['message'])
+        elif not isinstance(context['exception'], handled_exceptions):
             loop.default_exception_handler(context)
         elif isinstance(context['exception'], InvalidCABundle):
             paths = context['exception'].path

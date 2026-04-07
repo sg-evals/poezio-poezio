@@ -9,6 +9,7 @@ import logging
 import os
 from typing import Dict, Set
 from importlib import import_module, machinery
+from importlib.metadata import entry_points
 from pathlib import Path
 from os import path
 
@@ -81,9 +82,14 @@ class PluginManager:
             return None
         if name in self.plugins:
             self.unload(name)
+        module = self._find_module(name, notify=notify)
+        if not module:
+            return
+        self._init_module(name, module, notify=notify)
 
+    def _find_module(self, name: str, notify: bool = True):
+        module = None
         try:
-            module = None
             finder = self.finder.find_spec(name, self.load_path)
             if finder and finder.loader:
                 log.debug(
@@ -94,8 +100,13 @@ class PluginManager:
                 if module is None:
                     log.debug('Failed to load plugin %s from loader', name)
             else:
+                entrypoints = entry_points(group='poezio_plugins')
+                to_import = f'poezio_plugins.{name}'
+                entrypoint_found = entrypoints.select(name=name)
+                if entrypoint_found:
+                    to_import = entrypoints[name].value
                 try:
-                    module = import_module('poezio_plugins.%s' % name)
+                    module = import_module(to_import)
                 except Exception as exn:
                     log.debug('Failed to import plugin: %s\n%r', name,
                               exn, exc_info=True)
@@ -110,9 +121,7 @@ class PluginManager:
             if notify:
                 self.core.information(f"Could not load plugin {name}: {e}",
                                       'Error')
-        if not module:
-            return
-        self._init_module(name, module, notify=notify)
+        return module
 
     def _init_module(self, name: str, module, notify: bool = True) -> None:
         """

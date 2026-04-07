@@ -44,6 +44,7 @@ code_plugin = ['pygments']
 qr_plugin = ['qrcode']
 avatar_support = ['pillow']
 mpd_plugin = ['python-musicpd']
+omemo = ['poezio-omemo']
 
 [project.urls]
 Homepage = "https://poez.io"
@@ -61,7 +62,7 @@ build-backend = "setuptools.build_meta"
 
 [dependency-groups]
 docs = ["sphinx>=8.1.3"]
-plugins = ["pyinotify", "aiohttp", "pygments", "qrcode", "pillow", "python-musicpd"]
+plugins = ["pyinotify", "aiohttp", "pygments", "qrcode", "pillow", "python-musicpd", "poezio-omemo"]
 test = [
     "typos>=1.39.2",
     "pytest",

@@ -166,7 +166,7 @@ class Connection(slixmpp.ClientXMPP):
 
         # monkey-patch xep_0184 to avoid requesting receipts for messages
         # without a body
-        setattr(
+        setattr(  # noqa: B010
             XEP_0184,
             "_filter_add_receipt_request",
             fixes._filter_add_receipt_request,

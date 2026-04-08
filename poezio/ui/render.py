@@ -104,7 +104,7 @@ def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int, of
     Build a list of reactions (displayed in the form "<char>[number]",
     accounting for line length to avoid breaking up the reaction items.
     """
-    built = [[]]
+    built: list[list[str]] = [[]]
     current_built = 0
     for reaction, ids in reactions.items():
         built_reaction = f'{reaction}[{len(ids)}]'

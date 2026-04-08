@@ -2,8 +2,9 @@ import pytest
 from contextlib import contextmanager
 from datetime import datetime
 from poezio.theming import get_theme
-from poezio.ui.render import build_lines, Line, write_pre
+from poezio.ui.render import build_lines, write_pre, ReactionLine
 from poezio.ui.types import BaseMessage, Message, StatusMessage, XMLLog
+
 
 def test_simple_build_basemsg():
     msg = BaseMessage(txt='coucou')
@@ -28,6 +29,21 @@ def test_simple_render_separator():
     assert line is None
 
 
+def test_render_reactions():
+    msg = Message(
+        txt="coucou",
+        nickname="test",
+        reactions={'😭': {'a', 'b'}, '🫠': {'1', '2', '3', '4'}},
+    )
+    lines = build_lines(msg, 100, True, 10)
+    line = lines[0]
+    assert (line.start_pos, line.end_pos) == (0, 6)
+
+    reaction_line = lines[1]
+    assert isinstance(reaction_line, ReactionLine)
+    assert reaction_line.txt == '😭[2] 🫠[4]'
+
+
 def test_simple_render_status():
     class Obj:
         name = 'toto'
@@ -49,13 +65,16 @@ class FakeBuffer:
     def addstr(self, txt):
         self.text += txt
 
+
 @pytest.fixture(scope='function')
 def buffer():
     return FakeBuffer()
 
+
 @pytest.fixture
 def time():
     return datetime.strptime('2019-09-27 10:11:12', '%Y-%m-%d %H:%M:%S')
+
 
 def test_write_pre_basemsg(buffer):
     str_time = '10:11:12'
@@ -64,6 +83,7 @@ def test_write_pre_basemsg(buffer):
     size = write_pre(msg, buffer, True, 10)
     assert buffer.text == '10:11:12 '
     assert size == len(buffer.text)
+
 
 def test_write_pre_message_simple(buffer, time):
     msg = Message(txt='coucou', nickname='toto', time=time)
@@ -85,6 +105,7 @@ def test_write_pre_message_highlight(buffer, time):
     assert buffer.text == '10:11:12 toto> '
     assert size == len(buffer.text)
 
+
 def test_write_pre_message_no_timestamp(buffer):
     msg = Message(txt='coucou', nickname='toto')
     size = write_pre(msg, buffer, False, 10)
@@ -104,6 +125,7 @@ def test_write_pre_message_revisions(buffer, time):
     size = write_pre(msg, buffer, True, 10)
     assert buffer.text == '10:11:12 toto5> '
     assert size == len(buffer.text)
+
 
 def test_write_pre_message_revisions_me(buffer, time):
     msg = Message(txt='/me coucou', nickname='toto', time=time, revisions=5)

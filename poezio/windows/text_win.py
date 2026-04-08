@@ -12,7 +12,7 @@ from poezio.text_buffer import TextBuffer
 from poezio.config import config
 from poezio.theming import to_curses_attr, get_theme
 from poezio.ui.types import Message, BaseMessage
-from poezio.ui.render import Line, build_lines, write_pre
+from poezio.ui.render import Line, ReactionLine, build_lines, write_pre
 
 log = logging.getLogger(__name__)
 
@@ -123,7 +123,14 @@ class TextWin(Win):
         self._win.erase()
         offset = 0
         for y, line in enumerate(lines):
-            if line:
+            if isinstance(line, ReactionLine):
+                msg = line.msg
+                offset = msg.compute_offset(with_timestamps, nick_size)
+                self.write_text(
+                    y, offset,
+                    line.txt,
+                )
+            elif isinstance(line, Line):
                 msg = line.msg
                 if line.start_pos == 0:
                     offset = write_pre(msg, self, with_timestamps, nick_size)

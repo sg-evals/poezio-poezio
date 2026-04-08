@@ -53,6 +53,15 @@ class Line:
         return '(%s, %s)' % (self.start_pos, self.end_pos)
 
 
+class ReactionLine(Line):
+    """A line containing only reactions"""
+    __slots__ = ('txt')
+
+    def __init__(self, msg: Message, txt: str) -> None:
+        super().__init__(msg, start_pos=0, end_pos=0, prepend='')
+        self.txt = txt
+
+
 LinePos = Tuple[int, int]
 
 
@@ -90,6 +99,24 @@ def build_separator(*args, **kwargs):
     return [None]
 
 
+def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int, offset: int) -> list[ReactionLine]:
+    """
+    Build a list of reactions (displayed in the form "<char>[number]",
+    accounting for line length to avoid breaking up the reaction items.
+    """
+    built = [[]]
+    current_built = 0
+    for reaction, ids in reactions.items():
+        built_reaction = f'{reaction}[{len(ids)}]'
+        if current_built + len(built_reaction) + 1 > width - offset - 1:
+            built.append([])
+            current_built = len(built_reaction) + 1
+        else:
+            current_built += len(built_reaction) + 1
+        built[-1].append(built_reaction)
+    return [ReactionLine(msg, ' '.join(line)) for line in built]
+
+
 @build_lines.register(Message)
 def build_message(msg: Message, width: int, timestamp: bool, nick_size: int = 10) -> List[Line]:
     """
@@ -101,6 +128,9 @@ def build_message(msg: Message, width: int, timestamp: bool, nick_size: int = 10
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(txt, width - offset - 1)
     generated_lines = generate_lines(lines, msg, default_color='')
+    if msg.reactions:
+        reactions = build_reactions(msg, msg.reactions, width, offset)
+        generated_lines.extend(reactions)
     return generated_lines
 
 

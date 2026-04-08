@@ -145,7 +145,7 @@ class StatusMessage(BaseMessage):
 class Message(BaseMessage, LoggableTrait):
     __slots__ = ('nick_color', 'nickname', 'user', 'delayed', 'history',
                  'highlight', 'me', 'old_message', 'revisions',
-                 'jid', 'stanza_id', 'ack')
+                 'jid', 'stanza_id', 'ack', 'reactions')
     nick_color: Optional[Tuple]
     nickname: Optional[str]
     user: Optional[User]
@@ -158,6 +158,7 @@ class Message(BaseMessage, LoggableTrait):
     jid: Optional[JID]
     stanza_id: Optional[str]
     ack: int
+    reactions: dict[str, set[str]] | None
 
     def __init__(self,
                  txt: str,
@@ -173,7 +174,8 @@ class Message(BaseMessage, LoggableTrait):
                  revisions: int = 0,
                  jid: Optional[JID] = None,
                  stanza_id: Optional[str] = None,
-                 ack: int = 0) -> None:
+                 ack: int = 0,
+                 reactions: dict[str, set[str]] | None = None) -> None:
         """
         Create a new Message object with parameters, check for /me messages,
         and delayed messages
@@ -203,6 +205,7 @@ class Message(BaseMessage, LoggableTrait):
         self.jid = jid
         self.stanza_id = stanza_id
         self.ack = ack
+        self.reactions = reactions
 
     def _other_elems(self) -> str:
         "Helper for the repr_message function"

@@ -341,6 +341,9 @@ class TextBuffer:
             message.reactions = {}
         added_reactions = set()
         changed = False
+        # Appease mypy
+        if message.reactions is None:
+            return False
         # Update existing id sets
         for emoji, ids in list(message.reactions.items()):
             if emoji in reactions:

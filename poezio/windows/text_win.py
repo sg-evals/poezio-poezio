@@ -84,7 +84,8 @@ class TextWin(Win):
                           message: BaseMessage,
                           clean: bool = True,
                           timestamp: bool = False,
-                          nick_size: int = 10) -> int:
+                          nick_size: int = 10,
+                          reactions: bool = True) -> int:
         """
         Take one message, build it and add it to the list
         Return the number of lines that are built for the given
@@ -176,12 +177,15 @@ class TextWin(Win):
         self.built_lines = []
         with_timestamps = config.getbool('show_timestamps')
         nick_size = config.getint('max_nick_length')
+        enable_reactions = config.getbool('enable_reactions')
         for message in room.messages:
             self.build_new_message(
                 message,
                 clean=False,
                 timestamp=with_timestamps,
-                nick_size=nick_size)
+                nick_size=nick_size,
+                reactions=enable_reactions,
+            )
             if self.separator_after is message:
                 self.built_lines.append(None)
         while len(self.built_lines) > self.lines_nb_limit:
@@ -323,6 +327,7 @@ class TextWin(Win):
         """
         with_timestamps = config.getbool('show_timestamps')
         nick_size = config.getint('max_nick_length')
+        enable_reactions = config.getbool('enable_reactions')
         for i in range(len(self.built_lines) - 1, -1, -1):
             current = self.built_lines[i]
             if current is not None and current.msg.identifier == old_id:
@@ -343,6 +348,7 @@ class TextWin(Win):
                         self.width,
                         timestamp=with_timestamps,
                         nick_size=nick_size,
+                        reactions=enable_reactions,
                     )
                     for line in lines:
                         self.built_lines.insert(index, line)

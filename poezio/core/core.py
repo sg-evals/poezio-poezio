@@ -366,6 +366,7 @@ class Core:
             ('connection_timeout_delay', self.xmpp.set_keepalive_values),
             ('create_gaps', self.on_gaps_config_change),
             ('enable_carbons', self.on_carbons_switch),
+            ('enable_reactions', self.on_reactions_change),
             ('enable_vertical_tab_list',
              self.on_vertical_tab_list_config_change),
             ('hide_user_list', self.on_hide_user_list_change),
@@ -436,6 +437,12 @@ class Core:
     def on_show_timestamps_changed(self, option, value):
         """
         Called when the show_timestamps option changes
+        """
+        self.call_for_resize(ui_config_changed=True)
+
+    def on_reactions_change(self, option, value):
+        """
+        Called when the enable_reactions option changes
         """
         self.call_for_resize(ui_config_changed=True)
 

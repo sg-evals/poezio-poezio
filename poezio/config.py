@@ -61,6 +61,7 @@ DEFAULT_CONFIG: ConfigDict = {
         'display_user_color_in_join_part': True,
         'enable_avatars': True,
         'enable_carbons': True,
+        'enable_reactions': True,
         'enable_css_parsing': True,
         'enable_user_activity': True,
         'enable_user_gaming': True,

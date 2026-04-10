@@ -336,6 +336,13 @@ to understand what is :ref:`carbons <carbons-details>` or
 
         Set to ``false`` if you don’t want your contacts to hint you their identity.
 
+    enable_reactions
+
+        **Default value:** ``true``
+
+        Set to ``false`` if you no not want to display message reactions.
+        Disabling reactions only takes effect on restart.
+
     go_to_previous_tab_on_alt_number
 
        **Default value:** ``false``

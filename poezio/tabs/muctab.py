@@ -568,7 +568,7 @@ class MucTab(ChatTab):
         self.core.refresh_window()
 
     @refresh_wrapper.conditional
-    def handle_reactions(self, message: SMessage) -> None:
+    def handle_reactions(self, message: SMessage) -> bool:
         if not self.supports_stanzaid:
             log.debug(
                 '%s: Unable to handle reactions: stanza-id not supported',
@@ -581,7 +581,7 @@ class MucTab(ChatTab):
             occupant_id = message.get_plugin('occupant-id', check=True)
             if not occupant_id:
                 log.debug('No occupant-id found in message')
-                return
+                return False
             by = occupant_id['id']
         else:
             # FIXME: dirty broken hack

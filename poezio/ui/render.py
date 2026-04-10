@@ -88,7 +88,8 @@ def generate_lines(lines: List[LinePos], msg: BaseMessage, default_color: str = 
 
 
 @singledispatch
-def build_lines(msg: BaseMessage, width: int, timestamp: bool, nick_size: int = 10) -> List[Line]:
+def build_lines(msg: BaseMessage, width: int, timestamp: bool, nick_size: int = 10,
+                reactions: bool = True) -> List[Line]:
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
     return generate_lines(lines, msg, default_color='')
@@ -118,7 +119,7 @@ def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int, of
 
 
 @build_lines.register(Message)
-def build_message(msg: Message, width: int, timestamp: bool, nick_size: int = 10) -> List[Line]:
+def build_message(msg: Message, width: int, timestamp: bool, nick_size: int = 10, reactions: bool = True) -> List[Line]:
     """
     Build a list of lines from this message.
     """
@@ -128,14 +129,14 @@ def build_message(msg: Message, width: int, timestamp: bool, nick_size: int = 10
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(txt, width - offset - 1)
     generated_lines = generate_lines(lines, msg, default_color='')
-    if msg.reactions:
-        reactions = build_reactions(msg, msg.reactions, width, offset)
-        generated_lines.extend(reactions)
+    if reactions and msg.reactions:
+        built_reactions = build_reactions(msg, msg.reactions, width, offset)
+        generated_lines.extend(built_reactions)
     return generated_lines
 
 
 @build_lines.register(StatusMessage)
-def build_status(msg: StatusMessage, width: int, timestamp: bool, nick_size: int = 10) -> List[Line]:
+def build_status(msg: StatusMessage, width: int, timestamp: bool, nick_size: int = 10, reactions: bool = True) -> List[Line]:
     msg.rebuild()
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
@@ -143,7 +144,7 @@ def build_status(msg: StatusMessage, width: int, timestamp: bool, nick_size: int
 
 
 @build_lines.register(XMLLog)
-def build_xmllog(msg: XMLLog, width: int, timestamp: bool, nick_size: int = 10) -> List[Line]:
+def build_xmllog(msg: XMLLog, width: int, timestamp: bool, nick_size: int = 10, reactions: bool = True) -> List[Line]:
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
     return generate_lines(lines, msg, default_color='')

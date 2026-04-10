@@ -113,6 +113,7 @@ class MucTab(ChatTab):
     lagged: bool = False
     supports_occupantid: bool = False
     supports_moderation: bool = False
+    supports_stanzaid: bool = False
 
     def __init__(self, core: Core, jid: JID, nick: str, password: Optional[str] = None) -> None:
         ChatTab.__init__(self, core, jid)

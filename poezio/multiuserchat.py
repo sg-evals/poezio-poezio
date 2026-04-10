@@ -99,12 +99,14 @@ def join_groupchat(
             has_mam = 'urn:xmpp:mam:2' in features
             has_occupant_id = 'urn:xmpp:occupant-id:0' in features
             has_moderation = 'urn:xmpp:message-moderate:1' in features
+            has_stanzaid = 'urn:xmpp:sid:0' in features
         except (IqError, IqTimeout):
             pass
         secs: int | None
         if tab:
             tab.supports_occupantid = has_occupant_id
             tab.supports_moderation = has_moderation
+            tab.supports_stanzaid = has_stanzaid
         if has_mam or (tab and tab._text_buffer.last_message):
             secs = 0
         else:

@@ -339,27 +339,35 @@ class HandlerCore:
         )
         tab.handle_retract(message)
 
+    def on_reactions(self, message: Message, sent: bool = False) -> None:
+        """
+        When receiving reactions as a standalone message (this does not
+        trigger the "message" or "groupchat_message" slixmpp events as there
+        is usually no body alongside the reactions.
+        """
+        if message['type'] == 'groupchat':
+            tab = self.core.tabs.by_name_and_class(message['from'].bare, tabs.MucTab)
+        elif self.is_known_muc_pm(message, message['from']):
+            jid = message['to'] if sent else message['from']
+            tab = self.core.tabs.by_name_and_class(
+                jid.full,
+                tabs.PrivateTab,
+            )
+        else:
+            if message['to'].bare == self.core.xmpp.boundjid.bare:
+                jid = message['from']
+            # we wrote the message (happens with carbons)
+            elif message['from'].bare == self.core.xmpp.boundjid.bare:
+                jid = message['to']
+            tab = self.core.get_conversation_by_jid(jid, create=False)
+        if tab:
+            tab.handle_reactions(message)
+
     async def on_normal_message(self, message: Message):
         """
         When receiving "normal" messages (not a private message from a
         muc participant)
         """
-        if message['type'] == 'error':
-            return
-        elif message['type'] == 'headline' and message['body']:
-            return self.core.information(
-                '%s says: %s' % (message['from'], message['body']), 'Headline')
-
-        use_xhtml = config.get_by_tabname('enable_xhtml_im',
-                                          message['from'].bare)
-        tmp_dir = get_image_cache()
-        if not xhtml.get_body_from_message_stanza(
-                message, use_xhtml=use_xhtml, extract_images_to=tmp_dir):
-            if not self.core.xmpp.plugin['xep_0380'].has_eme(message):
-                return
-            self.core.xmpp.plugin['xep_0380'].replace_body_with_eme(message)
-
-        # normal message, we are the recipient
         if message['to'].bare == self.core.xmpp.boundjid.bare:
             conv_jid = message['from']
             own = False
@@ -371,7 +379,28 @@ class HandlerCore:
         else:
             return
 
+        if message['type'] == 'error':
+            return
+        elif message['type'] == 'headline' and message['body']:
+            return self.core.information(
+                '%s says: %s' % (message['from'], message['body']), 'Headline')
+
         conversation = self.core.get_conversation_by_jid(conv_jid, create=False)
+
+        if 'reactions' in message:
+            conversation.handle_reactions(message)
+
+        use_xhtml = config.get_by_tabname('enable_xhtml_im',
+                                          message['from'].bare)
+        tmp_dir = get_image_cache()
+        if not xhtml.get_body_from_message_stanza(
+                message, use_xhtml=use_xhtml, extract_images_to=tmp_dir):
+            if not self.core.xmpp.plugin['xep_0380'].has_eme(message):
+                return
+            self.core.xmpp.plugin['xep_0380'].replace_body_with_eme(message)
+
+        # normal message, we are the recipient
+
         if conversation is None:
             conversation = tabs.DynamicConversationTab(
                 self.core,
@@ -564,6 +593,9 @@ class HandlerCore:
                 self.core.xmpp.send_message(
                     mto=jid.full, mbody=msg, mtype='chat')
             return
+        if 'reactions' in message:
+            tab.handle_reactions(message)
+
         if tab is None:  # It's the first message we receive: create the tab
             if body and not ignore:
                 tab = tabs.PrivateTab(

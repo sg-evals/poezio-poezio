@@ -1053,6 +1053,16 @@ class OneToOneTab(ChatTab):
     async def handle_message(self, msg: SMessage, display: bool = True):
         pass
 
+    @refresh_wrapper.conditional
+    def handle_reactions(self, message: SMessage):
+        reactions = message['reactions']['values']
+        react_id = message['reactions']['id']
+        return self._text_buffer.react(
+            by=message['from'].bare,
+            to=react_id,
+            reactions=reactions,
+        )
+
     def remote_user_color(self):
         return dump_tuple(get_theme().COLOR_REMOTE_USER)
 

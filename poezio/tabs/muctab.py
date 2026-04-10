@@ -567,6 +567,30 @@ class MucTab(ChatTab):
 
         self.core.refresh_window()
 
+    @refresh_wrapper.conditional
+    def handle_reactions(self, message: SMessage) -> None:
+        if not self.supports_stanzaid:
+            log.debug(
+                '%s: Unable to handle reactions: stanza-id not supported',
+                self.jid,
+            )
+            return False
+        react_id = message['reactions']['id']
+        reactions: set[str] = message['reactions']['values']
+        if self.supports_occupantid:
+            occupant_id = message.get_plugin('occupant-id', check=True)
+            if not occupant_id:
+                log.debug('No occupant-id found in message')
+                return
+            by = occupant_id['id']
+        else:
+            # FIXME: dirty broken hack
+            user = self.get_user_by_name(message['from'].bare)
+            by = f'{id(user)}'
+        return self._text_buffer.react(
+            to=react_id, by=by, reactions=reactions,
+            use_stanza_ids=True)
+
     async def handle_message(self, message: SMessage) -> bool:
         """Parse an incoming message
 
@@ -579,6 +603,8 @@ class MucTab(ChatTab):
             return False
 
         await self.core.events.trigger_async('muc_msg', message, self)
+        if 'reactions' in message:
+            self.handle_reactions(message)
         use_xhtml = config.get_by_tabname('enable_xhtml_im', room_from)
         tmp_dir = get_image_cache()
         body = xhtml.get_body_from_message_stanza(

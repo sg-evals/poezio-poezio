@@ -307,6 +307,7 @@ class Core:
             ('muc_ping_changed', self.handler.muc_ping_result),
             ('no_auth', self.handler.on_no_auth),
             ('presence_error', self.handler.on_presence_error),
+            ('reactions', self.handler.on_reactions),
             ('receipt_received', self.handler.on_receipt),
             ('roster_subscription_authorized',
              self.handler.on_subscription_authorized),

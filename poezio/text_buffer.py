@@ -315,6 +315,56 @@ class TextBuffer:
                     return (orig_id, i)
         return (orig_id, -1)
 
+    def react(self, to: str, by: str, reactions: set[str],
+              use_stanza_ids: bool = False) -> bool:
+        """
+        Add or substract reactions to/from a message.
+
+        :param to: Identifier of the message
+        :param by: An identifier relevant to the current context
+        :param reactions: set of reactions to for the entity related to "by"
+        :param use_stanza_ids: Whether to use stanza ids (e.g. in a MUC)
+        :returns: True if the reactions sets were changed
+        """
+        if use_stanza_ids:
+            _, pos = self._find_message_stanza_id(to)
+        else:
+            _, pos = self._find_message(to)
+        if pos == -1:
+            log.debug('Unable to find message %s to add reactions', to)
+            return False
+        message = self.messages[pos]
+        if not isinstance(message, Message):
+            log.debug('Message %s is not a Message, should not happen', message)
+            return False
+        if reactions and not message.reactions:
+            message.reactions = {}
+        added_reactions = set()
+        changed = False
+        # Update existing id sets
+        for emoji, ids in list(message.reactions.items()):
+            if emoji in reactions:
+                if by not in ids:
+                    changed |= True
+                    ids.add(by)
+                added_reactions.add(emoji)
+            elif by in ids:
+                ids.discard(by)
+                changed |= True
+                # Remove set when empty
+                if not ids:
+                    del message.reactions[emoji]
+        # Reaction is the first of its kind
+        for emoji in (reactions - added_reactions):
+            message.reactions[emoji] = {by}
+            changed |= True
+
+        # Force message refresh
+        if changed:
+            for window in self._windows:
+                window.modify_message(message.identifier, message=message)
+        return changed
+
     def ack_message(self, old_id: str, jid: JID) -> Union[None, bool, Message]:
         """Mark a message as acked"""
         return self._edit_ack(1, old_id, jid)

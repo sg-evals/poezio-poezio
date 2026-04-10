@@ -297,3 +297,28 @@ def test_delete_message(buf2048):
 
     buf2048.delete_message("3", user=user)
     assert "deleted by" in buf2048.messages[1].txt
+
+
+def test_reactions(buf2048):
+    buf2048.add_message(Message('body', 'nick', identifier="0"))
+    buf2048.add_message(Message('body2', 'nick2', identifier="1"))
+    buf2048.add_message(Message('body3', 'nick3', identifier="2"))
+    assert buf2048.react(to='1', by='toto', reactions={'a', 'b'})
+    assert buf2048.react(to='1', by='titi', reactions={'a', 'b', 'c'})
+    assert buf2048.react(to='1', by='tata', reactions={'a', 'b', 'c', 'd'})
+
+    assert buf2048.messages[1].reactions['a'] == {'toto', 'titi', 'tata'}
+    assert buf2048.messages[1].reactions['b'] == {'toto', 'titi', 'tata'}
+    assert buf2048.messages[1].reactions['c'] == {'titi', 'tata'}
+
+    # Remove a reaction now
+    assert buf2048.react(to='1', by='tata', reactions={'a', 'b'})
+
+    assert buf2048.messages[1].reactions['a'] == {'toto', 'titi', 'tata'}
+    assert buf2048.messages[1].reactions['b'] == {'toto', 'titi', 'tata'}
+    assert buf2048.messages[1].reactions['c'] == {'titi'}
+
+    # Message not found
+    assert not buf2048.react(to='5', by='tata', reactions={'p'})
+    # No change
+    assert not buf2048.react(to='1', by='tata', reactions={'a', 'b'})

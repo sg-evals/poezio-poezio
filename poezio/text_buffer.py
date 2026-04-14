@@ -318,7 +318,7 @@ class TextBuffer:
     def react(self, to: str, by: str, reactions: set[str],
               use_stanza_ids: bool = False) -> bool:
         """
-        Add or substract reactions to/from a message.
+        Add or subtract reactions to/from a message.
 
         :param to: Identifier of the message
         :param by: An identifier relevant to the current context

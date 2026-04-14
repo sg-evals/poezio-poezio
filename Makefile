@@ -20,6 +20,12 @@ clean:
 install: all
 	$(PYTHON) setup.py install --root=$(DESTDIR) --optimize=1
 
+lint: all
+	flake8 poezio plugins
+	typos
+	mypy --ignore-missing-imports poezio plugins
+	pylint -E poezio plugins
+
 doc:
 	make -C doc/ html
 

@@ -18,6 +18,7 @@ from typing import (
 from poezio import poopt
 from poezio.theming import (
     get_theme,
+    dump_tuple,
 )
 from poezio.ui.consts import (
     FORMAT_CHAR,
@@ -107,8 +108,11 @@ def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int, of
     """
     built: list[list[str]] = [[]]
     current_built = 0
+    theme = get_theme()
+    info = dump_tuple(theme.COLOR_REACTIONS_TEXT)
+
     for reaction, ids in reactions.items():
-        built_reaction = f'{reaction}[{len(ids)}]'
+        built_reaction = f'{reaction}\x19{info}}}[{len(ids)}]\x19o'
         if current_built + len(built_reaction) + 1 > width - offset - 1:
             built.append([])
             current_built = len(built_reaction) + 1

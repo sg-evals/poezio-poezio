@@ -93,6 +93,7 @@ def join_groupchat(
 
     async def disco_and_join() -> None:
         has_mam, has_occupant_id, has_moderation = False, False, False
+        has_stanzaid = False
         try:
             iq = await xmpp.plugin['xep_0030'].get_info(jid=jid)
             features = iq['disco_info'].get_features()

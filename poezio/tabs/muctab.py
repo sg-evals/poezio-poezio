@@ -185,14 +185,14 @@ class MucTab(ChatTab):
         """
         The user do not want to send their config, send an iq cancel
         """
-        asyncio.create_task(self.core.xmpp['xep_0045'].cancel_config(self.jid))
+        self.core.register_task(self.core.xmpp['xep_0045'].cancel_config(self.jid))
         self.core.close_tab()
 
     def send_config(self, form: Form) -> None:
         """
         The user sends their config to the server
         """
-        asyncio.create_task(self.core.xmpp['xep_0045'].set_room_config(self.jid, form))
+        self.core.register_task(self.core.xmpp['xep_0045'].set_room_config(self.jid, form))
         self.core.close_tab()
 
     def join(self) -> None:
@@ -857,7 +857,7 @@ class MucTab(ChatTab):
                     },
                 ),
             )
-        asyncio.create_task(LogLoader(
+        self.core.register_task(LogLoader(
             logger, self, config.get_by_tabname('use_log', self.general_jid)
         ).tab_open())
 
@@ -1779,7 +1779,7 @@ class MucTab(ChatTab):
                 bookmark = self.core.bookmarks[self.jid]
                 if bookmark:
                     bookmark.autojoin = False
-                    asyncio.create_task(
+                    self.core.register_task(
                         self.core.bookmarks.save(self.core.xmpp)
                     )
         self.core.close_tab(self)
@@ -1804,7 +1804,7 @@ class MucTab(ChatTab):
                 r = self.core.open_private_window(self.jid.bare, user.nick)
         if r and len(args) == 2:
             msg = args[1]
-            asyncio.ensure_future(
+            self.core.register_task(
                 r.command_say(
                     xhtml.convert_simple_to_full_colors(msg)
                 )

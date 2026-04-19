@@ -21,7 +21,6 @@ Command
         In a private or a direct conversation, you can do ``/ping`` to ping
         the current interlocutor.
 """
-import asyncio
 
 from slixmpp import InvalidJID, JID
 from slixmpp.exceptions import IqTimeout
@@ -121,7 +120,7 @@ class Plugin(BasePlugin):
         jid = arg
         if not arg:
             jid = self.api.current_tab().jid
-        asyncio.create_task(
+        self.core.register_task(
             self.command_ping(jid)
         )
 
@@ -138,7 +137,7 @@ class Plugin(BasePlugin):
                 jid = JID(arg)
             except InvalidJID:
                 return self.api.information('Invalid JID: %s' % arg, 'Error')
-        asyncio.create_task(
+        self.core.register_task(
             self.command_ping(jid.full)
         )
 
@@ -156,7 +155,7 @@ class Plugin(BasePlugin):
                 if res is not None:
                     jid = res.jid
         if jid:
-            asyncio.create_task(
+            self.core.register_task(
                 self.command_ping(jid)
             )
 

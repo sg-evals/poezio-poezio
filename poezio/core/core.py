@@ -127,12 +127,14 @@ class Core:
     key_func: KeyDict
     tab_win: windows.GlobalInfoBar
     left_tab_win: Optional[windows.VerticalGlobalInfoBar]
+    _tasks: list[asyncio.Task]
 
     def __init__(self, custom_version: str, firstrun: bool):
         self.completion = CompletionCore(self)
         self.command = CommandCore(self)
         self.handler = HandlerCore(self)
         self.firstrun = firstrun
+        self._tasks = []
         # All uncaught exception are given to this callback, instead
         # of being displayed on the screen and exiting the program.
         sys.excepthook = self.on_exception
@@ -453,7 +455,7 @@ class Core:
         if value not in ('pep', 'privatexml'):
             return
         self.bookmarks.preferred = value
-        asyncio.create_task(
+        self.register_task(
             self.bookmarks.save(self.xmpp, core=self)
         )
 
@@ -1876,6 +1878,25 @@ class Core:
                         )
                     )
         self.refresh_window()
+
+    ################# Task management
+
+    def register_task(self, coro, timeout: int | None = None):
+        if timeout is not None:
+            task = asyncio.create_task(_timeout_task(coro, timeout))
+        else:
+            task = asyncio.create_task(coro)
+        self._tasks.append(task)
+        new_tasks = []
+        for task in self._tasks[:]:
+            if not task.done():
+                new_tasks.append(task)
+        self._tasks = new_tasks
+
+
+async def _timeout_task(coro, timeout: int) -> Any:
+    async with asyncio.timeout(timeout):
+        return await coro
 
 
 class ScreenNotAvailable(ValueError):

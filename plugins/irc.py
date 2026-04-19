@@ -131,7 +131,7 @@ class Plugin(BasePlugin):
 
     def init(self) -> None:
         if self.config.getbool('initial_connect'):
-            asyncio.create_task(
+            self.core.register_task(
                 self.initial_connect()
             )
         self.api.add_command(

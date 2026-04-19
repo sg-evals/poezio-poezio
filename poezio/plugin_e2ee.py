@@ -39,7 +39,6 @@ from poezio.theming import Theme, get_theme, dump_tuple
 from poezio.config import config
 from poezio.decorators import command_args_parser
 
-import asyncio
 from inspect import iscoroutinefunction
 
 import logging
@@ -335,7 +334,7 @@ class E2EEPlugin(BasePlugin):
                 'Error',
             )
             return None
-        asyncio.create_task(self._show_fingerprints(JID(jid)))
+        self.core.register_task(self._show_fingerprints(JID(jid)))
 
     @command_args_parser.quoted(2)
     def __command_set_state_global(self, args, state='') -> None:

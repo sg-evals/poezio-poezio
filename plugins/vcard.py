@@ -25,7 +25,6 @@ Command
         vcard from the current interlocutor, and in the contact list to do it
         on the currently selected contact.
 """
-import asyncio
 
 from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
@@ -269,7 +268,7 @@ class Plugin(BasePlugin):
             self.api.information('Invalid JID: %s' % arg, 'Error')
             return
 
-        asyncio.create_task(
+        self.core.register_task(
             self._get_vcard(jid)
         )
 
@@ -293,7 +292,7 @@ class Plugin(BasePlugin):
                 jid = JID(arg)
             except InvalidJID:
                 return self.api.information('Invalid JID: %s' % arg, 'Error')
-        asyncio.create_task(
+        self.core.register_task(
             self._get_vcard(jid)
         )
 
@@ -304,11 +303,11 @@ class Plugin(BasePlugin):
             return
         current = self.api.current_tab().selected_row
         if isinstance(current, Resource):
-            asyncio.create_task(
+            self.core.register_task(
                 self._get_vcard(JID(current.jid).bare)
             )
         elif isinstance(current, Contact):
-            asyncio.create_task(
+            self.core.register_task(
                 self._get_vcard(current.bare_jid)
             )
 

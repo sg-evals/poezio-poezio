@@ -104,4 +104,4 @@ class Plugin(BasePlugin):
         else:
             self.api.run_command('/help exec')
             return
-        asyncio.create_task(self.async_exec(command, arg))
+        self.core.register_task(self.async_exec(command, arg))

@@ -359,7 +359,7 @@ class Tab:
                 if hasattr(self.input, "reset_completion"):
                     self.input.reset_completion()
                 if iscoroutinefunction(func):
-                    asyncio.create_task(func(arg))
+                    self.core.register_task(func(arg))
                 else:
                     func(arg)
             return True
@@ -678,7 +678,7 @@ class ChatTab(Tab):
             if not self.execute_command(txt):
                 if txt.startswith('//'):
                     txt = txt[1:]
-                asyncio.ensure_future(
+                self.core.register_task(
                     self.command_say(xhtml.convert_simple_to_full_colors(txt))
                 )
         self.cancel_paused_delay()
@@ -997,7 +997,7 @@ class ChatTab(Tab):
     def on_scroll_up(self):
         if not self.query_status:
             from poezio.log_loader import LogLoader
-            asyncio.create_task(
+            self.core.register_task(
                 LogLoader(logger, self, config.getbool('use_log')).scroll_requested()
             )
         return self.text_win.scroll_up(self.text_win.height - 1)
@@ -1037,7 +1037,7 @@ class OneToOneTab(ChatTab):
             shortdesc='Request the attention.',
             desc='Attention: Request the attention of the contact.  Can also '
             'send a message along with the attention.')
-        asyncio.create_task(self.init_logs(initial=initial))
+        self.core.register_task(self.init_logs(initial=initial))
 
     async def init_logs(self, initial: Optional[SMessage] = None) -> None:
         """
@@ -1045,7 +1045,7 @@ class OneToOneTab(ChatTab):
         the private conversations tab.
         """
         use_log = config.get_by_tabname('use_log', self.jid)
-        task = asyncio.create_task(LogLoader(logger, self, use_log, self._initial_log).tab_open())
+        task = self.core.register_task(LogLoader(logger, self, use_log, self._initial_log).tab_open())
         await asyncio.wait([task], timeout=5)
         if initial:
             await self.handle_message(initial)

@@ -89,7 +89,7 @@ class Plugin(BasePlugin):
                 await self.upload.send_upload(path / filename, tab)
         tab = self.api.current_tab()
         path = self.directory / pack
-        asyncio.create_task(run_command(tab, path))
+        self.core.register_task(run_command(tab, path))
 
     def completion_sticker(self, the_input):
         '''

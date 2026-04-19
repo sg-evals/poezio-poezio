@@ -2,7 +2,6 @@
 Global commands which are to be linked to the Core class
 """
 
-import asyncio
 from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 from typing import List, Optional, Tuple
@@ -297,7 +296,7 @@ class CommandCore:
             jid = self.core.tabs.current_tab.jid
         if jid is None or not jid.domain:
             return None
-        asyncio.create_task(
+        self.core.register_task(
             self._list_async(jid)
         )
 
@@ -457,7 +456,7 @@ class CommandCore:
         if password is None and tab.password is not None:
             password = tab.password
 
-        asyncio.create_task(
+        self.core.register_task(
             self._add_bookmark(
                 room=room,
                 nick=nick,
@@ -487,7 +486,7 @@ class CommandCore:
         if password is None and tab.password is not None:
             password = tab.password
 
-        asyncio.create_task(
+        self.core.register_task(
             self._add_bookmark(room, nick, autojoin, password, method)
         )
 
@@ -596,7 +595,7 @@ class CommandCore:
         else:
             jid = args[0]
 
-        asyncio.create_task(
+        self.core.register_task(
             self._remove_bookmark_routine(jid)
         )
 
@@ -988,7 +987,7 @@ class CommandCore:
                 return self.core.information('Invalid JID for /impromptu: %s' % args[0], 'Error')
             jids.add(JID(bare))
 
-        asyncio.create_task(self.core.impromptu(jids))
+        self.core.register_task(self.core.impromptu(jids))
 
     @command_args_parser.quoted(1, 1, [''])
     def decline(self, args):
@@ -1114,7 +1113,7 @@ class CommandCore:
                 self.core.information('Invalid alternative room JID: "%s"' % args[2], 'Error')
                 return
 
-        asyncio.create_task(do_destroy(room, reason, altroom))
+        self.core.register_task(do_destroy(room, reason, altroom))
 
     @command_args_parser.quoted(1, 1, [''])
     def bind(self, args):

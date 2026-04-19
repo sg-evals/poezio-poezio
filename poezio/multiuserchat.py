@@ -12,7 +12,6 @@ slix plugin
 
 from __future__ import annotations
 
-import asyncio
 from typing import (
     cast,
     Optional,
@@ -71,7 +70,7 @@ def change_nick(
     )
     if status:
         pargs['pstatus'] = status
-    asyncio.create_task(xmpp.plugin['xep_0045'].set_self_nick(
+    core.register_task(xmpp.plugin['xep_0045'].set_self_nick(
         JID(jid),
         nick,
         presence_options=pargs
@@ -126,7 +125,7 @@ def join_groupchat(
             presence_options=pargs,
         )
 
-    asyncio.create_task(disco_and_join())
+    core.register_task(disco_and_join())
 
 
 def leave_groupchat(

@@ -2,7 +2,6 @@
 Defines the data-forms Tab
 """
 
-import asyncio
 import logging
 from typing import Dict, Callable, List
 
@@ -95,7 +94,7 @@ class BookmarksTab(Tab):
             if bm in self.bookmarks:
                 self.bookmarks.remove(bm)
 
-        asyncio.create_task(
+        self.core.register_task(
             self.save_routine()
         )
 

@@ -19,7 +19,6 @@ This plugin adds a command to the chat tabs.
 
 from typing import Optional
 
-import asyncio
 import traceback
 from os.path import expanduser
 from glob import glob
@@ -95,7 +94,7 @@ class Plugin(BasePlugin):
         filename = Path(expanduser(filename))
         tab = self.api.current_tab()
         encrypted = self.core.xmpp['xep_0454'] and tab.e2e_encryption is not None
-        asyncio.create_task(self.send_upload(filename, tab, encrypted))
+        self.core.register_task(self.send_upload(filename, tab, encrypted))
 
     @staticmethod
     def completion_filename(the_input):

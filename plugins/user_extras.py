@@ -168,7 +168,7 @@ class Plugin(BasePlugin):
         ]
         for name, handler in handlers:
             self.core.xmpp.del_event_handler(name, handler)
-        asyncio.create_task(self._stop())
+        self.core.register_task(self._stop())
 
     async def _stop(self):
         await asyncio.gather(

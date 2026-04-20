@@ -112,12 +112,18 @@ def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int, of
     info = dump_tuple(theme.COLOR_REACTIONS_TEXT)
 
     for reaction, ids in reactions.items():
-        built_reaction = f'{reaction}\x19{info}}}[{len(ids)}]\x19o'
-        if current_built + len(built_reaction) + 1 > width - offset - 1:
-            built.append([])
-            current_built = len(built_reaction) + 1
+        len_ids = len(ids)
+        if len_ids > 1:
+            post = f'\x19{info}}}[{len(ids)}]\x19o'
         else:
-            current_built += len(built_reaction) + 1
+            post = ''
+
+        built_reaction = f'{reaction}{post}'
+        if current_built + poopt.wcswidth(built_reaction) + 1 > width - offset - 1:
+            built.append([])
+            current_built = poopt.wcswidth(built_reaction) + 1
+        else:
+            current_built += poopt.wcswidth(built_reaction) + 1
         built[-1].append(built_reaction)
     return [ReactionLine(msg, ' '.join(line)) for line in built]
 

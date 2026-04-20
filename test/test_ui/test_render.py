@@ -4,6 +4,7 @@ from datetime import datetime
 from poezio.theming import get_theme
 from poezio.ui.render import build_lines, write_pre, ReactionLine
 from poezio.ui.types import BaseMessage, Message, StatusMessage, XMLLog
+from poezio.xhtml import clean_text
 
 
 def test_simple_build_basemsg():
@@ -33,7 +34,7 @@ def test_render_reactions():
     msg = Message(
         txt="coucou",
         nickname="test",
-        reactions={'😭': {'a', 'b'}, '🫠': {'1', '2', '3', '4'}},
+        reactions={'😭': {'a', 'b'}, '🫠': {'1', '2', '3', '4'}, '🎉': {'x'}},
     )
     lines = build_lines(msg, 100, True, 10)
     line = lines[0]
@@ -41,7 +42,8 @@ def test_render_reactions():
 
     reaction_line = lines[1]
     assert isinstance(reaction_line, ReactionLine)
-    assert reaction_line.txt == '😭[2] 🫠[4]'
+    assert reaction_line.txt == '😭\x195,-1}[2]\x19o 🫠\x195,-1}[4]\x19o 🎉'
+    assert clean_text(reaction_line.txt) == '😭[2] 🫠[4] 🎉'
 
 
 def test_simple_render_status():

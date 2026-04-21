@@ -545,6 +545,15 @@
     </implements>
     <implements>
         <xmpp:SupportedXep>
+            <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0444.html"/>
+            <xmpp:status>partial</xmpp:status>
+            <xmpp:version>0.2.1</xmpp:version>
+            <xmpp:since>0.17</xmpp:since>
+            <xmpp:note>No support for restricted set of reactions.</xmpp:note>
+        </xmpp:SupportedXep>
+    </implements>
+    <implements>
+        <xmpp:SupportedXep>
             <xmpp:xep rdf:resource="https://xmpp.org/extensions/xep-0454.html"/>
             <xmpp:status>partial</xmpp:status>
             <xmpp:version>0.1</xmpp:version>
@@ -555,6 +564,11 @@
 
 
     <release>
+        <Version>
+            <revision>0.17</revision>
+            <created>2026-04-21</created>
+            <file-release rdf:resource="https://codeberg.org/poezio/poezio/archive/v0.17.tar.gz"/>
+        </Version>
         <Version>
             <revision>0.16.1</revision>
             <created>2026-04-07</created>

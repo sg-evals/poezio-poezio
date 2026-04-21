@@ -73,8 +73,8 @@ class Plugin(BasePlugin):
             if messages:
                 return Completion(the_input.auto_completion, messages, '')
         # Second position: iterate through the already received emojis
-        # for this messagee.
-        elif pos == 2:
+        # for this message.
+        elif pos >= 2:
             time = common.shell_split(the_input.text)[1]
             found = self.find_message(time)
             if found and found.reactions:

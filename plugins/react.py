@@ -113,8 +113,8 @@ class Plugin(BasePlugin):
         # in MUCs, use stanza-ids and "groupchat" message type
         if is_muc:
             mtype = 'groupchat'
-            id_ = found_msg.stanza_id
-            if id_ is None:
+            id_ = found_msg.stanza_id or ''
+            if not id_:
                 self.api.information(
                     f'Message with timestamp “{time}” '
                     'found but contained no “{urn:xmpp:sid:0}stanza-id” identifier.',

@@ -312,6 +312,11 @@ Plugin index
 
         Add a ``/vcard`` command to retrieve and display a vCard.
 
+    React
+        :ref:`Documentation <react-plugin>`
+
+        Add a ``/react`` command to send message reactions.
+
     Upload
         :ref:`Documentation <upload-plugin>`
 
@@ -379,3 +384,4 @@ Plugin index
     user_extras
     moderate
     tcp_reconnect
+    react

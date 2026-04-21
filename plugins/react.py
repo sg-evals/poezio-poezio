@@ -1,0 +1,138 @@
+"""
+This plugin allows sending one or more emoji reactions to other messages.
+
+Command
+-------
+
+.. glossary::
+
+    /react
+        **Usage in a chat tab:** ``/react <message time> [emoji] [emoji]…``
+"""
+
+from typing import Optional, Union
+
+from poezio import common
+from poezio.decorators import command_args_parser
+from poezio.plugin import BasePlugin
+from poezio.core.structs import Completion
+from poezio.ui.types import Message
+from poezio import tabs
+
+
+DATETIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
+
+
+class Plugin(BasePlugin):
+    """Message Reactions (XEP-0444) plugin"""
+
+    def init(self):
+        # All chat tabs
+        for _tabtype in (tabs.MucTab, tabs.DynamicConversationTab,
+                         tabs.StaticConversationTab, tabs.PrivateTab):
+            self.api.add_tab_command(
+                _tabtype,
+                name='react',
+                handler=self.command_react,
+                usage='<message time> [emojis]',
+                help='React to a message using its timestamp (using tab complete)',
+                short='React to a message',
+                completion=self.completion_react,
+            )
+
+    def find_message(self, time: str) -> Optional[Message]:
+        """Find a message back from a timestamp"""
+        messages = self.api.get_conversation_messages()[:-100:-1]
+        if not messages:
+            return None
+        for message in messages:
+            if isinstance(message, Message) and \
+               message.time.strftime(DATETIME_FORMAT) == time:
+                return message
+        return None
+
+    def completion_react(self, the_input) -> Union[bool, Completion]:
+        """Datetime and emoji completion"""
+        is_muc = isinstance(self.api.current_tab(), tabs.MucTab)
+        pos = the_input.get_argument_position()
+        # First position: we want to complete the message timestamp
+        if pos == 1:
+            all_messages = self.api.get_conversation_messages()[:-100:-1]
+            if is_muc:
+                filtered_messages = filter(
+                    lambda m: isinstance(m, Message) and m.nickname and m.stanza_id,
+                    all_messages,
+                )
+            else:
+                filtered_messages = filter(
+                    lambda m: isinstance(m, Message),
+                    all_messages,
+                )
+            messages = list(map(lambda m: m.time.strftime(DATETIME_FORMAT), filtered_messages))
+
+            if messages:
+                return Completion(the_input.auto_completion, messages, '')
+        # Second position: iterate through the already received emojis
+        # for this messagee.
+        elif pos == 2:
+            time = common.shell_split(the_input.text)[1]
+            found = self.find_message(time)
+            if found and found.reactions:
+                return Completion(
+                    the_input.auto_completion,
+                    list(found.reactions),
+                    quotify=False,
+                )
+            return False
+        return False
+
+    @command_args_parser.quoted(1, 1)
+    def command_react(self, args) -> None:
+        """React to a message"""
+        if not args:
+            return
+        tab = self.api.current_tab()
+        is_muc = isinstance(tab, tabs.MucTab)
+
+        emojis = ""
+        time = args[0]
+        if len(args) > 1:
+            emojis = args[1]
+        emoji_set = set(emoji for emoji in emojis.split() if emoji)
+
+        found_msg = self.find_message(time)
+        if not found_msg:
+            self.api.information(
+                f'Message with timestamp “{time}” not found.',
+                'Error',
+            )
+            return
+
+        mtype = 'chat'
+        id_ = found_msg.identifier
+        # in MUCs, use stanza-ids and "groupchat" message type
+        if is_muc:
+            mtype = 'groupchat'
+            id_ = found_msg.stanza_id
+            if id_ is None:
+                self.api.information(
+                    f'Message with timestamp “{time}” '
+                    'found but contained no “{urn:xmpp:sid:0}stanza-id” identifier.',
+                    'Error',
+                )
+                return
+
+        # We need the mfrom specifically here because we need to handle this
+        # message ourselves.
+        msg = self.core.xmpp.make_message(
+            mtype=mtype, mto=tab.jid,
+            mfrom=self.core.xmpp.boundjid,
+        )
+        try:
+            self.core.xmpp['xep_0444'].set_reactions(msg, id_, emoji_set)
+        except ValueError as exc:
+            self.api.information(f'Failed setting reactions: {exc.args[0]}', 'Error')
+        else:
+            msg.send()
+            if not is_muc:
+                tab.handle_reactions(msg)

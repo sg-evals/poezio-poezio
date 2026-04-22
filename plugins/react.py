@@ -11,6 +11,19 @@ Command
 
     /react
         **Usage in a chat tab:** ``/react <message time> [emoji] [emoji]…``
+
+Options
+-------
+
+.. glossary::
+
+    complete_aliases
+
+        **Default value:** ``false``
+
+        If true, do not autocomplete emojis based on their real value, but
+        instead use their textual names or aliases (e.g. ``:sob:`` instead of
+        ``😭``).
 """
 
 import logging
@@ -42,6 +55,14 @@ if emoji is None:
 
 
 @lru_cache(50)
+def demojize(string: str) -> str:
+    """Convert an emoji to a string representation"""
+    if emoji is None:
+        return string
+    return emoji.demojize(string)
+
+
+@lru_cache(50)
 def translate_str_to_emoji(string: str) -> str:
     """
     Convert a string representation to an emoji.
@@ -59,6 +80,12 @@ def translate_str_to_emoji(string: str) -> str:
 
 class Plugin(BasePlugin):
     """Message Reactions (XEP-0444) plugin"""
+
+    default_config = {
+        'default': {
+            'complete_aliases': False,
+        },
+    }
 
     def init(self):
         # All chat tabs
@@ -109,12 +136,19 @@ class Plugin(BasePlugin):
         # Second position: iterate through the already received emojis
         # for this message.
         elif pos >= 2:
+            complete_aliases = self.config.getbool('complete_aliases')
             time = common.shell_split(the_input.text)[1]
             found = self.find_message(time)
             if found and found.reactions:
+                if complete_aliases:
+                    to_complete = [
+                        demojize(reaction) for reaction in found.reactions
+                    ]
+                else:
+                    to_complete = list(found.reactions)
                 return Completion(
                     the_input.auto_completion,
-                    list(found.reactions),
+                    to_complete,
                     quotify=False,
                 )
             return False

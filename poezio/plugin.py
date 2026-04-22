@@ -8,6 +8,7 @@ from typing import Any, Dict, Set, Optional
 from functools import partial
 from configparser import RawConfigParser
 from poezio.timed_events import TimedEvent, DelayedEvent
+from poezio.ui.types import Message
 from poezio import config
 import inspect
 import traceback
@@ -153,6 +154,22 @@ class PluginAPI:
         :param str msg: The message to send.
         """
         return self.core.send_message(*args, **kwargs)
+
+    def find_message(self, _, time: str, format: str) -> Optional[Message]:
+        """Find a message from a timestamp.
+
+        :param time: A timestamp used to find the message.
+        :param format: The format of the timestamp.
+        :returns: A Message or None
+        """
+        messages = self.core.get_conversation_messages()[:-100:-1]
+        if not messages:
+            return None
+        for message in messages:
+            if isinstance(message, Message) and \
+               message.time.strftime(format) == time:
+                return message
+        return None
 
     def get_conversation_messages(self, _, *args, **kwargs):
         """

@@ -11,8 +11,6 @@ Command
         **Usage in a MUC tab:** ``/moderate <message time> [reason]``
 """
 
-from typing import Optional, Union
-
 from slixmpp.exceptions import IqError, IqTimeout
 from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
@@ -40,18 +38,7 @@ class Plugin(BasePlugin):
             completion=self.completion_moderate,
         )
 
-    def find_message(self, time: str) -> Optional[Message]:
-        """Find a message back from a timestamp"""
-        messages = self.api.get_conversation_messages()[:-100:-1]
-        if not messages:
-            return None
-        for message in messages:
-            if isinstance(message, Message) and \
-               message.time.strftime(DATETIME_FORMAT) == time:
-                return message
-        return None
-
-    def completion_moderate(self, the_input) -> Union[bool, Completion]:
+    def completion_moderate(self, the_input) -> bool | Completion:
         """Datetime completion"""
         if the_input.get_argument_position() != 1:
             return False
@@ -76,7 +63,7 @@ class Plugin(BasePlugin):
         time, *reason = args
         reason = ' '.join(reason)
 
-        found_msg = self.find_message(time)
+        found_msg = self.api.find_message(time, DATETIME_FORMAT)
         if not found_msg:
             self.api.information(
                 f'Moderated message with timestamp “{time}” not found.',

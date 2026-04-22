@@ -28,7 +28,6 @@ Options
 
 import logging
 
-from typing import Optional, Union
 from functools import lru_cache
 
 from poezio import common
@@ -101,17 +100,6 @@ class Plugin(BasePlugin):
                 completion=self.completion_react,
             )
 
-    def find_message(self, time: str) -> Optional[Message]:
-        """Find a message back from a timestamp"""
-        messages = self.api.get_conversation_messages()[:-100:-1]
-        if not messages:
-            return None
-        for message in messages:
-            if isinstance(message, Message) and \
-               message.time.strftime(DATETIME_FORMAT) == time:
-                return message
-        return None
-
     def completion_react(self, the_input) -> Union[bool, Completion]:
         """Datetime and emoji completion"""
         is_muc = isinstance(self.api.current_tab(), tabs.MucTab)
@@ -138,7 +126,7 @@ class Plugin(BasePlugin):
         elif pos >= 2:
             complete_aliases = self.config.getbool('complete_aliases')
             time = common.shell_split(the_input.text)[1]
-            found = self.find_message(time)
+            found = self.api.find_message(time, DATETIME_FORMAT)
             if found and found.reactions:
                 if complete_aliases:
                     to_complete = [
@@ -171,7 +159,7 @@ class Plugin(BasePlugin):
             for emoji in emojis.split() if emoji
         )
 
-        found_msg = self.find_message(time)
+        found_msg = self.api.find_message(time, DATETIME_FORMAT)
         if not found_msg:
             self.api.information(
                 f'Message with timestamp “{time}” not found.',

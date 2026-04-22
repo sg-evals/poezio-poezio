@@ -42,8 +42,8 @@ def test_render_reactions():
 
     reaction_line = lines[1]
     assert isinstance(reaction_line, ReactionLine)
-    assert reaction_line.txt == '\x195,-1}| 😭\x195,-1}[2]\x19o 🫠\x195,-1}[4]\x19o 🎉'
-    assert clean_text(reaction_line.txt) == '| 😭[2] 🫠[4] 🎉'
+    assert reaction_line.txt == '\x195,-1}| 🫠\x195,-1}[4]\x19o 😭\x195,-1}[2]\x19o 🎉'
+    assert clean_text(reaction_line.txt) == '| 🫠[4] 😭[2] 🎉'
 
 
 def test_simple_render_status():

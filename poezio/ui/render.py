@@ -111,7 +111,7 @@ def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int, of
     theme = get_theme()
     info = dump_tuple(theme.COLOR_REACTIONS_TEXT)
 
-    for reaction, ids in reactions.items():
+    for reaction, ids in sorted(reactions.items(), key=lambda tup: (len(tup[1]), tup[0]), reverse=True):
         len_ids = len(ids)
         if len_ids > 1:
             post = f'\x19{info}}}[{len_ids}]\x19o'

@@ -1092,9 +1092,18 @@ class OneToOneTab(ChatTab):
             PersistentInfoMessage(txt=msg[:-2])
         )
 
-    def handle_retract(self, msg: SMessage):
+    def handle_retract(self, msg: SMessage) -> None:
+        """Handler called upon receiving a message retraction"""
         to_retract = msg['retract']['id']
         jid = msg['from']
+        self.handle_retract_values(to_retract, jid)
+
+    def handle_retract_values(self, to_retract: str, jid: JID) -> None:
+        """Sub-handler used to handle message retractions without a stanza
+        object.
+        :param to_retract: id of the message to retract.
+        :param jid: JID the retraction is coming from.
+        """
         try:
             self._text_buffer.delete_message(
                 orig_id=to_retract,

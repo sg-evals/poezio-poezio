@@ -1,6 +1,9 @@
 """
 This plugin allows sending one or more emoji reactions to other messages.
 
+It requires ``python-emoji`` to work properly (aliases handling, emoji
+validation, etc).
+
 Command
 -------
 
@@ -10,7 +13,10 @@ Command
         **Usage in a chat tab:** ``/react <message time> [emoji] [emoji]…``
 """
 
+import logging
+
 from typing import Optional, Union
+from functools import lru_cache
 
 from poezio import common
 from poezio.decorators import command_args_parser
@@ -18,9 +24,37 @@ from poezio.plugin import BasePlugin
 from poezio.core.structs import Completion
 from poezio.ui.types import Message
 from poezio import tabs
+try:
+    import emoji
+except ImportError:
+    emoji = None
 
+
+log = logging.getLogger(__name__)
 
 DATETIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
+
+if emoji is None:
+    log.warning(
+        'python-emoji was not found, some reaction features '
+        'will not be available'
+    )
+
+
+@lru_cache(50)
+def translate_str_to_emoji(string: str) -> str:
+    """
+    Convert a string representation to an emoji.
+    Handles both normal names and aliases.
+    Idempotent in all other cases.
+    """
+    if emoji is None:
+        return string
+
+    new_string = emoji.emojize(string)
+    if new_string != string:
+        return new_string
+    return emoji.emojize(string, language='alias')
 
 
 class Plugin(BasePlugin):
@@ -98,7 +132,10 @@ class Plugin(BasePlugin):
         time = args[0]
         if len(args) > 1:
             emojis = args[1]
-        emoji_set = set(emoji for emoji in emojis.split() if emoji)
+        emoji_set = set(
+            translate_str_to_emoji(emoji)
+            for emoji in emojis.split() if emoji
+        )
 
         found_msg = self.find_message(time)
         if not found_msg:

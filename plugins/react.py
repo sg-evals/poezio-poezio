@@ -40,7 +40,7 @@ from poezio import tabs
 try:
     import emoji
 except ImportError:
-    emoji = None
+    emoji = None  # type: ignore
 
 
 log = logging.getLogger(__name__)

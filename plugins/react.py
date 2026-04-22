@@ -71,7 +71,7 @@ class Plugin(BasePlugin):
             messages = list(map(lambda m: m.time.strftime(DATETIME_FORMAT), filtered_messages))
 
             if messages:
-                return Completion(the_input.auto_completion, messages, '')
+                return Completion(the_input.auto_completion, messages, quotify=False)
         # Second position: iterate through the already received emojis
         # for this message.
         elif pos >= 2:

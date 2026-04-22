@@ -22,7 +22,7 @@ install: all
 
 lint: all
 	flake8 poezio plugins
-	typos
+	typos poezio plugins doc README.rst
 	mypy --ignore-missing-imports poezio plugins
 	pylint -E poezio plugins
 

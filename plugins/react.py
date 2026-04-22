@@ -100,7 +100,7 @@ class Plugin(BasePlugin):
                 completion=self.completion_react,
             )
 
-    def completion_react(self, the_input) -> Union[bool, Completion]:
+    def completion_react(self, the_input) -> bool | Completion:
         """Datetime and emoji completion"""
         is_muc = isinstance(self.api.current_tab(), tabs.MucTab)
         pos = the_input.get_argument_position()

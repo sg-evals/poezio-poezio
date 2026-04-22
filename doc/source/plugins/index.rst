@@ -317,6 +317,11 @@ Plugin index
 
         Add a ``/react`` command to send message reactions.
 
+    Retract
+        :ref:`Documentation <retract-plugin>`
+
+        Add a ``/retract`` plugin to retract messages.
+
     Upload
         :ref:`Documentation <upload-plugin>`
 

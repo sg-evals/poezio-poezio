@@ -3,6 +3,8 @@ This plugin will set your status to **away** if you detach your screen.
 
 The default behaviour is to check for both tmux and screen (in that order).
 
+.. note:: This plugins requires the pyinotify python package to load.
+
 Configuration options
 ---------------------
 

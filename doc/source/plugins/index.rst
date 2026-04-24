@@ -144,6 +144,11 @@ Plugin index
 
         Retracts a message as a moderator in groupchats.
 
+    QR
+        :ref:`Documentation <qr-plugin>`
+
+        Display QR codes and provide an easy way of showing XEP-0401 invitations.
+
     MPD Client
         :ref:`Documentation <mpdclient-plugin>`
 

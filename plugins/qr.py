@@ -1,4 +1,24 @@
 #!/usr/bin/env python3
+"""
+This plugin displays a QR code in a dedicated tab.
+
+.. note:: This plugin requires the ``qrcode`` python module.
+
+Commands
+--------
+
+.. glossary::
+
+    /qr
+        **Usage:** ``/qr <message>``
+
+        Display a QR code of ``<message>``.
+
+    /invitation
+        **Usage:** ``/invitation [server]``
+
+        Generate a XEP-401 invitation and display a QR code.
+"""
 
 import io
 import logging

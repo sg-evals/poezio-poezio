@@ -1,5 +1,37 @@
 """
-    UntrackMe wannabe plugin
+UntrackMe wannabe plugin.
+
+This plugin replaces instances of terrible and closed services with their
+FOSS frontends when available, as well as remove the usual tracking parameters
+from URLs.
+
+Config options
+--------------
+
+.. code-block:: ini
+
+    [untrackme]
+    # Cleanup the tracking parameters from the URLs
+    cleanup = true
+    # Redirect bad services to better fron,tends
+    redirect = true
+    # Log corrections to modified messages
+    display_corrections = false
+
+    [services]
+    invidious = https://invidious.snopyta.org
+    nitter = https://xcancel.com
+    bibliogram =  https://bibliogram.art
+
+
+Three redirect services exist:
+
+* Invidious (for youtube)
+* Nitter (for twitter)
+* Bibliogram (for instagram)
+
+But bibliogram is abandoned.
+
 """
 
 from typing import Callable, Dict, Tuple, Union
@@ -32,6 +64,7 @@ SERVICES: Dict[str, Tuple[str, bool]] = {  # host: (service, proxy)
     'mobile.twitter.com': ('nitter', False),
     'www.twitter.com': ('nitter', False),
     'twitter.com': ('nitter', False),
+    'x.com': ('nitter', False),
     'pic.twitter.com': ('nitter_img', True),
     'pbs.twimg.com': ('nitter_img', True),
     'instagram.com': ('bibliogram', False),
@@ -58,7 +91,7 @@ class Plugin(BasePlugin):
         },
         'services': {
             'invidious': 'https://invidious.snopyta.org',
-            'nitter': 'https://nitter.net',
+            'nitter': 'https://xcancel.com',
             'bibliogram': 'https://bibliogram.art',
         },
     }

@@ -226,6 +226,12 @@ Plugin index
 
         Sends a message to a nick when he connects to a chatroom.
 
+    Untrackme
+
+        :ref:`Documentation <untrackme-plugin>`
+
+        Tries to remove trackers from the messages you send and receive.
+
     Uptime
         :ref:`Documentation <uptime-plugin>`
 

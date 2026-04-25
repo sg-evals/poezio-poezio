@@ -401,3 +401,7 @@ Plugin index
     moderate
     tcp_reconnect
     react
+    qr
+    retract
+    untrackme
+

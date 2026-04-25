@@ -13,7 +13,7 @@ Config options
     [untrackme]
     # Cleanup the tracking parameters from the URLs
     cleanup = true
-    # Redirect bad services to better fron,tends
+    # Redirect bad services to better frontends
     redirect = true
     # Log corrections to modified messages
     display_corrections = false

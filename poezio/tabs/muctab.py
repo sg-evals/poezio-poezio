@@ -1204,7 +1204,9 @@ class MucTab(ChatTab):
         if self.own_nick == user.nick:
             # We are now out of the room.
             # Happens with some buggy (? not sure) servers
-            self.disconnect()
+            # If the user wanted to disconnect, disconnect() would have already
+            # been called, so we want to keep self-ping  running here.
+            self.disconnect(disable_self_ping=False)
             self.core.disable_private_tabs(from_room.bare)
             self.refresh_tab_win()
 
@@ -1321,17 +1323,21 @@ class MucTab(ChatTab):
         user.update(affiliation, show, status, role)
         bisect.insort_left(self.users, user)
 
-    def disconnect(self) -> None:
+    def disconnect(self, disable_self_ping: bool = True) -> None:
         """
         Set the state of the room as not joined, so
         we can know if we can join it, send messages to it, etc
+
+        :param disable_self_ping: If true, stop the ping scheduler (when the
+                                  disconnect is expected)
         """
         self.presence_buffer = []
         self.users = []
         if self is not self.core.tabs.current_tab:
             self.state = 'disconnected'
         self.joined = False
-        self.disable_self_ping_event()
+        if disable_self_ping:
+            self.disable_self_ping_event()
 
     def get_single_line_topic(self) -> str:
         """

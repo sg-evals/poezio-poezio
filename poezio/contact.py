@@ -42,7 +42,7 @@ class Resource:
 
     @property
     def jid(self) -> str:
-        """JID of this ressource."""
+        """JID of this resource."""
         return self._jid
 
     @property

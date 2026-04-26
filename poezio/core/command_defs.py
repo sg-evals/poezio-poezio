@@ -249,7 +249,7 @@ def get_commands(commands: CommandCore, completions: CompletionCore,
         },
         {
             "name": "set",
-            "func": commands.set,
+            "func": commands.set_cmd,
             "usage": "[plugin|][section] <option> [value]",
             "desc": (
                 "Set the value of an option in your configuration file."
@@ -297,7 +297,7 @@ def get_commands(commands: CommandCore, completions: CompletionCore,
         },
         {
             "name": "list",
-            "func": commands.list,
+            "func": commands.list_cmd,
             "usage": "[server]",
             "desc": "Get the list of public rooms" " on the specified server.",
             "shortdesc": "List the rooms.",

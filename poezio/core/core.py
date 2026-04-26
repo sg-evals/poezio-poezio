@@ -60,7 +60,7 @@ from poezio.daemon import Executor
 from poezio.fifo import Fifo
 from poezio.logger import logger
 from poezio.plugin_manager import PluginManager
-from poezio.roster import roster
+from poezio.roster import roster, RosterGroup
 from poezio.size_manager import SizeManager
 from poezio.user import User
 from poezio.text_buffer import TextBuffer
@@ -388,26 +388,26 @@ class Core:
         for option, handler in config_handlers:
             self.add_configuration_handler(option, handler)
 
-    def _create_windows(self):
+    def _create_windows(self) -> None:
         """Create the windows (delayed after curses init)"""
         self.information_win = windows.TextWin(300)
         self.information_buffer.add_window(self.information_win)
         self.left_tab_win = None
         self.tab_win = windows.GlobalInfoBar(self)
 
-    def on_tab_change(self, old_tab: Tab, new_tab: Tab):
+    def on_tab_change(self, old_tab: Tab, new_tab: Tab) -> None:
         """Whenever the current tab changes, change focus and refresh"""
         old_tab.on_lose_focus()
         new_tab.on_gain_focus()
         self.refresh_window()
 
-    def on_any_config_change(self, option, value):
+    def on_any_config_change(self, option: str, value: str) -> None:
         """
         Update the roster, in case a roster option changed.
         """
         roster.modified()
 
-    def add_configuration_handler(self, option: str, callback: Callable):
+    def add_configuration_handler(self, option: str, callback: Callable) -> None:
         """
         Add a callback, associated with the given option. It will be called
         each time the configuration option is changed using /set or by
@@ -415,7 +415,7 @@ class Core:
         """
         self.configuration_change_handlers[option].append(callback)
 
-    def trigger_configuration_change(self, option, value):
+    def trigger_configuration_change(self, option: str, value: str) -> None:
         """
         Triggers all the handlers associated with the given configuration
         option
@@ -430,25 +430,25 @@ class Core:
         for callback in self.configuration_change_handlers[option]:
             callback(option, value)
 
-    def on_hide_user_list_change(self, option, value):
+    def on_hide_user_list_change(self, option: str, value: str) -> None:
         """
         Called when the hide_user_list option changes
         """
         self.call_for_resize()
 
-    def on_show_timestamps_changed(self, option, value):
+    def on_show_timestamps_changed(self, option: str, value: str) -> None:
         """
         Called when the show_timestamps option changes
         """
         self.call_for_resize(ui_config_changed=True)
 
-    def on_reactions_change(self, option, value):
+    def on_reactions_change(self, option: str, value: str) -> None:
         """
         Called when the enable_reactions option changes
         """
         self.call_for_resize(ui_config_changed=True)
 
-    def on_bookmarks_method_config_change(self, option, value):
+    def on_bookmarks_method_config_change(self, option: str, value: str) -> None:
         """
         Called when the use_bookmarks_method option changes
         """
@@ -459,34 +459,34 @@ class Core:
             self.bookmarks.save(self.xmpp, core=self)
         )
 
-    def on_gaps_config_change(self, option, value):
+    def on_gaps_config_change(self, option: str, value: str) -> None:
         """
         Called when the option create_gaps is changed.
         Remove all gaptabs if switching from gaps to nogaps.
         """
         self.tabs.update_gaps(value.lower() != "false")
 
-    def on_request_receipts_config_change(self, option, value):
+    def on_request_receipts_config_change(self, option: str, value: str) -> None:
         """
         Called when the request_message_receipts option changes
         """
         self.xmpp.plugin['xep_0184'].auto_request = config.get(
             option, default=True)
 
-    def on_ack_receipts_config_change(self, option, value):
+    def on_ack_receipts_config_change(self, option: str, value: str) -> None:
         """
         Called when the ack_message_receipts option changes
         """
         self.xmpp.plugin['xep_0184'].auto_ack = config.get(
             option, default=True)
 
-    def on_vertical_tab_list_config_change(self, option, value):
+    def on_vertical_tab_list_config_change(self, option: str, value: str) -> None:
         """
         Called when the enable_vertical_tab_list option is changed
         """
         self.call_for_resize()
 
-    def on_theme_config_change(self, option, value):
+    def on_theme_config_change(self, option: str, value: str) -> None:
         """
         Called when the theme option is changed
         """
@@ -495,13 +495,13 @@ class Core:
             self.information(error_msg, 'Warning')
         self.refresh_window()
 
-    def on_password_change(self, option, value):
+    def on_password_change(self, option: str, value: str) -> None:
         """
         Set the new password in the slixmpp.ClientXMPP object
         """
         self.xmpp.password = value
 
-    def on_carbons_switch(self, option, value):
+    def on_carbons_switch(self, option: str, value: str) -> None:
         """Whenever the user enables or disables carbons using /set, we should
         inform the server immediately, this way we do not require a restart
         for the change to take effect
@@ -511,7 +511,7 @@ class Core:
         else:
             self.xmpp.plugin['xep_0280'].disable()
 
-    def reload_config(self):
+    def reload_config(self) -> None:
         # reload all log files
         log.debug("Reloading the log files…")
         logger.reload_all()
@@ -549,7 +549,7 @@ class Core:
         log.debug("SIGUSR1 caught, reloading the files…")
         self.reload_config()
 
-    def exit_from_signal(self, *args, **kwargs):
+    def exit_from_signal(self, *args, **kwargs) -> None:
         """
         Quit when receiving SIGHUP or SIGTERM or SIGPIPE
 
@@ -568,7 +568,7 @@ class Core:
         self.disconnect('%s received' % signals.get(sig))
         self.xmpp.add_event_handler("disconnected", self.exit, disposable=True)
 
-    def autoload_plugins(self):
+    def autoload_plugins(self) -> None:
         """
         Load the plugins on startup.
         """
@@ -581,7 +581,7 @@ class Core:
                 self.plugin_manager.load(plugin, unload_first=False)
         self.plugins_autoloaded = True
 
-    def start(self):
+    def start(self) -> None:
         """
         Init curses, create the first tab, etc
         """
@@ -613,11 +613,11 @@ class Core:
         self.refresh_window()
         self.xmpp.plugin['xep_0012'].begin_idle(jid=self.xmpp.boundjid)
 
-    def exit(self, event=None):
+    def exit(self, event: str | None = None) -> None:
         log.debug("exit(%s)", event)
         asyncio.get_event_loop().stop()
 
-    def on_exception(self, typ, value, trace):
+    def on_exception(self, typ, value, trace) -> None:
         """
         When an exception is raised, just reset curses and call
         the original exception handler (will nicely print the traceback)
@@ -628,7 +628,7 @@ class Core:
             log.debug('Unable to reset curses', exc_info=True)
         sys.__excepthook__(typ, value, trace)
 
-    def sigwinch_handler(self, *args):
+    def sigwinch_handler(self, *args) -> None:
         """A work-around for ncurses resize stuff, which sucks. Normally, ncurses
         catches SIGWINCH itself. In its signal handler, it updates the
         windows structures (for example the size, etc) and it
@@ -649,7 +649,7 @@ class Core:
         curses.ungetch(curses.KEY_RESIZE)
         self.on_input_readable()
 
-    def on_input_readable(self):
+    def on_input_readable(self) -> None:
         """
         main loop waiting for the user to press a key
         """
@@ -677,7 +677,7 @@ class Core:
                             self.command.win('%d' % nb)
                 # search for keyboard shortcut
                 func = self.key_func.get(char, None)
-                if func:
+                if func is not None:
                     func()
                 else:
                     self.do_command(replace_line_breaks(char), False)
@@ -709,7 +709,7 @@ class Core:
                 error += f"\nThe following values were tried: {str([str(s) for s in paths])}"
             self.information(error, 'Error')
 
-    def save_config(self):
+    def save_config(self) -> None:
         """
         Save config in the file just before exit
         """
@@ -721,7 +721,7 @@ class Core:
                 'Unable to save runtime preferences'
                 ' in the config file', 'Error')
 
-    def on_roster_enter_key(self, roster_row):
+    def on_roster_enter_key(self, roster_row: Contact | Resource | RosterGroup) -> None:
         """
         when enter is pressed on the roster window
         """
@@ -729,7 +729,7 @@ class Core:
             if not self.get_conversation_by_jid(roster_row.bare_jid, False):
                 self.open_conversation_window(JID(roster_row.bare_jid))
             else:
-                self.focus_tab_named(roster_row.bare_jid)
+                self.focus_tab_named(roster_row.bare_jid.bare)
         if isinstance(roster_row, Resource):
             if not self.get_conversation_by_jid(
                     roster_row.jid, False, fallback_barejid=False):
@@ -750,7 +750,7 @@ class Core:
             return None
         return self.tabs.current_tab.get_conversation_messages()
 
-    def insert_input_text(self, text: str):
+    def insert_input_text(self, text: str) -> None:
         """
         Insert the given text into the current input
         """
@@ -758,7 +758,7 @@ class Core:
 
 ##################### Anything related to command execution ###################
 
-    def execute(self, line: str):
+    def execute(self, line: str) -> None:
         """
         Execute the /command or just send the line on the current room
         """
@@ -775,7 +775,7 @@ class Core:
             else:
                 self.information("Unknown command (%s)" % (command), 'Error')
 
-    def exec_command(self, command):
+    def exec_command(self, command: list[str]) -> None:
         """
         Execute an external command on the local or a remote machine,
         depending on the conf. For example, to open a link in a browser, do
@@ -844,7 +844,7 @@ class Core:
                 )
                 self.information(str(exc), 'Error')
 
-    def do_command(self, key: str, raw: bool):
+    def do_command(self, key: str, raw: bool) -> None:
         """
         Execute the action associated with a key
 
@@ -863,7 +863,7 @@ class Core:
         else:
             self.tabs.current_tab.on_input(key, raw)
 
-    def try_execute(self, line: str):
+    def try_execute(self, line: str) -> None:
         """
         Try to execute a command in the current tab
         """
@@ -1111,7 +1111,7 @@ class Core:
         return self.tabs.by_class(cls)
 
     def get_conversation_by_jid(self,
-                                jid: JID,
+                                jid: JID | str,
                                 create: bool = True,
                                 fallback_barejid: bool = True) -> Optional[ChatTab]:
         """
@@ -1418,7 +1418,7 @@ class Core:
         if tab is not None:  # display the message in private
             tab.update_status(status)
 
-    def close_tab(self, to_close: Optional[Tab] = None) -> None:
+    def close_tab(self, to_close: Tab | None = None) -> None:
         """
         Close the given tab. If None, close the current one
         """
@@ -1548,7 +1548,7 @@ class Core:
             self.tabs.current_tab.input.refresh()
         self.doupdate()
 
-    def scroll_page_down(self):
+    def scroll_page_down(self) -> bool:
         """
         Scroll a page down, if possible.
         Returns True on success, None on failure.
@@ -1556,8 +1556,9 @@ class Core:
         if self.tabs.current_tab.on_scroll_down():
             self.refresh_window()
             return True
+        return False
 
-    def scroll_page_up(self):
+    def scroll_page_up(self) -> bool:
         """
         Scroll a page up, if possible.
         Returns True on success, None on failure.
@@ -1565,8 +1566,9 @@ class Core:
         if self.tabs.current_tab.on_scroll_up():
             self.refresh_window()
             return True
+        return False
 
-    def scroll_line_up(self):
+    def scroll_line_up(self) -> bool:
         """
         Scroll a line up, if possible.
         Returns True on success, None on failure.
@@ -1574,8 +1576,9 @@ class Core:
         if self.tabs.current_tab.on_line_up():
             self.refresh_window()
             return True
+        return False
 
-    def scroll_line_down(self):
+    def scroll_line_down(self) -> bool:
         """
         Scroll a line down, if possible.
         Returns True on success, None on failure.
@@ -1583,8 +1586,9 @@ class Core:
         if self.tabs.current_tab.on_line_down():
             self.refresh_window()
             return True
+        return False
 
-    def scroll_half_up(self):
+    def scroll_half_up(self) -> bool:
         """
         Scroll half a screen down, if possible.
         Returns True on success, None on failure.
@@ -1592,8 +1596,9 @@ class Core:
         if self.tabs.current_tab.on_half_scroll_up():
             self.refresh_window()
             return True
+        return False
 
-    def scroll_half_down(self):
+    def scroll_half_down(self) -> bool:
         """
         Scroll half a screen down, if possible.
         Returns True on success, None on failure.
@@ -1601,8 +1606,9 @@ class Core:
         if self.tabs.current_tab.on_half_scroll_down():
             self.refresh_window()
             return True
+        return False
 
-    def grow_information_win(self, nb=1):
+    def grow_information_win(self, nb: int = 1) -> int:
         """
         Expand the information win a number of lines
         """
@@ -1617,7 +1623,7 @@ class Core:
         self.refresh_window()
         return nb
 
-    def shrink_information_win(self, nb=1):
+    def shrink_information_win(self, nb: int = 1) -> None:
         """
         Reduce the size of the information win
         """
@@ -1631,7 +1637,7 @@ class Core:
             tab.on_info_win_size_changed()
         self.refresh_window()
 
-    def scroll_info_up(self):
+    def scroll_info_up(self) -> None:
         """
         Scroll the information buffer up
         """
@@ -1643,7 +1649,7 @@ class Core:
             info.scroll_up(info.height)
             self.refresh_window()
 
-    def scroll_info_down(self):
+    def scroll_info_down(self) -> None:
         """
         Scroll the information buffer down
         """
@@ -1655,7 +1661,7 @@ class Core:
             info.scroll_down(info.height)
             self.refresh_window()
 
-    def _pop_information_win_up(self, size, time):
+    def _pop_information_win_up(self, size: int, time: int) -> None:
         """
         Temporarily increase the size of the information win of size lines
         during time seconds.
@@ -1669,7 +1675,7 @@ class Core:
         self.add_timed_event(timed_event)
         self.refresh_window()
 
-    def toggle_left_pane(self):
+    def toggle_left_pane(self) -> None:
         """
         Enable/disable the left panel.
         """
@@ -1678,7 +1684,7 @@ class Core:
             self.information('Unable to write in the config file', 'Error')
         self.call_for_resize()
 
-    def resize_global_information_win(self, ui_config_changed: bool = False):
+    def resize_global_information_win(self, ui_config_changed: bool = False) -> None:
         """
         Resize the global_information_win only once at each resize.
         """
@@ -1692,14 +1698,15 @@ class Core:
                                     height, 0, self.information_buffer,
                                     force=ui_config_changed)
 
-    def resize_global_info_bar(self):
+    def resize_global_info_bar(self) -> None:
         """
         Resize the GlobalInfoBar only once at each resize
         """
-        height, width = self.stdscr.getmaxyx()
         if config.getbool('enable_vertical_tab_list'):
 
             if self.size.core_degrade_x:
+                return
+            if self.stdscr is None:
                 return
             try:
                 height, _ = self.stdscr.getmaxyx()
@@ -1714,14 +1721,15 @@ class Core:
             self.tab_win.resize(1, Tab.width, Tab.height - 2, 0)
             self.left_tab_win = None
 
-    def full_screen_redraw(self):
+    def full_screen_redraw(self) -> None:
         """
         Completely erase and redraw the screen
         """
-        self.stdscr.clear()
-        self.refresh_window()
+        if self.stdscr is not None:
+            self.stdscr.clear()
+            self.refresh_window()
 
-    def call_for_resize(self, ui_config_changed: bool = False):
+    def call_for_resize(self, ui_config_changed: bool = False) -> None:
         """
         Called when we want to resize the screen
         """
@@ -1757,7 +1765,7 @@ class Core:
         if len(self.tabs):
             self.full_screen_redraw()
 
-    def read_keyboard(self):
+    def read_keyboard(self) -> list[str]:
         """
         Get the next keyboard key pressed and returns it.  It blocks until
         something can be read on stdin, this function must be called only if
@@ -1765,7 +1773,7 @@ class Core:
         """
         return self.keyboard.get_user_input(self.stdscr)
 
-    def escape_next_key(self):
+    def escape_next_key(self) -> None:
         """
         Tell the Keyboard object that the next key pressed by the user
         should be escaped. See Keyboard.get_user_input
@@ -1774,7 +1782,7 @@ class Core:
 
 ####################### Commands and completions ##############################
 
-    def register_command(self, name, func, **kwargs):
+    def register_command(self, name: str, func: Callable, **kwargs) -> None:
         """
         Add a command
         """
@@ -1788,14 +1796,15 @@ class Core:
             desc = shortdesc
         self.commands[name] = Command(func, desc, completion, shortdesc, usage)
 
-    def register_initial_commands(self):
+    def register_initial_commands(self) -> None:
         """
         Register the commands when poezio starts
         """
         for command in get_commands(self.command, self.completion, self.plugin_manager):
             self.register_command(**command)
 
-    def check_blocking(self, features: List[str]):
+    def check_blocking(self, features: list[str]) -> None:
+        """Check if the server supports the blocking feature."""
         if 'urn:xmpp:blocking' in features and not self.xmpp.anon:
             self.register_command(
                 'block',
@@ -1814,7 +1823,7 @@ class Core:
 
 ####################### Random things to move #################################
 
-    def join_initial_rooms(self, bookmarks: List[Bookmark]):
+    def join_initial_rooms(self, bookmarks: list[Bookmark]) -> None:
         """Join all rooms given in the iterator `bookmarks`"""
         for bm in bookmarks:
             if not (bm.autojoin or config.getbool('open_all_bookmarks')):
@@ -1830,7 +1839,10 @@ class Core:
             if bm.autojoin and tab:
                 tab.join()
 
-    async def check_bookmark_storage(self, features: List[str]):
+    async def check_bookmark_storage(self, features: list[str]) -> None:
+        """
+        Check if remote bookmarkr storage is available.
+        """
         private = 'jabber:iq:private' in features
         pep_ = 'http://jabber.org/protocol/pubsub#publish' in features
         self.bookmarks.available_storage['private'] = private
@@ -1889,7 +1901,7 @@ class Core:
 
     ################# Task management
 
-    def register_task(self, coro, timeout: int | None = None):
+    def register_task(self, coro, timeout: int | None = None) -> asyncio.Task:
         if timeout is not None:
             task = asyncio.create_task(_timeout_task(coro, timeout))
         else:
@@ -1900,6 +1912,7 @@ class Core:
             if not task.done():
                 new_tasks.append(task)
         self._tasks = new_tasks
+        return task
 
 
 async def _timeout_task(coro, timeout: int) -> Any:
@@ -1908,12 +1921,12 @@ async def _timeout_task(coro, timeout: int) -> Any:
 
 
 class ScreenNotAvailable(ValueError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__('No output available')
 
 
 class KeyDictNotSetup(ValueError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__("KeyDict not initialized")
 
 

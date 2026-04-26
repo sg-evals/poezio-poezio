@@ -72,6 +72,7 @@ from poezio.ui.types import (
 if TYPE_CHECKING:
     from poezio.core.core import Core
     from slixmpp.plugins.xep_0004 import Form
+    from poezio.tabs import PrivateTab
 
 log = logging.getLogger(__name__)
 
@@ -129,7 +130,7 @@ class MucTab(ChatTab):
         # userlist
         self.users: List[User] = []
         # private conversations
-        self.privates: List[Tab] = []
+        self.privates: list['PrivateTab'] = []
         self.topic = ''
         self.topic_from = ''
         # Self ping event, so we can cancel it when we leave the room

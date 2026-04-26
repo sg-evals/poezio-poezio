@@ -4,7 +4,6 @@ Global commands which are to be linked to the Core class
 
 from urllib.parse import unquote
 from xml.etree import ElementTree as ET
-from typing import List, Optional, Tuple
 import logging
 
 from slixmpp import JID, InvalidJID
@@ -34,15 +33,15 @@ class CommandCore:
         self.core = core
 
     @command_args_parser.ignored
-    def rotate_rooms_left(self, args=None):
+    def rotate_rooms_left(self, args: None = None) -> None:
         self.core.rotate_rooms_left()
 
     @command_args_parser.ignored
-    def rotate_rooms_right(self, args=None):
+    def rotate_rooms_right(self, args: None = None) -> None:
         self.core.rotate_rooms_right()
 
     @command_args_parser.quoted(0, 1)
-    def help(self, args):
+    def help(self, args: list[str] | str) -> None:
         """
         /help [command_name]
         """
@@ -91,7 +90,7 @@ class CommandCore:
         self.core.information(msg, 'Help')
 
     @command_args_parser.quoted(1)
-    def runkey(self, args):
+    def runkey(self, args: list[str] | None) -> None:
         """
         /runkey <key>
         """
@@ -114,7 +113,7 @@ class CommandCore:
                 self.core.refresh_window()
 
     @command_args_parser.quoted(1, 1, [None])
-    def status(self, args):
+    def status(self, args: list[str] | str | None) -> None:
         """
         /status <status> [msg]
         """
@@ -148,16 +147,23 @@ class CommandCore:
             current.send_chat_state('active')
 
     @command_args_parser.quoted(1, 2, [None, None])
-    def presence(self, args):
+    def presence(self, args: list[str] | None) -> None:
         """
         /presence <JID> [type] [status]
         """
         if args is None:
             return self.help('presence')
 
-        jid, ptype, status = args[0], args[1], args[2]
-        if jid == '.' and isinstance(self.core.tabs.current_tab, tabs.ChatTab):
+        ptype: str | None
+        jid_str, ptype, status = args[0], args[1], args[2]
+        if jid_str == '.' and isinstance(self.core.tabs.current_tab, tabs.ChatTab):
             jid = self.core.tabs.current_tab.jid
+        else:
+            try:
+                jid = JID(jid_str)
+            except InvalidJID:
+                self.core.information(f'Invalid JID: {jid_str}', 'Error')
+                return
         if ptype == 'available':
             ptype = None
         try:
@@ -187,14 +193,14 @@ class CommandCore:
                     self.core.tabs.current_tab.send_chat_state(chatstate, True)
 
     @command_args_parser.quoted(1)
-    def theme(self, args=None):
+    def theme(self, args: list[str] | None = None) -> None:
         """/theme <theme name>"""
         if args is None:
             return self.help('theme')
-        self.set('theme %s' % (args[0], ))
+        self.set_cmd('theme %s' % (args[0], ))
 
     @command_args_parser.quoted(1)
-    def win(self, args):
+    def win(self, args: list[str] | str | None) -> None:
         """
         /win <number or name>
         """
@@ -223,7 +229,7 @@ class CommandCore:
             self.core.tabs.set_current_tab(match)
 
     @command_args_parser.quoted(1)
-    def wup(self, args):
+    def wup(self, args: list[str] | None) -> None:
         """
         /wup <prefix of name>
         """
@@ -237,7 +243,7 @@ class CommandCore:
         self.core.tabs.set_current_tab(match)
 
     @command_args_parser.quoted(2)
-    def move_tab(self, args):
+    def move_tab(self, args: list[str] | None) -> None:
         """
         /move_tab old_pos new_pos
         """
@@ -250,7 +256,7 @@ class CommandCore:
         if args[1] == '.':
             args[1] = current_tab.nb
 
-        def get_nb_from_value(value):
+        def get_nb_from_value(value: str) -> int | None:
             "parse the cmdline to guess the tab the users wants"
             ref = None
             try:
@@ -277,7 +283,7 @@ class CommandCore:
         self.core.refresh_window()
 
     @command_args_parser.quoted(0, 1)
-    def list(self, args: List[str]) -> None:
+    def list_cmd(self, args: list[str]) -> None:
         """
         /list [server]
         Opens a MucListTab containing the list of the room in the specified server
@@ -295,12 +301,12 @@ class CommandCore:
                                              'Error')
             jid = self.core.tabs.current_tab.jid
         if jid is None or not jid.domain:
-            return None
+            return
         self.core.register_task(
             self._list_async(jid)
         )
 
-    async def _list_async(self, jid: JID):
+    async def _list_async(self, jid: JID) -> None:
         jid = JID(jid.domain)
         list_tab = tabs.MucListTab(self.core, jid)
         self.core.add_tab(list_tab, True)
@@ -308,7 +314,7 @@ class CommandCore:
         list_tab.on_muc_list_item_received(iq)
 
     @command_args_parser.quoted(1)
-    async def version(self, args):
+    async def version(self, args: list[str] | None) -> None:
         """
         /version <jid>
         """
@@ -331,7 +337,7 @@ class CommandCore:
                 )
                 self.core.handler.on_version_result(iq)
 
-    def _empty_join(self):
+    def _empty_join(self) -> tuple[str | None, str | None]:
         tab = self.core.tabs.current_tab
         if not isinstance(tab, (tabs.MucTab, tabs.PrivateTab)):
             return (None, None)
@@ -339,7 +345,8 @@ class CommandCore:
         nick = tab.own_nick
         return (room, nick)
 
-    def _parse_join_jid(self, jid_string: str) -> Tuple[Optional[str], Optional[str]]:
+    def _parse_join_jid(self, jid_string: str
+                        ) -> tuple[str, str | None] | tuple[None, None]:
         # we try to join a server directly
         server_root = False
         if jid_string.startswith('xmpp:') and jid_string.endswith('?join'):
@@ -354,7 +361,7 @@ class CommandCore:
         except InvalidJID:
             info = JID('')
 
-        set_nick: Optional[str] = ''
+        set_nick: str | None = ''
         if len(jid_string) > 1 and jid_string.startswith('/'):
             set_nick = jid_string[1:]
         elif info.resource:
@@ -364,7 +371,7 @@ class CommandCore:
         if info.bare == '':
             tab = self.core.tabs.current_tab
             if not isinstance(tab, tabs.MucTab):
-                room, set_nick = (None, None)
+                return (None, None)
             else:
                 room = tab.jid.bare
                 if not set_nick:
@@ -381,7 +388,7 @@ class CommandCore:
         return (room, set_nick)
 
     @command_args_parser.quoted(0, 2)
-    async def join(self, args):
+    async def join(self, args: list[str]) -> None:
         """
         /join [room][/nick] [password]
         """
@@ -389,7 +396,7 @@ class CommandCore:
             room, nick = self._empty_join()
         else:
             room, nick = self._parse_join_jid(args[0])
-        if not room and not nick:
+        if not room:
             return  # nothing was parsed
 
         room = room.lower()
@@ -404,7 +411,7 @@ class CommandCore:
         if len(args) == 2:
             password = args[1]
         else:
-            password = config.get_by_tabname('password', room, fallback=False)
+            password = config.get_by_tabname('password', JID(room), fallback=False)
 
         if room in self.core.pending_invites:
             del self.core.pending_invites[room]
@@ -440,7 +447,7 @@ class CommandCore:
             self.core.doupdate()
 
     @command_args_parser.quoted(0, 2)
-    def bookmark_local(self, args):
+    def bookmark_local(self, args: list[str]) -> None:
         """
         /bookmark_local [room][/nick] [password]
         """
@@ -467,7 +474,7 @@ class CommandCore:
         )
 
     @command_args_parser.quoted(0, 3)
-    def bookmark(self, args):
+    def bookmark(self, args: list[str]) -> None:
         """
         /bookmark [room][/nick] [autojoin] [password]
         """
@@ -493,9 +500,9 @@ class CommandCore:
     async def _add_bookmark(
         self,
         room: str,
-        nick: Optional[str],
+        nick: str | None,
         autojoin: bool,
-        password: str,
+        password: str | None,
         method: str,
     ) -> None:
         '''
@@ -553,7 +560,7 @@ class CommandCore:
         except (IqError, IqTimeout) as iq:
             self.core.handler.on_bookmark_result(iq)
 
-    async def _add_wildcard_bookmarks(self, method):
+    async def _add_wildcard_bookmarks(self, method: str) -> None:
         new_bookmarks = []
         for tab in self.core.get_tabs(tabs.MucTab):
             bookmark = self.core.bookmarks[tab.jid.bare]
@@ -574,7 +581,7 @@ class CommandCore:
             self.core.handler.on_bookmark_result(iq)
 
     @command_args_parser.ignored
-    def bookmarks(self):
+    def bookmarks(self) -> None:
         """/bookmarks"""
         tab = self.core.tabs.by_name_and_class('Bookmarks', tabs.BookmarksTab)
         if tab:
@@ -585,7 +592,7 @@ class CommandCore:
             self.core.tabs.set_current_tab(tab)
 
     @command_args_parser.quoted(0, 1)
-    def remove_bookmark(self, args):
+    def remove_bookmark(self, args: list[str]) -> None:
         """/remove_bookmark [jid]"""
         jid = None
         if not args:
@@ -595,11 +602,12 @@ class CommandCore:
         else:
             jid = args[0]
 
-        self.core.register_task(
-            self._remove_bookmark_routine(jid)
-        )
+        if jid:
+            self.core.register_task(
+                self._remove_bookmark_routine(jid)
+            )
 
-    async def _remove_bookmark_routine(self, jid: str):
+    async def _remove_bookmark_routine(self, jid: str) -> None:
         """Asynchronously remove a bookmark"""
         if self.core.bookmarks[jid]:
             self.core.bookmarks.remove(jid)
@@ -614,7 +622,7 @@ class CommandCore:
 
     @deny_anonymous
     @command_args_parser.quoted(0, 1)
-    def accept(self, args):
+    def accept(self, args: list[str]) -> None:
         """
         Accept a JID. Authorize it AND subscribe to it
         """
@@ -626,15 +634,15 @@ class CommandCore:
             else:
                 item = tab.selected_row
                 if isinstance(item, Contact):
-                    jid = item.bare_jid
+                    bare_jid = item.bare_jid.bare
                 else:
                     return self.core.information('No subscription to accept', 'Warning')
         else:
             try:
-                jid = JID(args[0]).bare
+                bare_jid = JID(args[0]).bare
             except InvalidJID:
                 return self.core.information('Invalid JID for /accept: %s' % args[0], 'Error')
-        jid = JID(jid)
+        jid = JID(bare_jid)
         nodepart = jid.user
         # crappy transports putting resources inside the node part
         if '\\2f' in nodepart:
@@ -654,7 +662,7 @@ class CommandCore:
 
     @deny_anonymous
     @command_args_parser.quoted(1)
-    def add(self, args):
+    def add(self, args: list[str] | None) -> None:
         """
         Add the specified JID to the roster, and automatically
         accept the reverse subscription
@@ -672,7 +680,7 @@ class CommandCore:
             else:
                 return self.core.information('No JID specified', 'Error')
         try:
-            jid = JID(args[0]).bare
+            jid = JID(JID(args[0]).bare)
         except InvalidJID:
             return self.core.information('Invalid JID for /add: %s' % args[0], 'Error')
         if jid in roster and roster[jid].subscription in ('to', 'both'):
@@ -683,7 +691,7 @@ class CommandCore:
 
     @deny_anonymous
     @command_args_parser.quoted(0, 1)
-    def deny(self, args):
+    def deny(self, args: list[str]) -> None:
         """
         /deny [jid]
         Denies a JID from our roster
@@ -697,7 +705,7 @@ class CommandCore:
                     jid = item.bare_jid
         else:
             try:
-                jid = JID(args[0]).bare
+                jid = JID(JID(args[0]).bare)
             except InvalidJID:
                 return self.core.information('Invalid JID for /deny: %s' % args[0], 'Error')
             if jid not in [jid for jid in roster.jids()]:
@@ -714,7 +722,7 @@ class CommandCore:
 
     @deny_anonymous
     @command_args_parser.quoted(0, 1)
-    def remove(self, args):
+    def remove(self, args: list[str]) -> None:
         """
         Remove the specified JID from the roster. i.e.: unsubscribe
         from its presence, and cancel its subscription to our.
@@ -722,7 +730,7 @@ class CommandCore:
         jid = None
         if args:
             try:
-                jid = JID(args[0]).bare
+                jid = JID(JID(args[0]).bare)
             except InvalidJID:
                 return self.core.information('Invalid JID for /remove: %s' % args[0], 'Error')
         else:
@@ -738,7 +746,7 @@ class CommandCore:
         del roster[jid]
 
     @command_args_parser.ignored
-    def command_reconnect(self):
+    def command_reconnect(self) -> None:
         """
         /reconnect
         """
@@ -748,7 +756,7 @@ class CommandCore:
             self.core.xmpp.start()
 
     @command_args_parser.quoted(0, 3)
-    def set(self, args):
+    def set_cmd(self, args: list[str] | str) -> None:
         """
         /set [module|][section] <option> [value]
         """
@@ -759,14 +767,14 @@ class CommandCore:
             config_dict = config.to_dict()
             lines = []
             theme = get_theme()
-            for section_name, section in config_dict.items():
+            for section_name, section_dict in config_dict.items():
                 lines.append(
                     '\x19%(section_col)s}[%(section)s]\x19o' % {
                         'section': section_name,
                         'section_col': dump_tuple(
                             theme.COLOR_INFORMATION_TEXT),
                     })
-                for option_name, option_value in section.items():
+                for option_name, option_value in section_dict.items():
                     if (isinstance(option_name, str) and
                             'password' in option_name and
                             'eval_password' not in option_name):
@@ -809,7 +817,7 @@ class CommandCore:
                         and config.has_section(possible_section)):
                     section = possible_section
                     option = args[1]
-                    value = config.get(option, section=section)
+                    value = config.getstr(option, section=section)
                     info = ('%s=%s' % (option, value), 'Info')
                 else:
                     option = args[0]
@@ -850,10 +858,12 @@ class CommandCore:
         self.core.information(*info)
 
     @command_args_parser.quoted(1, 2)
-    def set_default(self, args):
+    def set_default(self, args: list[str] | None):
         """
         /set_default [section] <option>
         """
+        if args is None:
+            return self.help('set_default')
         if len(args) == 1:
             option = args[0]
             section = 'Poezio'
@@ -863,14 +873,14 @@ class CommandCore:
         else:
             return self.help('set_default')
 
-        default_config = DEFAULT_CONFIG.get(section, tuple())
+        default_config = DEFAULT_CONFIG.get(section, {})
         if option not in default_config:
             info = ("Option %s has no default value" % (option), "Error")
             return self.core.information(*info)
-        self.set('%s %s %s' % (section, option, default_config[option]))
+        self.set_cmd('%s %s %s' % (section, option, default_config[option]))
 
     @command_args_parser.quoted(1)
-    def toggle(self, args):
+    def toggle(self, args: list[str] | None) -> None:
         """
         /toggle <option>
         shortcut for /set <option> toggle
@@ -879,10 +889,10 @@ class CommandCore:
             return self.help('toggle')
 
         if args[0]:
-            self.set('%s toggle' % args[0])
+            self.set_cmd('%s toggle' % args[0])
 
     @command_args_parser.quoted(1, 1)
-    def server_cycle(self, args):
+    def server_cycle(self, args: list[str] | None) -> None:
         """
         Do a /cycle on each room of the given server.
         If none, do it on the server of the current tab
@@ -910,7 +920,7 @@ class CommandCore:
                 tab.join()
 
     @command_args_parser.quoted(1)
-    async def last_activity(self, args):
+    async def last_activity(self, args: list[str] | None) -> None:
         """
         /last_activity <jid>
         """
@@ -953,7 +963,7 @@ class CommandCore:
         self.core.information(msg, 'Info')
 
     @command_args_parser.quoted(2, 1, [None])
-    async def invite(self, args):
+    async def invite(self, args: list[str] | str | None) -> None:
         """/invite <to> <room> [reason]"""
 
         if args is None:
@@ -975,7 +985,7 @@ class CommandCore:
             self.core.information('Invited %s to %s' % (to.bare, room), 'Info')
 
     @command_args_parser.quoted(1, 0)
-    def impromptu(self, args: str) -> None:
+    def impromptu(self, args: list[str] | str | None) -> None:
         """/impromptu <jid> [<jid> ...]"""
 
         if args is None:
@@ -996,7 +1006,7 @@ class CommandCore:
         self.core.register_task(self.core.impromptu(jids))
 
     @command_args_parser.quoted(1, 1, [''])
-    def decline(self, args):
+    def decline(self, args: list[str] | None) -> None:
         """/decline <room@server.tld> [reason]"""
         if args is None:
             return self.help('decline')
@@ -1013,7 +1023,7 @@ class CommandCore:
 
     @command_args_parser.quoted(0, 1)
     @command_jid_from_context
-    async def block(self, jid: JID):
+    async def block(self, jid: JID) -> None:
         """Block a JID"""
         try:
             await self.core.xmpp.plugin['xep_0191'].block(jid)
@@ -1025,7 +1035,7 @@ class CommandCore:
 
     @command_args_parser.quoted(0, 1)
     @command_jid_from_context
-    async def unblock(self, jid: JID):
+    async def unblock(self, jid: JID) -> None:
         """Unblock a JID"""
         try:
             await self.core.xmpp.plugin['xep_0191'].unblock(jid)
@@ -1036,7 +1046,7 @@ class CommandCore:
 
     @command_args_parser.quoted(0, 1)
     @command_jid_from_context
-    async def report(self, jid: JID):
+    async def report(self, jid: JID) -> None:
         """Reports a JID to the account server"""
         try:
             await self.core.xmpp.plugin['xep_0377'].report(jid)
@@ -1047,7 +1057,7 @@ class CommandCore:
 ### Commands without a completion in this class ###
 
     @command_args_parser.ignored
-    def invitations(self):
+    def invitations(self) -> None:
         """/invitations"""
         build = []
         for room, inviter in self.core.pending_invites.items():
@@ -1066,7 +1076,7 @@ class CommandCore:
         self.core.information(message, 'Info')
 
     @command_args_parser.quoted(0, 1, [None])
-    def quit(self, args):
+    def quit(self, args: list[str]) -> None:
         """
         /quit [message]
         """
@@ -1082,11 +1092,11 @@ class CommandCore:
         self.core.disconnect(msg)
 
     @command_args_parser.quoted(0, 3, ['', '', ''])
-    def destroy_room(self, args: List[str]):
+    def destroy_room(self, args: list[str]) -> None:
         """
         /destroy_room [JID [reason [alternative room JID]]]
         """
-        async def do_destroy(room: JID, reason: str, altroom: Optional[JID]):
+        async def do_destroy(room: JID, reason: str, altroom: JID | None):
             try:
                 await self.core.xmpp['xep_0045'].destroy(room, reason, altroom)
             except (IqError, IqTimeout) as e:
@@ -1094,7 +1104,7 @@ class CommandCore:
             else:
                 self.core.information('Room %s destroyed' % room, 'Info')
 
-        room: Optional[JID]
+        room: JID | None
         if not args[0] and isinstance(self.core.tabs.current_tab, tabs.MucTab):
             room = self.core.tabs.current_tab.general_jid
         else:
@@ -1122,7 +1132,7 @@ class CommandCore:
         self.core.register_task(do_destroy(room, reason, altroom))
 
     @command_args_parser.quoted(1, 1, [''])
-    def bind(self, args):
+    def bind(self, args: list[str]) -> None:
         """
         Bind a key.
         """
@@ -1141,7 +1151,7 @@ class CommandCore:
                 '%s is now reset to the default binding' % args[0], 'Info')
 
     @command_args_parser.raw
-    def rawxml(self, args):
+    def rawxml(self, args: str) -> None:
         """
         /rawxml <xml stanza>
         """
@@ -1149,9 +1159,9 @@ class CommandCore:
         if not args:
             return
 
-        stanza = args
+        raw_stanza = args
         try:
-            stanza = StanzaBase(self.core.xmpp, xml=ET.fromstring(stanza))
+            stanza = StanzaBase(self.core.xmpp, xml=ET.fromstring(raw_stanza))
             if stanza.xml.tag == 'iq' and stanza.xml.attrib.get('type') in (
                     'get', 'set'):
                 iq_id = stanza.xml.attrib.get('id')
@@ -1172,11 +1182,11 @@ class CommandCore:
             self.core.information('Could not send custom stanza', 'Error')
             log.debug(
                 '/rawxml: Could not send custom stanza (%s)',
-                repr(stanza),
+                repr(raw_stanza),
                 exc_info=True)
 
     @command_args_parser.quoted(1, 256)
-    def load(self, args: List[str]) -> None:
+    def load(self, args: list[str]) -> None:
         """
         /load <plugin> [<otherplugin> …]
         # TODO: being able to load more than 256 plugins at once, hihi.
@@ -1191,7 +1201,7 @@ class CommandCore:
             self.core.plugin_manager.load(plugin)
 
     @command_args_parser.quoted(1, 256)
-    def unload(self, args):
+    def unload(self, args: list[str]) -> None:
         """
         /unload <plugin> [<otherplugin> …]
         """
@@ -1205,7 +1215,7 @@ class CommandCore:
             self.core.plugin_manager.unload(plugin)
 
     @command_args_parser.ignored
-    def plugins(self):
+    def plugins(self) -> None:
         """
         /plugins
         """
@@ -1214,7 +1224,7 @@ class CommandCore:
                 list(self.core.plugin_manager.plugins.keys())), 'Info')
 
     @command_args_parser.quoted(1, 1)
-    async def message(self, args):
+    async def message(self, args: list[str] | None) -> None:
         """
         /message <jid> [message]
         """
@@ -1247,7 +1257,7 @@ class CommandCore:
             await tab.command_say(args[1])
 
     @command_args_parser.ignored
-    def xml_tab(self):
+    def xml_tab(self) -> None:
         """/xml_tab"""
         xml_tab = self.core.focus_tab_named('XMLTab', tabs.XMLTab)
         if not xml_tab:
@@ -1256,7 +1266,7 @@ class CommandCore:
             self.core.xml_tab = tab
 
     @command_args_parser.quoted(1)
-    async def adhoc(self, args):
+    async def adhoc(self, args: list[str]) -> None:
         if not args:
             return self.help('ad-hoc')
         try:
@@ -1275,7 +1285,7 @@ class CommandCore:
         list_tab.on_list_received(iq)
 
     @command_args_parser.ignored
-    def self_(self):
+    def self_(self) -> None:
         """
         /self
         """
@@ -1290,14 +1300,14 @@ class CommandCore:
         self.core.information(info, 'Info')
 
     @command_args_parser.ignored
-    def reload(self):
+    def reload(self) -> None:
         """
         /reload
         """
         self.core.reload_config()
 
     @command_args_parser.raw
-    def debug(self, args):
+    def debug(self, args: str) -> None:
         """/debug [filename]"""
         if not args.strip():
             config_module.setup_logging('')

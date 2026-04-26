@@ -561,11 +561,11 @@ class Config:
         except NoSectionError:
             pass
 
-    def to_dict(self) -> Dict[str, Dict[str, Optional[ConfigValue]]]:
+    def to_dict(self) -> dict[str, dict[str, ConfigValue | None]]:
         """
         Returns a dict of the form {section: {option: value, option: value}, …}
         """
-        res: Dict[str, Dict[str, Optional[ConfigValue]]] = {}
+        res: dict[str, dict[str, ConfigValue | None]] = {}
         for section in self.sections():
             res[section] = {}
             for option in self.options(section):

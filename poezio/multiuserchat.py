@@ -39,7 +39,7 @@ def change_show(
     xmpp: ClientXMPP,
     jid: JID,
     own_nick: str,
-    show: str,
+    show: str | None,
     status: Optional[str]
 ) -> None:
     """

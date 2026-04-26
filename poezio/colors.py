@@ -96,6 +96,8 @@ def ccg_palette_lookup(palette: Palette, angle: float) -> int:
     return best
 
 
-def ccg_text_to_color(palette: Palette, text: str) -> int:
+def ccg_text_to_color(palette: Palette | None, text: str) -> int:
+    if palette is None:
+        raise ColorNotFoundInPalette()
     angle = text_to_angle(text)
     return ccg_palette_lookup(palette, angle)

@@ -23,7 +23,34 @@ def default_on_input(x):
     return None
 
 
-class Input(Win):
+class InputLike(Win):
+    """
+    A parent class providing input facilities but without actually doing stuff.
+    """
+    text: str
+
+    __slots__ = ('text', )
+
+    def __init__(self):
+        self.text = ''
+
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
+        return False
+
+    def on_delete(self) -> None:
+        return
+
+    def key_enter(self) -> str | None:
+        return ''
+
+    def key_end(self, reset: bool = False) -> bool:
+        return False
+
+    def refresh(self) -> None:
+        return
+
+
+class Input(InputLike):
     """
     The simplest Input possible, provides just a way to edit a single line
     of text. It also has a clipboard, common to all Inputs.
@@ -35,7 +62,7 @@ class Input(Win):
     passing the list of items that can be used to complete. The completion can be used
     in a very flexible way.
     """
-    __slots__ = ('key_func', 'text', 'pos', 'view_pos', 'on_input', 'color',
+    __slots__ = ('key_func', 'pos', 'view_pos', 'on_input', 'color',
                  'last_completion', 'hit_list')
 
     text_attributes = 'bou1234567ti'
@@ -43,6 +70,7 @@ class Input(Win):
 
     # it easy cut and paste text between various input
     def __init__(self) -> None:
+        super().__init__()
         self.key_func: Dict[str, Callable] = {
             "KEY_LEFT": self.key_left,
             "KEY_RIGHT": self.key_right,
@@ -69,8 +97,6 @@ class Input(Win):
             "M-^?": self.delete_word,
             # '^J': self.add_line_break,
         }
-        Win.__init__(self)
-        self.text = ''
         self.pos = 0  # The position of the “cursor” in the text
         # (not only in the view)
         self.view_pos = 0  # The position (in the text) of the
@@ -455,7 +481,7 @@ class Input(Win):
         self.rewrite_text()
         self.last_completion = hit
 
-    def do_command(self, key, reset: bool = True, raw: bool = False) -> bool:
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
         if key in self.key_func:
             res = self.key_func[key]()
             if not raw and self.on_input is not default_on_input:

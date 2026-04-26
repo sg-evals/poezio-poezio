@@ -50,7 +50,6 @@ class PrivateTab(OneToOneTab):
         OneToOneTab.__init__(self, core, jid, initial)
         self.own_nick = nick
         self.info_header = windows.PrivateInfoWin()
-        self.input = windows.MessageInput()
         # keys
         self.key_func['^I'] = self.completion
         # commands

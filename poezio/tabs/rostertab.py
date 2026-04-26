@@ -27,13 +27,13 @@ from poezio.decorators import refresh_wrapper
 from poezio.roster import RosterGroup, roster
 from poezio.decorators import command_args_parser, deny_anonymous
 from poezio.core.structs import Command, Completion
-from poezio.tabs import Tab
+from poezio.tabs import DefaultHelpTab, Tab
 from poezio.ui.types import InfoMessage
 
 log = logging.getLogger(__name__)
 
 
-class RosterInfoTab(Tab):
+class RosterInfoTab(DefaultHelpTab):
     """
     A tab, split in two, containing the roster and infos
     """
@@ -41,7 +41,10 @@ class RosterInfoTab(Tab):
     plugin_keys: Dict[str, Callable] = {}
 
     def __init__(self, core):
-        Tab.__init__(self, core)
+        self.default_help_message = windows.HelpText(
+            "Enter commands with “/”. “o”: toggle offline show")
+
+        DefaultHelpTab.__init__(self, core)
         self._name = "Roster"
         self.v_separator = windows.VerticalSeparator()
         self.information_win = windows.TextWin()
@@ -49,9 +52,6 @@ class RosterInfoTab(Tab):
         self.roster_win = windows.RosterWin()
         self.contact_info_win = windows.ContactInfoWin()
         self.avatar_win = windows.ImageWin()
-        self.default_help_message = windows.HelpText(
-            "Enter commands with “/”. “o”: toggle offline show")
-        self.input = self.default_help_message
         self.state = 'normal'
         self.key_func['^I'] = self.completion
         self.key_func["/"] = self.on_slash
@@ -908,30 +908,6 @@ class RosterInfoTab(Tab):
                 'Error',
             )
         return True
-
-    def on_slash(self):
-        """
-        '/' is pressed, we enter "input mode"
-        """
-        curses.curs_set(1)
-        self.input = windows.CommandInput("", self.reset_help_message,
-                                          self.execute_slash_command)
-        self.input.resize(1, self.width, self.height - 1, 0)
-        self.input.do_command("/")  # we add the slash
-
-    def reset_help_message(self, _=None):
-        self.input = self.default_help_message
-        if self.core.tabs.current_tab is self:
-            curses.curs_set(0)
-            self.input.refresh()
-            self.core.doupdate()
-        return True
-
-    def execute_slash_command(self, txt):
-        if txt.startswith('/'):
-            self.input.key_enter()
-            self.execute_command(txt)
-        return self.reset_help_message()
 
     def on_lose_focus(self):
         self.state = 'normal'

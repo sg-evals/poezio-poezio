@@ -4,37 +4,38 @@ but which are not inputs.
 """
 
 import logging
-from poezio.windows.base_wins import Win
+from poezio.windows.inputs import InputLike
 from poezio.theming import get_theme, to_curses_attr
 
 log = logging.getLogger(__name__)
 
 
-class HelpText(Win):
+class NoInput(InputLike):
+    """A class for when there is no input field on a tab."""
+    def refresh(self) -> None:
+        return
+
+
+class HelpText(InputLike):
     """
     A Window just displaying a read-only message.
     Usually used to replace an Input when the tab is in
     command mode.
     """
 
-    __slots__ = ('txt')
-
     def __init__(self, text: str = '') -> None:
-        Win.__init__(self)
-        self.txt: str = text
+        super().__init__()
+        self.txt = text
 
-    def refresh(self, txt: str | None = None) -> None:
+    def refresh(self) -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
-        if txt is not None:
-            self.txt = txt
         self._win.erase()
         self.addstr(0, 0, self.txt[:self.width - 1],
                     to_curses_attr(get_theme().COLOR_INFORMATION_BAR))
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def do_command(self, key, raw: bool = False) -> bool:
-        return False
-
-    def on_delete(self) -> None:
-        return
+    def refresh_txt(self, txt: str | None):
+        if txt is not None:
+            self.txt = txt
+        self.refresh()

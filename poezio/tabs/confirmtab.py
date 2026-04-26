@@ -35,9 +35,6 @@ class ConfirmTab(Tab):
         Tab.__init__(self, core)
         self.state = 'highlight'
         self._name = name
-        self.default_help_message = windows.HelpText(
-            "Choose with arrow keys and press enter")
-        self.input = self.default_help_message
         self.infowin_top = windows.ConfirmStatusWin(short_message, critical)
         self.infowin_bottom = windows.ConfirmStatusWin(short_message, critical)
         self.dialog = windows.Dialog(text, critical)
@@ -51,6 +48,14 @@ class ConfirmTab(Tab):
         self.update_commands()
         self.completion_callback = callback
         self.done = False
+
+    def _create_initial_input(self) -> windows.HelpText:
+        """This is not a DefaultHelpTab but we still override the input with
+        help text. But the help text is not escapable because we do not have
+        the other capabilities (like entering /, etc).
+        """
+        return windows.HelpText(
+            "Choose with arrow keys and press enter")
 
     def toggle_choice(self):
         self.dialog.toggle_choice()

@@ -128,7 +128,7 @@ class Tab:
     height: int = 1
     width: int = 1
     core: Core
-    input: Optional[windows.Input]
+    input: windows.InputLike
     key_func: Dict[str, Callable[[], Any]]
     commands: Dict[str, Command]
     need_resize: bool
@@ -139,7 +139,7 @@ class Tab:
         self.nb = 0
         if not hasattr(self, '_name'):
             self._name = self.__class__.__name__
-        self.input = None
+        self.input = self._create_initial_input()
         self.closed = False
         self._state = 'normal'
         self._prev_state = None
@@ -149,6 +149,10 @@ class Tab:
         self.key_func = {}  # each tab should add their keys in there
         # and use them in on_input
         self.commands = {}  # and their own commands
+
+    def _create_initial_input(self) -> windows.InputLike:
+        """To reimplement in child classes to create the input"""
+        raise NotImplementedError()
 
     @property
     def name(self) -> str:
@@ -326,8 +330,6 @@ class Tab:
         Execute the command in the input and return False if
         the input didn't contain a command
         """
-        if self.input is None:
-            raise NotImplementedError
         txt = provided_text or self.input.key_enter()
         if txt and txt.startswith('/') and not txt.startswith('//') and\
                 not txt.startswith('/me '):
@@ -523,6 +525,7 @@ class ChatTab(Tab):
     timed_event_not_paused: Optional[DelayedEvent]
     mam_filler: Optional[MAMFiller]
     e2e_encryption: Optional[str] = None
+    input: windows.MessageInput
 
     def __init__(self, core, jid: Union[JID, str]):
         Tab.__init__(self, core)
@@ -579,6 +582,9 @@ class ChatTab(Tab):
         self.chat_state: Optional[str] = None
         self.update_commands()
         self.update_keys()
+
+    def _create_initial_input(self) -> windows.MessageInput:
+        return windows.MessageInput()
 
     @property
     def name(self) -> str:
@@ -672,8 +678,6 @@ class ChatTab(Tab):
         self.input.auto_completion(words, ' ', quotify=False)
 
     def on_enter(self):
-        if self.input is None:
-            raise NotImplementedError
         txt = self.input.key_enter()
         if txt:
             if not self.execute_command(txt):
@@ -1219,3 +1223,47 @@ class OneToOneTab(ChatTab):
             msg = msg % (self.name, feature, command_name)
             self.information(msg, 'Info')
         return True
+
+
+class DefaultHelpTab(Tab):
+    """
+    A tab showing an help message on the bottom, but pressing / allows to
+    enter a command.
+    """
+    default_help_message: windows.HelpText
+    input: windows.HelpText | windows.CommandInput
+
+    def _create_initial_input(self) -> windows.HelpText:
+        return self.default_help_message
+
+    def execute_slash_command(self, txt: str) -> bool:
+        if txt.startswith('/') and self.input is not None:
+            self.input.key_enter()
+            self.execute_command(txt)
+        return self.reset_help_message()
+
+    @refresh_wrapper.always
+    def reset_help_message(self, _=None) -> bool:
+        if self.closed:
+            return True
+        self.input = self.default_help_message
+        if self.core.tabs.current_tab is self:
+            curses.curs_set(0)
+            self.input.resize(1, self.width, self.height - 1, 0)
+        return True
+
+    def on_slash(self):
+        """
+        '/' is pressed, we enter "input mode"
+        """
+        curses.curs_set(1)
+        self.input = windows.CommandInput("", self.reset_help_message,
+                                          self.execute_slash_command)
+        self.input.resize(1, self.width, self.height - 1, 0)
+        self.input.do_command("/")  # we add the slash
+
+
+class NoInputTab(Tab):
+    """A tab that does not allow any input in the bottom text bar whatsoever."""
+    def _create_initial_input(self) -> windows.NoInput:
+        return windows.NoInput()

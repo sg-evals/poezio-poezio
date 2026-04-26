@@ -11,13 +11,12 @@ from typing import Dict, Callable
 
 from poezio import windows
 from poezio.core.structs import Command
-from poezio.decorators import refresh_wrapper
-from poezio.tabs import Tab
+from poezio.tabs import DefaultHelpTab, Tab
 
 log = logging.getLogger(__name__)
 
 
-class ListTab(Tab):
+class ListTab(DefaultHelpTab):
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
 
@@ -31,7 +30,8 @@ class ListTab(Tab):
         cols: a tuple of 2-tuples. e.g. (('column1_name', number),
                                          ('column2_name', number))
         """
-        Tab.__init__(self, core)
+        self.default_help_message = windows.HelpText(help_message)
+        DefaultHelpTab.__init__(self, core)
         self.state = 'normal'
         self._error_message = ''
         self._name = name
@@ -41,8 +41,6 @@ class ListTab(Tab):
         self.list_header = windows.ColumnHeaderWin(list(columns))
         self.listview = windows.ListWin(columns)
         self.info_header = windows.MucListInfoWin(header_text)
-        self.default_help_message = windows.HelpText(help_message)
-        self.input = self.default_help_message
         self.key_func["KEY_DOWN"] = self.move_cursor_down
         self.key_func["KEY_UP"] = self.move_cursor_up
         self.key_func['^I'] = self.completion
@@ -101,16 +99,6 @@ class ListTab(Tab):
             0)
         self.input.resize(1, self.width, self.height - 1, 0)
 
-    def on_slash(self):
-        """
-        '/' is pressed, activate the input
-        """
-        curses.curs_set(1)
-        self.input = windows.CommandInput("", self.reset_help_message,
-                                          self.execute_slash_command)
-        self.input.resize(1, self.width, self.height - 1, 0)
-        self.input.do_command("/")  # we add the slash
-
     def close(self, arg=None):
         self.core.close_tab(self)
 
@@ -139,21 +127,6 @@ class ListTab(Tab):
             self.list_header.set_order(True)
             self.list_header.refresh()
         self.core.doupdate()
-
-    @refresh_wrapper.always
-    def reset_help_message(self, _=None):
-        if self.closed:
-            return True
-        curses.curs_set(0)
-        self.input = self.default_help_message
-        self.input.resize(1, self.width, self.height - 1, 0)
-        return True
-
-    def execute_slash_command(self, txt):
-        if txt.startswith('/'):
-            self.input.key_enter()
-            self.execute_command(txt)
-        return self.reset_help_message()
 
     def completion(self):
         if isinstance(self.input, windows.Input):

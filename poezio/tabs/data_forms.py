@@ -6,13 +6,13 @@ import logging
 from typing import Dict, Callable
 
 from poezio import windows
-from poezio.tabs import Tab
+from poezio.tabs import Tab, NoInputTab
 from poezio.core.structs import Command
 
 log = logging.getLogger(__name__)
 
 
-class DataFormsTab(Tab):
+class DataFormsTab(NoInputTab):
     """
     A tab containing various window type, displaying
     a form that the user needs to fill.
@@ -21,7 +21,7 @@ class DataFormsTab(Tab):
     plugin_keys: Dict[str, Callable] = {}
 
     def __init__(self, core, form, on_cancel, on_send, kwargs):
-        Tab.__init__(self, core)
+        NoInputTab.__init__(self, core)
         self._form = form
         self._on_cancel = on_cancel
         self._on_send = on_send
@@ -56,7 +56,7 @@ class DataFormsTab(Tab):
             res = self.key_func[key]()
             if res:
                 return res
-            self.help_win_dyn.refresh(self.form_win.get_help_message())
+            self.help_win_dyn.refresh_txt(self.form_win.get_help_message())
             self.form_win.refresh_current_input()
         else:
             self.form_win.on_input(key, raw=raw)
@@ -77,5 +77,5 @@ class DataFormsTab(Tab):
         self.topic_win.refresh(self._form['title'])
         self.refresh_tab_win()
         self.help_win.refresh()
-        self.help_win_dyn.refresh(self.form_win.get_help_message())
+        self.help_win_dyn.refresh_txt(self.form_win.get_help_message())
         self.form_win.refresh()

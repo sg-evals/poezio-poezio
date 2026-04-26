@@ -1,4 +1,6 @@
-from poezio.tabs.basetabs import Tab, ChatTab, GapTab, OneToOneTab
+from poezio.tabs.basetabs import (
+    Tab, ChatTab, GapTab, OneToOneTab, DefaultHelpTab, NoInputTab,
+)
 from poezio.tabs.basetabs import STATE_PRIORITY, SHOW_NAME
 from poezio.tabs.rostertab import RosterInfoTab
 from poezio.tabs.muctab import MucTab, NS_MUC_USER
@@ -21,5 +23,5 @@ __all__ = [
     'RosterInfoTab', 'MucTab', 'NS_MUC_USER', 'PrivateTab', 'ConfirmTab',
     'ConversationTab', 'StaticConversationTab', 'DynamicConversationTab',
     'XMLTab', 'ListTab', 'MucListTab', 'AdhocCommandsListTab', 'DataFormsTab',
-    'BookmarksTab'
+    'BookmarksTab', 'DefaultHelpTab', 'NoInputTab',
 ]

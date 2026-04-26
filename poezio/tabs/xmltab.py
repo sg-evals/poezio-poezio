@@ -16,8 +16,8 @@ from slixmpp.xmlstream.stanzabase import ElementBase
 from slixmpp.xmlstream.tostring import tostring
 
 from poezio import text_buffer, windows
-from poezio.decorators import command_args_parser, refresh_wrapper
-from poezio.tabs import Tab
+from poezio.decorators import command_args_parser
+from poezio.tabs import Tab, DefaultHelpTab
 from poezio.xhtml import clean_text
 
 
@@ -54,9 +54,10 @@ MATCHERS_MAPPINGS = {
 }
 
 
-class XMLTab(Tab):
+class XMLTab(DefaultHelpTab):
     def __init__(self, core):
-        Tab.__init__(self, core)
+        self.default_help_message = windows.HelpText("/ to enter a command")
+        DefaultHelpTab.__init__(self, core)
         self.state = 'normal'
         self._name = 'XMLTab'
         self.filters = []
@@ -67,7 +68,6 @@ class XMLTab(Tab):
         self.info_header = windows.XMLInfoWin()
         self.text_win = windows.TextWin()
         self.core_buffer.add_window(self.text_win)
-        self.default_help_message = windows.HelpText("/ to enter a command")
 
         self.register_command('close', self.close, shortdesc="Close this tab.")
         self.register_command(
@@ -119,7 +119,6 @@ class XMLTab(Tab):
             usage='<filename>',
             desc='Writes the content of the XML buffer into a file.',
             shortdesc='Write in a file.')
-        self.input = self.default_help_message  # type: ignore
         self.key_func['^T'] = self.close
         self.key_func['^I'] = self.completion
         self.key_func["KEY_DOWN"] = self.on_scroll_down
@@ -279,25 +278,6 @@ class XMLTab(Tab):
                 'Error',
             )
 
-    def on_slash(self):
-        """
-        '/' is pressed, activate the input
-        """
-        curses.curs_set(1)
-        self.input = windows.CommandInput("", self.reset_help_message,
-                                          self.execute_slash_command)
-        self.input.resize(1, self.width, self.height - 1, 0)
-        self.input.do_command("/")  # we add the slash
-
-    @refresh_wrapper.always
-    def reset_help_message(self, _=None) -> bool:
-        if self.closed:
-            return True
-        if self.core.tabs.current_tab is self:
-            curses.curs_set(0)
-        self.input = self.default_help_message
-        return True
-
     def on_scroll_up(self) -> bool:
         return self.text_win.scroll_up(self.text_win.height - 1)
 
@@ -314,13 +294,6 @@ class XMLTab(Tab):
         self.text_win.rebuild_everything(self.filtered_buffer)
         self.refresh()
         self.core.doupdate()
-
-    def execute_slash_command(self, txt: str) -> bool:
-        if txt.startswith('/'):
-            if isinstance(self.input, windows.CommandInput):
-                self.input.key_enter()
-                self.execute_command(txt)
-        return self.reset_help_message()
 
     def completion(self):
         if isinstance(self.input, windows.Input):

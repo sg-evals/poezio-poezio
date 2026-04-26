@@ -139,7 +139,6 @@ class MucTab(ChatTab):
         self.v_separator = windows.VerticalSeparator()
         self.user_win = windows.UserList()
         self.info_header = windows.MucInfoWin()
-        self.input: windows.MessageInput = windows.MessageInput()
         # List of ignored users
         self.ignores: List[str] = []
         # keys

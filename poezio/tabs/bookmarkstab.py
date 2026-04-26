@@ -10,14 +10,14 @@ from slixmpp.exceptions import IqError, IqTimeout
 from poezio import windows
 from poezio.bookmarks import Bookmark, BookmarkList
 from poezio.core.structs import Command
-from poezio.tabs import Tab
+from poezio.tabs import Tab, NoInputTab
 
 from slixmpp import JID, InvalidJID
 
 log = logging.getLogger(__name__)
 
 
-class BookmarksTab(Tab):
+class BookmarksTab(NoInputTab):
     """
     A tab displaying lines of bookmarks, each bookmark having
     a 4 widgets to set the jid/password/autojoin/storage method

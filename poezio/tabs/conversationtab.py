@@ -53,7 +53,6 @@ class ConversationTab(OneToOneTab):
         self.nick_sent = False
         self.state = 'normal'
         self.upper_bar = windows.ConversationStatusMessageWin()
-        self.input = windows.MessageInput()
         # keys
         self.key_func['^I'] = self.completion
         # commands

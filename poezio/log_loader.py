@@ -162,7 +162,8 @@ class LogLoader:
                 await asyncio.sleep(0)
         return results[::-1]
 
-    async def mam_fill_gap(self, gap: HistoryGap, amount: Optional[int] = None) -> List[BaseMessage]:
+    async def mam_fill_gap(self, gap: HistoryGap,
+                           amount: Optional[int] = None) -> List[BaseMessage]:
         """Fill a message gap in an existing tab using MAM.
 
         :param gap: Object describing the history gap
@@ -190,7 +191,8 @@ class LogLoader:
         finally:
             tab.query_status = False
 
-    async def local_fill_gap(self, gap: HistoryGap, amount: Optional[int] = None) -> List[BaseMessage]:
+    async def local_fill_gap(self, gap: HistoryGap,
+                             amount: Optional[int] = None) -> List[BaseMessage]:
         """Fill a message gap in an existing tab using the local logs.
         Mostly useless when not used with the MAMFiller.
 

@@ -257,7 +257,8 @@ class Input(Win):
         self.key_dc()
         return True
 
-    def auto_completion(self, word_list: List[str], add_after: str = '', quotify: bool = True) -> bool:
+    def auto_completion(self, word_list: List[str], add_after: str = '',
+                        quotify: bool = True) -> bool:
         """
         Complete the input, from a list of words
         if add_after is None, we use the value defined in completion
@@ -486,7 +487,8 @@ class Input(Win):
         """
         return self.text
 
-    def _addstr_colored_lite(self, text: str, y: Optional[int] = None, x: Optional[int] = None) -> None:
+    def _addstr_colored_lite(self, text: str, y: Optional[int] = None,
+                             x: Optional[int] = None) -> None:
         """
         Just like addstr_colored, with the single-char attributes
         (\x0E to \x19 instead of \x19 + attr). We do not use any }

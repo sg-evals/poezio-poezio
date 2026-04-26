@@ -534,7 +534,7 @@ class FormWin:
         self.inputs[self.current_input]['input'].refresh()
 
     def get_help_message(self):
-        if self.inputs and self.current_input < self.height - 1 and self.inputs[self.
-                                                                                current_input]['input']:
+        if (self.inputs and self.current_input < self.height - 1
+                and self.inputs[self.current_input]['input']):
             return self.inputs[self.current_input]['input'].get_help_message()
         return ''

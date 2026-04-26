@@ -920,7 +920,10 @@ class CommandCore:
         try:
             jid = JID(args[0])
         except InvalidJID:
-            return self.core.information('Invalid JID for /last_activity: %s' % args[0], 'Error')
+            return self.core.information(
+                'Invalid JID for /last_activity: %s' % args[0],
+                'Error',
+            )
 
         try:
             iq = await self.core.xmpp.plugin['xep_0012'].get_last_activity(jid)
@@ -931,7 +934,10 @@ class CommandCore:
                 msg = 'Error retrieving the activity of %s: %s' % (jid, error)
             return self.core.information(msg, 'Error')
         except IqTimeout:
-            return self.core.information('Timeout while retrieving the last activity of %s' % jid, 'Error')
+            return self.core.information(
+                'Timeout while retrieving the last activity of %s' % jid,
+                'Error',
+            )
 
         seconds = iq['last_activity']['seconds']
         status = iq['last_activity']['status']

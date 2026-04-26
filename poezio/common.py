@@ -609,4 +609,7 @@ def dissect_presence(presence: Presence, include_occupantid: bool = False) -> Di
         occupant_id_element = presence['occupant-id']
         if occupant_id_element:
             occupant_id = occupant_id_element['id']
-    return DissectedPresence(from_nick, from_room, affiliation, show, status, role, jid, typ, occupant_id)
+    return DissectedPresence(
+        from_nick, from_room, affiliation, show, status, role,
+        jid, typ, occupant_id,
+    )

@@ -101,7 +101,8 @@ def build_separator(*args, **kwargs):
     return [None]
 
 
-def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int, offset: int) -> list[ReactionLine]:
+def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int,
+                    offset: int) -> list[ReactionLine]:
     """
     Build a list of reactions (displayed in the form "<char>[number]",
     accounting for line length to avoid breaking up the reaction items.
@@ -111,7 +112,10 @@ def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int, of
     theme = get_theme()
     info = dump_tuple(theme.COLOR_REACTIONS_TEXT)
 
-    for reaction, ids in sorted(reactions.items(), key=lambda tup: (len(tup[1]), tup[0]), reverse=True):
+    for reaction, ids in sorted(
+            reactions.items(),
+            key=lambda tup: (len(tup[1]), tup[0]), reverse=True
+    ):
         len_ids = len(ids)
         if len_ids > 1:
             post = f'\x19{info}}}[{len_ids}]\x19o'
@@ -130,7 +134,8 @@ def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int, of
 
 
 @build_lines.register(Message)
-def build_message(msg: Message, width: int, timestamp: bool, nick_size: int = 10, reactions: bool = True) -> List[Line]:
+def build_message(msg: Message, width: int, timestamp: bool,
+                  nick_size: int = 10, reactions: bool = True) -> List[Line]:
     """
     Build a list of lines from this message.
     """
@@ -147,7 +152,8 @@ def build_message(msg: Message, width: int, timestamp: bool, nick_size: int = 10
 
 
 @build_lines.register(StatusMessage)
-def build_status(msg: StatusMessage, width: int, timestamp: bool, nick_size: int = 10, reactions: bool = True) -> List[Line]:
+def build_status(msg: StatusMessage, width: int, timestamp: bool,
+                 nick_size: int = 10, reactions: bool = True) -> List[Line]:
     msg.rebuild()
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
@@ -155,14 +161,16 @@ def build_status(msg: StatusMessage, width: int, timestamp: bool, nick_size: int
 
 
 @build_lines.register(XMLLog)
-def build_xmllog(msg: XMLLog, width: int, timestamp: bool, nick_size: int = 10, reactions: bool = True) -> List[Line]:
+def build_xmllog(msg: XMLLog, width: int, timestamp: bool,
+                 nick_size: int = 10, reactions: bool = True) -> List[Line]:
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
     return generate_lines(lines, msg, default_color='')
 
 
 @singledispatch
-def write_pre(msg: BaseMessage, win: Win, with_timestamps: bool, nick_size: int) -> int:
+def write_pre(msg: BaseMessage, win: Win, with_timestamps: bool,
+              nick_size: int) -> int:
     """Write the part before text (only the timestamp)"""
     if with_timestamps:
         return PreMessageHelpers.write_time(win, False, msg.time)

@@ -544,7 +544,8 @@ class ChatTab(Tab):
         # we can delete it or change it if we need to
         self.timed_event_paused = None
         self.timed_event_not_paused = None
-        # Keeps the last sent message to complete it easily in completion_correct, and to replace it.
+        # Keeps the last sent message to complete it easily in completion_correct
+        # and to replace it.
         self.last_sent_message = None
         self.key_func['M-v'] = self.move_separator
         self.key_func['M-h'] = self.scroll_separator
@@ -871,8 +872,9 @@ class ChatTab(Tab):
         message_count = 0
         timestamp = config.getbool('show_timestamps')
         nick_size = config.getint('max_nick_length')
-        theme = get_theme()
         for message in text_buffer.messages:
+            if not isinstance(message, Message):
+                continue
             # Build lines of a message
             txt = message.txt
             nick = truncate_nick(message.nickname, nick_size)
@@ -900,7 +902,10 @@ class ChatTab(Tab):
             if message.time <= new_date:
                 message_count += 1
                 if len(self.text_win.built_lines) - self.text_win.height >= len(built_lines):
-                    self.text_win.pos = len(self.text_win.built_lines) - self.text_win.height - len(built_lines) + 1
+                    self.text_win.pos = (
+                        len(self.text_win.built_lines)
+                        - self.text_win.height - len(built_lines) + 1
+                    )
                 else:
                     self.text_win.pos = 0
         if message_count == 0:
@@ -933,22 +938,34 @@ class ChatTab(Tab):
                 self.core.refresh_window()
                 return
             elif args[0] == 'status':
-                self.information('Total %s lines in this tab.' % len(self.text_win.built_lines), 'Info')
+                self.information(
+                    'Total %s lines in this tab.' % len(self.text_win.built_lines),
+                    'Info',
+                )
                 return
         elif len(args) == 2 and args[0] == 'goto':
-            for fmt in ('%d %H:%M', '%d %H:%M:%S', '%d:%m %H:%M', '%d:%m %H:%M:%S', '%H:%M', '%H:%M:%S'):
+            for fmt in ('%d %H:%M', '%d %H:%M:%S', '%d:%m %H:%M',
+                        '%d:%m %H:%M:%S', '%H:%M', '%H:%M:%S'):
                 try:
                     new_date = datetime.strptime(args[1], fmt)
                     if 'd' in fmt and 'm' in fmt:
                         new_date = new_date.replace(year=datetime.now().year)
                     elif 'd' in fmt:
-                        new_date = new_date.replace(year=datetime.now().year, month=datetime.now().month)
+                        new_date = new_date.replace(
+                            year=datetime.now().year,
+                            month=datetime.now().month,
+                        )
                     else:
-                        new_date = new_date.replace(year=datetime.now().year, month=datetime.now().month, day=datetime.now().day)
+                        new_date = new_date.replace(
+                            year=datetime.now().year,
+                            month=datetime.now().month,
+                            day=datetime.now().day,
+                        )
                 except ValueError:
                     pass
             if args[1].startswith('-'):
-                # Check if the user is giving argument of type goto <-linecount> or goto [-<days ago>] hh:mi[:ss]
+                # Check if the user is giving argument of type
+                # goto <-linecount> or goto [-<days ago>] hh:mi[:ss]
                 if ' ' in args[1]:
                     new_args = args[1].split(' ')
                     new_args[0] = new_args[0].strip('-')
@@ -958,7 +975,11 @@ class ChatTab(Tab):
                     for fmt in ('%H:%M', '%H:%M:%S'):
                         try:
                             arg_date = datetime.strptime(new_args[1], fmt)
-                            new_date = new_date.replace(hour=arg_date.hour, minute=arg_date.minute, second=arg_date.second)
+                            new_date = new_date.replace(
+                                hour=arg_date.hour,
+                                minute=arg_date.minute,
+                                second=arg_date.second,
+                            )
                         except ValueError:
                             pass
                 else:
@@ -976,7 +997,10 @@ class ChatTab(Tab):
             # Check for the argument of type goto <linenum>
             elif args[1].isdigit():
                 if len(self.text_win.built_lines) - self.text_win.height >= int(args[1]):
-                    self.text_win.pos = len(self.text_win.built_lines) - self.text_win.height - int(args[1])
+                    self.text_win.pos = (
+                        len(self.text_win.built_lines)
+                        - self.text_win.height - int(args[1])
+                    )
                     self.core.refresh_window()
                     return
                 else:
@@ -1045,7 +1069,9 @@ class OneToOneTab(ChatTab):
         the private conversations tab.
         """
         use_log = config.get_by_tabname('use_log', self.jid)
-        task = self.core.register_task(LogLoader(logger, self, use_log, self._initial_log).tab_open())
+        task = self.core.register_task(
+            LogLoader(logger, self, use_log, self._initial_log).tab_open()
+        )
         await asyncio.wait([task], timeout=5)
         if initial:
             await self.handle_message(initial)

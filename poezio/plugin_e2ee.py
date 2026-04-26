@@ -459,7 +459,8 @@ class E2EEPlugin(BasePlugin):
         log.debug('Found tab %r for encrypted message', tab)
         await self._decrypt_wrapper(stanza, tab)
 
-    async def _decrypt(self, message: Message, tab: Optional[ChatTabs], passthrough: bool = True) -> None:
+    async def _decrypt(self, message: Message, tab: Optional[ChatTabs],
+                       passthrough: bool = True) -> None:
 
         has_eme: bool = False
         if message.xml.find(f'{{{EME_NS}}}{EME_TAG}') is not None and \

@@ -19,7 +19,8 @@ CommandDict = TypedDict(
 )
 
 
-def get_commands(commands: CommandCore, completions: CompletionCore, plugin_manager: PluginManager) -> List[CommandDict]:
+def get_commands(commands: CommandCore, completions: CompletionCore,
+                 plugin_manager: PluginManager) -> List[CommandDict]:
     """
     Get the set of default poezio commands.
     """

@@ -106,7 +106,8 @@ class HandlerCore:
 
     def is_known_muc_pm(self, message: Message, with_jid: JID) -> Optional[bool]:
         """
-        Try to determine whether a given message is a MUC-PM, without a roundtrip. Returns None when it's not clear
+        Try to determine whether a given message is a MUC-PM
+        without a roundtrip. Returns None when it's not clear.
         """
 
         # first, look for the x (XEP-0045 version 1.28)
@@ -857,7 +858,10 @@ class HandlerCore:
         contact = roster[jid.bare]
         if contact:
             roster.modified()
-            contact.error = presence['error']['text'] or presence['error']['type'] + ': ' + presence['error']['condition']
+            contact.error = (
+                presence['error']['text'] or
+                presence['error']['type'] + ': ' + presence['error']['condition']
+            )
             # TODO:  reset chat states status on presence error
             return
         await self.on_groupchat_presence(presence)
@@ -870,7 +874,10 @@ class HandlerCore:
             return
         jid = presence['from']
         status = presence['status']
-        if not logger.log_roster_change(jid.bare, 'got offline{}'.format(' ({})'.format(status) if status else '')):
+        if not logger.log_roster_change(
+                jid.bare,
+                'got offline{}'.format(' ({})'.format(status) if status else '')
+        ):
             self.core.information('Unable to write in the log file', 'Error')
         # If a resource got offline, display the message in the conversation with this
         # precise resource.
@@ -980,7 +987,10 @@ class HandlerCore:
         # Stop the ping plugin. It would try to send stanza on regular basis
         self.core.xmpp.plugin['xep_0199'].disable_keepalive()
         msg_typ = 'Error' if not self.core.legitimate_disconnect else 'Info'
-        self.core.information("Disconnected from server%s." % (event and ": %s" % event or ""), msg_typ)
+        self.core.information(
+            "Disconnected from server%s." % (event and ": %s" % event or ""),
+            msg_typ,
+        )
         if self.core.legitimate_disconnect or not config.getbool(
                 'auto_reconnect'):
             return
@@ -1114,13 +1124,15 @@ class HandlerCore:
             if non_anon:
                 tab.add_message(
                     PersistentInfoMessage(
-                        '\x191}Warning:\x19%(info_col)s} The room is now not anonymous. (public JID)' % info_col
+                        '\x191}Warning:\x19%(info_col)s} The room is now '
+                        'not anonymous. (public JID)' % info_col
                     ),
                 )
             elif semi_anon:
                 tab.add_message(
                     PersistentInfoMessage(
-                        'Info: The room is now semi-anonymous. (moderators-only JID)',
+                        'Info: The room is now semi-anonymous. '
+                        '(moderators-only JID)',
                     ),
                 )
             elif full_anon:

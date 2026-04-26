@@ -946,7 +946,8 @@ class Core:
         )
         return True
 
-    async def invite(self, jid: JID, room: JID, reason: Optional[str] = None, force_mediated: bool = False) -> bool:
+    async def invite(self, jid: JID, room: JID, reason: Optional[str] = None,
+                     force_mediated: bool = False) -> bool:
         """
         Checks if the sender supports XEP-0249, then send an invitation,
         or a mediated one if it does not.
@@ -1471,7 +1472,10 @@ class Core:
         for words in filter_messages:
             if words and words in msg:
                 log.debug(
-                    'Did not show the message:\n\t%s> %s \n\tdue to filter_info_messages configuration',
+                    (
+                        'Did not show the message:\n\t%s> %s \n\t'
+                        'due to filter_info_messages configuration'
+                    ),
                     typ, msg)
                 return False
         nb_lines = self.information_buffer.add_message(
@@ -1862,7 +1866,11 @@ class Core:
         )
         code = error['error']['code']
         if code == '401':
-            msg = 'To provide a password in order to join the room, type "/join / password" (replace "password" by the real password)'
+            msg = (
+                'To provide a password in order to join the room, '
+                'type "/join / password" (replace "password" by the '
+                'real password)'
+            )
             tab.add_message(PersistentInfoMessage(msg))
         if code == '409':
             if config.getstr('alternative_nickname') != '':

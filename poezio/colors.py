@@ -13,8 +13,8 @@ K_B = 1 - K_R - K_G
 
 
 class ColorNotFoundInPalette(ValueError):
-    def __init__(self):
-        super.__init__("Color not found in palette")
+    def __init__(self) -> None:
+        super().__init__("Color not found in palette")
 
 
 def ncurses_color_to_rgb(color: int) -> Tuple[float, float, float]:
@@ -96,6 +96,6 @@ def ccg_palette_lookup(palette: Palette, angle: float) -> int:
     return best
 
 
-def ccg_text_to_color(palette, text: str) -> int:
+def ccg_text_to_color(palette: Palette, text: str) -> int:
     angle = text_to_angle(text)
     return ccg_palette_lookup(palette, angle)

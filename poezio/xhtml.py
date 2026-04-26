@@ -22,8 +22,10 @@ from io import BytesIO
 from xml import sax
 from xml.sax import saxutils
 from xml.sax.handler import ContentHandler
+from xml.sax.xmlreader import AttributesNSImpl
 from typing import List, Dict, Optional, Union, Tuple
 
+from slixmpp import Message
 from slixmpp.xmlstream import ET
 from poezio.config import config
 from poezio.colors import ncurses_color_to_rgb
@@ -194,9 +196,9 @@ poezio_format_trim = re.compile(r'(\x19\d+}|\x19\d|\x19[buaio]|\x19o)+\x19o')
 xhtml_simple_attr_re = re.compile(r'\x19\d')
 
 
-def get_body_from_message_stanza(message,
-                                 use_xhtml=False,
-                                 extract_images_to: Optional[Path] = None
+def get_body_from_message_stanza(message: Message,
+                                 use_xhtml: bool = False,
+                                 extract_images_to: Path | None = None
                                  ) -> str:
     """
     Returns a string with xhtml markups converted to
@@ -307,8 +309,8 @@ def get_hash(data: bytes) -> str:
 
 
 class XHTMLHandler(ContentHandler):
-    def __init__(self, force_ns=False,
-                 tmp_image_dir: Optional[Path] = None) -> None:
+    def __init__(self, force_ns: bool = False,
+                 tmp_image_dir: Path | None = None) -> None:
         self.builder: List[str] = []
         self.formatting: List[str] = []
         self.attrs: List[Dict[str, str]] = []
@@ -328,49 +330,50 @@ class XHTMLHandler(ContentHandler):
                            ''.join(self.builder).strip())
         return re.sub(poezio_format_trim, '\x19o', sanitized)
 
-    def append_formatting(self, formatting: str):
+    def append_formatting(self, formatting: str) -> None:
         self.formatting.append(formatting)
         self.builder.append(formatting)
 
-    def pop_formatting(self):
+    def pop_formatting(self) -> None:
         self.formatting.pop()
         self.builder.append('\x19o' + ''.join(self.formatting))
 
-    def characters(self, characters: str):
+    def characters(self, characters: str) -> None:
         self.builder.append(characters if self.is_pre else _trim(characters))
 
-    def startElementNS(self, name, _, attrs):
+    def startElementNS(self, name: tuple[str | None, str],
+                       qname: str | None, attrs: AttributesNSImpl) -> None:
         if name[0] != XHTML_NS and not self.force_ns:
             return
 
         builder = self.builder
-        attrs = {
+        cleaned_attrs = {
             name: value
             for ((ns, name), value) in attrs.items() if ns is None
         }
-        self.attrs.append(attrs)
+        self.attrs.append(cleaned_attrs)
 
-        if 'style' in attrs and self.enable_css_parsing:
-            style = _parse_css(attrs['style'])
+        if 'style' in cleaned_attrs and self.enable_css_parsing:
+            style = _parse_css(cleaned_attrs['style'])
             self.append_formatting(style)
 
-        name = name[1]
-        if name == 'a':
+        attr_name = name[1]
+        if attr_name == 'a':
             self.append_formatting('\x19u')
             self.a_start = len(self.builder)
-        elif name == 'blockquote':
+        elif attr_name == 'blockquote':
             builder.append('“')
-        elif name == 'br':
+        elif attr_name == 'br':
             builder.append('\n')
-        elif name == 'cite':
+        elif attr_name == 'cite':
             self.append_formatting('\x19u')
-        elif name == 'em':
+        elif attr_name == 'em':
             self.append_formatting('\x19i')
-        elif name == 'img':
+        elif attr_name == 'img':
             if re.match(xhtml_data_re,
-                        attrs['src']) and self.tmp_image_dir is not None:
+                        cleaned_attrs['src']) and self.tmp_image_dir is not None:
                 type_, data = [
-                    i for i in re.split(xhtml_data_re, attrs['src']) if i
+                    i for i in re.split(xhtml_data_re, cleaned_attrs['src']) if i
                 ]
                 bin_data = b64decode(unquote(data))
                 filename = get_hash(bin_data) + '.' + type_
@@ -386,47 +389,47 @@ class XHTMLHandler(ContentHandler):
                 else:
                     builder.append('[file stored as %s]' % filename)
             elif re.match(xhtml_cid_re,
-                          attrs['src']) and self.tmp_image_dir is not None:
-                cid = attrs['src'][4:]
+                          cleaned_attrs['src']) and self.tmp_image_dir is not None:
+                cid = cleaned_attrs['src'][4:]
                 # TODO: start the download outside of this parser.
                 self.cids[cid] = None
                 builder.append('[Error: XEP-0231 file transfer not yet supported]')
             else:
-                builder.append(_trim(attrs['src']))
-            if 'alt' in attrs:
-                builder.append(' (%s)' % _trim(attrs['alt']))
-        elif name == 'ul':
+                builder.append(_trim(cleaned_attrs['src']))
+            if 'alt' in cleaned_attrs:
+                builder.append(' (%s)' % _trim(cleaned_attrs['alt']))
+        elif attr_name == 'ul':
             self.list_state.append('ul')
-        elif name == 'ol':
+        elif attr_name == 'ol':
             self.list_state.append(1)
-        elif name == 'li':
+        elif attr_name == 'li':
             try:
                 state = self.list_state[-1]
             except IndexError:
                 state = 'ul'
             if state == 'ul':
                 builder.append('\n• ')
-            else:
-                builder.append('\n%d) ' % state)
+            elif isinstance(state, int):
+                builder.append('\n%s) ' % state)
                 state += 1
                 self.list_state[-1] = state
-        elif name == 'p':
+        elif attr_name == 'p':
             builder.append('\n')
-        elif name == 'pre':
+        elif attr_name == 'pre':
             builder.append('\n')
             self.is_pre = True
-        elif name == 'strong':
+        elif attr_name == 'strong':
             self.append_formatting('\x19b')
 
-    def endElementNS(self, name, _):
+    def endElementNS(self, name: tuple[str | None, str], qname: str | None) -> None:
         if name[0] != XHTML_NS and not self.force_ns:
             return
 
         builder = self.builder
         attrs = self.attrs.pop()
-        name = name[1]
+        attr_name = name[1]
 
-        if name == 'a':
+        if attr_name == 'a':
             self.pop_formatting()
             # do not display the link twice
             text_elements = [
@@ -436,13 +439,13 @@ class XHTMLHandler(ContentHandler):
             link_text = ''.join(text_elements).strip()
             if 'href' in attrs and attrs['href'] != link_text:
                 builder.append(' (%s)' % _trim(attrs['href']))
-        elif name == 'blockquote':
+        elif attr_name == 'blockquote':
             builder.append('”\n')
-        elif name in ('cite', 'em', 'strong'):
+        elif attr_name in ('cite', 'em', 'strong'):
             self.pop_formatting()
-        elif name in ('ol', 'p', 'ul'):
+        elif attr_name in ('ol', 'p', 'ul'):
             builder.append('\n')
-        elif name == 'pre':
+        elif attr_name == 'pre':
             builder.append('\n')
             self.is_pre = False
 
@@ -453,8 +456,8 @@ class XHTMLHandler(ContentHandler):
             builder.append(' [' + attrs['title'] + ']')
 
 
-def xhtml_to_poezio_colors(xml, force=False,
-                           tmp_dir: Optional[Path] = None) -> str:
+def xhtml_to_poezio_colors(xml: str | bytes | ET.Element, force: bool = False,
+                           tmp_dir: Path | None = None) -> str:
     if isinstance(xml, str):
         xml = xml.encode('utf8')
     elif not isinstance(xml, bytes):
@@ -513,7 +516,7 @@ def convert_simple_to_full_colors(text: str) -> str:
     })
     text = text.translate(mapping)
 
-    def add_curly_bracket(match):
+    def add_curly_bracket(match: re.Match[str]) -> str:
         return match.group(0) + '}'
 
     return re.sub(xhtml_simple_attr_re, add_curly_bracket, text)
@@ -547,7 +550,7 @@ def poezio_colors_to_html(string: str) -> str:
     next_attr_char = string.find('\x19')
     build = ["<body xmlns='http://www.w3.org/1999/xhtml'><p>"]
 
-    def check_property(key, value):
+    def check_property(key: str, value: str) -> None:
         nonlocal tag_open
         if current_attrs.get(key, None) == value:
             return

@@ -23,7 +23,7 @@ DEFAULT_PATHS: Dict[str, Path] = {
 
 
 class BadXDGVariable(ValueError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__("Invalid XDG basedir variable")
 
 

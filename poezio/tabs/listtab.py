@@ -128,17 +128,6 @@ class ListTab(DefaultHelpTab):
             self.list_header.refresh()
         self.core.doupdate()
 
-    def completion(self):
-        if isinstance(self.input, windows.Input):
-            self.complete_commands(self.input)
-
-    def on_input(self, key, raw):
-        res = self.input.do_command(key, raw=raw)
-        if res:
-            return not isinstance(self.input, windows.Input)
-        if not raw and key in self.key_func:
-            return self.key_func[key]()
-
     def on_info_win_size_changed(self):
         if self.core.information_win_size >= self.height - 3:
             return

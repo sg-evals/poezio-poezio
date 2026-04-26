@@ -460,12 +460,6 @@ class RosterInfoTab(DefaultHelpTab):
         self.input.resize(1, self.width, self.height - 1, 0)
         self.default_help_message.resize(1, self.width, self.height - 1, 0)
 
-    def completion(self):
-        # Check if we are entering a command (with the '/' key)
-        if isinstance(self.input, windows.Input) and\
-                not self.input.help_message:
-            self.complete_commands(self.input)
-
     def completion_file(self, complete_number, the_input):
         """
         Generic quoted completion for files/paths

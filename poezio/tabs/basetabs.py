@@ -1262,6 +1262,18 @@ class DefaultHelpTab(Tab):
         self.input.resize(1, self.width, self.height - 1, 0)
         self.input.do_command("/")  # we add the slash
 
+    def completion(self):
+        """Complete the input if it is not the help text."""
+        if isinstance(self.input, windows.Input):
+            self.complete_commands(self.input)
+
+    def on_input(self, key: str, raw: bool):
+        res = self.input.do_command(key, raw=raw)
+        if res:
+            return not isinstance(self.input, windows.Input)
+        if not raw and key in self.key_func:
+            return self.key_func[key]()
+
 
 class NoInputTab(Tab):
     """A tab that does not allow any input in the bottom text bar whatsoever."""

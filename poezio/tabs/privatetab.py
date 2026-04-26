@@ -143,9 +143,9 @@ class PrivateTab(OneToOneTab):
             and not self.input.get_text().startswith('//'))
         self.send_composing_chat_state(empty_after)
 
-    async def handle_message(self, message: SMessage, display: bool = True):
-        sent = message['from'].bare == self.core.xmpp.boundjid.bare
-        jid = message['to'] if sent else message['from']
+    async def handle_message(self, msg: SMessage, display: bool = True):
+        sent = msg['from'].bare == self.core.xmpp.boundjid.bare
+        jid = msg['to'] if sent else msg['from']
         with_nick = jid.resource
         sender_nick = with_nick
         if sent:
@@ -157,47 +157,49 @@ class PrivateTab(OneToOneTab):
         )
         tmp_dir = get_image_cache()
         if not sent:
-            await self.core.events.trigger_async('private_msg', message, self)
+            await self.core.events.trigger_async('private_msg', msg, self)
         body = xhtml.get_body_from_message_stanza(
-            message, use_xhtml=use_xhtml, extract_images_to=tmp_dir)
+            msg, use_xhtml=use_xhtml, extract_images_to=tmp_dir)
         if not body or not self:
             return
-        delayed, date = common.find_delayed_tag(message)
+        delayed, date = common.find_delayed_tag(msg)
         replaced = False
-        user = self.parent_muc.get_user_by_name(with_nick)
-        if message.get_plugin('replace', check=True):
-            replaced_id = message['replace']['id']
+        user = None
+        if self.parent_muc:
+            user = self.parent_muc.get_user_by_name(with_nick)
+        if msg.get_plugin('replace', check=True):
+            replaced_id = msg['replace']['id']
             if replaced_id != '' and config.get_by_tabname(
                     'group_corrections', room_from):
                 try:
                     self.modify_message(
                         body,
                         replaced_id,
-                        message['id'],
+                        msg['id'],
                         user=user,
                         time=date,
-                        jid=message['from'],
+                        jid=msg['from'],
                         nickname=sender_nick)
                     replaced = True
                 except CorrectionError:
                     log.debug('Unable to correct a message', exc_info=True)
         if not replaced:
-            msg = Message(
+            message = Message(
                 txt=body,
                 time=date,
                 history=delayed,
                 nickname=sender_nick,
                 nick_color=get_theme().COLOR_OWN_NICK if sent else None,
                 user=user,
-                identifier=message['id'],
-                jid=message['from'],
+                identifier=msg['id'],
+                jid=msg['from'],
             )
             if display:
-                self.add_message(msg)
+                self.add_message(message)
             else:
-                self.log_message(msg)
+                self.log_message(message)
         if sent:
-            self.set_last_sent_message(message, correct=replaced)
+            self.set_last_sent_message(msg, correct=replaced)
         else:
             self.last_remote_message = datetime.now()
 

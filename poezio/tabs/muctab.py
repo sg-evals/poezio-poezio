@@ -1354,21 +1354,22 @@ class MucTab(ChatTab):
                 return user
         return None
 
-    def add_message(self, msg: BaseMessage) -> None:
+    def add_message(self, message: BaseMessage) -> None:
         """Add a message to the text buffer and set various tab status"""
         # reset self-ping interval
         if self.self_ping_event:
             self.enable_self_ping_event()
-        super().add_message(msg)
-        if not isinstance(msg, Message):
+        super().add_message(message)
+        if not isinstance(message, Message):
             return
-        if msg.user:
-            msg.user.set_last_talked(msg.time)
-        if config.get_by_tabname('notify_messages', self.jid) and self.state != 'current':
-            if msg.nickname != self.own_nick and not msg.history:
+        if message.user:
+            message.user.set_last_talked(message.time)
+        if (config.get_by_tabname('notify_messages', self.jid)
+                and self.state != 'current'):
+            if message.nickname != self.own_nick and not message.history:
                 self.state = 'message'
-        if msg.txt and msg.nickname:
-            self.do_highlight(msg.txt, msg.nickname, msg.history)
+        if message.txt and message.nickname:
+            self.do_highlight(message.txt, message.nickname, message.history)
 
     def modify_message(self,
                        txt: str,
@@ -2030,8 +2031,8 @@ class MucTab(ChatTab):
         self.chat_state = chatstate
 
     @command_args_parser.raw
-    def command_xhtml(self, msg: str) -> None:
-        message = self.generate_xhtml_message(msg)
+    def command_xhtml(self, xhtml: str) -> None:
+        message = self.generate_xhtml_message(xhtml)
         if message:
             message['type'] = 'groupchat'
             message.send()

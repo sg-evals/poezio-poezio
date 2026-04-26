@@ -1162,14 +1162,14 @@ class OneToOneTab(ChatTab):
         return False
 
     @command_args_parser.raw
-    def command_xhtml(self, xhtml_data):
-        message = self.generate_xhtml_message(xhtml_data)
+    def command_xhtml(self, xhtml):
+        message = self.generate_xhtml_message(xhtml)
         if message:
             message['type'] = 'chat'
             message._add_receipt = True
             message['chat_sate'] = 'active'
             message.send()
-            body = xhtml.xhtml_to_poezio_colors(xhtml_data, force=True)
+            body = xhtml.xhtml_to_poezio_colors(xhtml, force=True)
             self._text_buffer.add_message(
                 Message(
                     body,

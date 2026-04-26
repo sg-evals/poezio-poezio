@@ -125,35 +125,35 @@ class ConversationTab(OneToOneTab):
     def completion(self):
         self.complete_commands(self.input)
 
-    async def handle_message(self, message: SMessage, display: bool = True):
+    async def handle_message(self, msg: SMessage, display: bool = True):
         """Handle a received message.
 
         The message can come from us (carbon copy).
         """
 
         # Prevent messages coming from our own devices (1:1) to be reflected
-        if message['to'].bare == self.core.xmpp.boundjid.bare and \
-           message['from'].bare == self.core.xmpp.boundjid.bare:
-            _, index = self._text_buffer._find_message(message['id'])
+        if msg['to'].bare == self.core.xmpp.boundjid.bare and \
+           msg['from'].bare == self.core.xmpp.boundjid.bare:
+            _, index = self._text_buffer._find_message(msg['id'])
             if index != -1:
                 return
 
         use_xhtml = config.get_by_tabname(
             'enable_xhtml_im',
-            message['from'].bare
+            msg['from'].bare
         )
         tmp_dir = get_image_cache()
 
         # normal message, we are the recipient
-        if message['to'].bare == self.core.xmpp.boundjid.bare:
-            conv_jid = message['from']
+        if msg['to'].bare == self.core.xmpp.boundjid.bare:
+            conv_jid = msg['from']
             jid = conv_jid
             color = get_theme().COLOR_REMOTE_USER
             self.last_remote_message = datetime.now()
             remote_nick = self.get_nick()
         # we wrote the message (happens with carbons)
-        elif message['from'].bare == self.core.xmpp.boundjid.bare:
-            conv_jid = message['to']
+        elif msg['from'].bare == self.core.xmpp.boundjid.bare:
+            conv_jid = msg['to']
             jid = self.core.xmpp.boundjid
             color = get_theme().COLOR_OWN_NICK
             remote_nick = self.core.own_nick
@@ -161,43 +161,43 @@ class ConversationTab(OneToOneTab):
         else:
             return
 
-        await self.core.events.trigger_async('conversation_msg', message, self)
+        await self.core.events.trigger_async('conversation_msg', msg, self)
 
-        if not message['body']:
+        if not msg['body']:
             return
         body = xhtml.get_body_from_message_stanza(
-            message, use_xhtml=use_xhtml, extract_images_to=tmp_dir)
-        delayed, date = common.find_delayed_tag(message)
+            msg, use_xhtml=use_xhtml, extract_images_to=tmp_dir)
+        delayed, date = common.find_delayed_tag(msg)
 
         replaced = False
-        if message.get_plugin('replace', check=True):
-            replaced_id = message['replace']['id']
+        if msg.get_plugin('replace', check=True):
+            replaced_id = msg['replace']['id']
             if replaced_id and config.get_by_tabname('group_corrections',
                                                      conv_jid.bare):
                 try:
                     replaced = self.modify_message(
                         body,
                         replaced_id,
-                        message['id'],
+                        msg['id'],
                         time=date,
                         jid=jid,
                         nickname=remote_nick)
                 except CorrectionError:
-                    log.debug('Unable to correct the message: %s', message)
+                    log.debug('Unable to correct the message: %s', msg)
         if not replaced:
-            msg = Message(
+            message = Message(
                 txt=body,
                 time=date,
                 nickname=remote_nick,
                 nick_color=color,
                 history=delayed,
-                identifier=message['id'],
+                identifier=msg['id'],
                 jid=jid,
             )
             if display:
-                self.add_message(msg)
+                self.add_message(message)
             else:
-                self.log_message(msg)
+                self.log_message(message)
 
     @refresh_wrapper.always
     @command_args_parser.raw

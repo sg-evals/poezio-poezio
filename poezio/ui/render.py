@@ -42,6 +42,7 @@ if TYPE_CHECKING:
 # msg is a reference to the corresponding Message object. text_start and
 # text_end are the position delimiting the text in this line.
 class Line:
+    """Generic text line"""
     __slots__ = ('msg', 'start_pos', 'end_pos', 'prepend')
 
     def __init__(self, msg: BaseMessage, start_pos: int, end_pos: int, prepend: str) -> None:
@@ -66,7 +67,9 @@ class ReactionLine(Line):
 LinePos = Tuple[int, int]
 
 
-def generate_lines(lines: List[LinePos], msg: BaseMessage, default_color: str = '') -> List[Line]:
+def generate_lines(lines: List[LinePos], msg: BaseMessage,
+                   default_color: str = '') -> List[Line]:
+    """Generate a number of lines from a message text."""
     line_objects = []
     attrs: List[str] = []
     prepend = default_color if default_color else ''
@@ -91,6 +94,7 @@ def generate_lines(lines: List[LinePos], msg: BaseMessage, default_color: str = 
 @singledispatch
 def build_lines(msg: BaseMessage, width: int, timestamp: bool, nick_size: int = 10,
                 reactions: bool = True) -> List[Line]:
+    """Default build_lines dispatcher. Builds a list of lines from a message."""
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
     return generate_lines(lines, msg, default_color='')
@@ -98,6 +102,7 @@ def build_lines(msg: BaseMessage, width: int, timestamp: bool, nick_size: int = 
 
 @build_lines.register(type(None))
 def build_separator(*args, **kwargs):
+    """Return a None element for the separator"""
     return [None]
 
 
@@ -154,6 +159,7 @@ def build_message(msg: Message, width: int, timestamp: bool,
 @build_lines.register(StatusMessage)
 def build_status(msg: StatusMessage, width: int, timestamp: bool,
                  nick_size: int = 10, reactions: bool = True) -> List[Line]:
+    """Build a status message line list."""
     msg.rebuild()
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
@@ -163,6 +169,7 @@ def build_status(msg: StatusMessage, width: int, timestamp: bool,
 @build_lines.register(XMLLog)
 def build_xmllog(msg: XMLLog, width: int, timestamp: bool,
                  nick_size: int = 10, reactions: bool = True) -> List[Line]:
+    """Build a list of lines for the XML log specific to XML Tab"""
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
     return generate_lines(lines, msg, default_color='')
@@ -266,9 +273,11 @@ def write_pre_xmllog(msg: XMLLog, win: Win, with_timestamps: bool, nick_size: in
 
 
 class PreMessageHelpers:
+    """Collection of helpers to write the elements before a Message’s body."""
 
     @staticmethod
     def write_revisions(buffer: Win, msg: Message) -> int:
+        """Write the number of message revisions, if any."""
         if msg.revisions:
             color = get_theme().COLOR_REVISIONS_MESSAGE
             with buffer.colored_text(color=color):
@@ -278,6 +287,7 @@ class PreMessageHelpers:
 
     @staticmethod
     def write_ack(buffer: Win) -> int:
+        """Write the green checkmark for delivered messages."""
         theme = get_theme()
         color = theme.COLOR_CHAR_ACK
         with buffer.colored_text(color=color):
@@ -287,6 +297,7 @@ class PreMessageHelpers:
 
     @staticmethod
     def write_nack(buffer: Win) -> int:
+        """Write the red checkmark for errored messages."""
         theme = get_theme()
         color = theme.COLOR_CHAR_NACK
         with buffer.colored_text(color=color):

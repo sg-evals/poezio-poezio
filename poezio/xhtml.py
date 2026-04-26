@@ -232,6 +232,7 @@ def ncurses_color_to_html(color: int) -> str:
 
 
 def _parse_css_color(name: str) -> int:
+    """Parse a css color, either in name or in various value types."""
     if name[0] == '#':
         name = name[1:]
         length = len(name)
@@ -259,6 +260,7 @@ def _parse_css_color(name: str) -> int:
 
 
 def _parse_css(css: str) -> str:
+    """Parse a reduced subset of CSS attributes."""
     shell = ''
     rules = css.split(';')
     for rule in rules:
@@ -290,12 +292,16 @@ def _parse_css(css: str) -> str:
 
 
 def _trim(string: str) -> str:
+    """Remove  whitespace."""
     return re.sub(whitespace_re, ' ', string)
 
 
 def get_hash(data: bytes) -> str:
-    # Currently using SHA-256, this might change in the future.
-    # base64 gives shorter hashes than hex, so use that.
+    """Get the hash for the given data.
+
+    Currently using SHA-256, this might change in the future.
+    base64 gives shorter hashes than hex, so use that.
+    """
     return b64encode(hashlib.sha256(data).digest()).rstrip(b'=').replace(
         b'/', b'-').decode()
 

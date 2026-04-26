@@ -11,6 +11,7 @@ DIGITS = string.digits + '-'
 
 def find_first_format_char(text: str,
                            chars: Optional[str] = None) -> int:
+    """Find the first \x19 from the string."""
     to_find: str = chars or FORMAT_CHARS
     pos = -1
     for char in to_find:
@@ -23,6 +24,7 @@ def find_first_format_char(text: str,
 
 
 def truncate_nick(nick: Optional[str], size=10) -> str:
+    """Cut up a nick up to ``size``."""
     if size < 1:
         size = 1
     if nick:
@@ -33,6 +35,7 @@ def truncate_nick(nick: Optional[str], size=10) -> str:
 
 
 def parse_attrs(text: str, previous: Optional[List[str]] = None) -> List[str]:
+    """Parse the various special formatting attributes in  a string."""
     next_attr_char = text.find(FORMAT_CHAR)
     if previous:
         attrs = previous

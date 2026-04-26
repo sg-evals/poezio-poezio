@@ -136,6 +136,7 @@ class StatusMessage(BaseMessage):
         self.rebuild()
 
     def rebuild(self):
+        """Rebuild the text from available data."""
         real_args = {}
         for key, func in self.format_args.items():
             real_args[key] = func()
@@ -143,6 +144,7 @@ class StatusMessage(BaseMessage):
 
 
 class Message(BaseMessage, LoggableTrait):
+    """The standard text message with a huge collection of possible attributes."""
     __slots__ = ('nick_color', 'nickname', 'user', 'delayed', 'history',
                  'highlight', 'me', 'old_message', 'revisions',
                  'jid', 'stanza_id', 'ack', 'reactions')

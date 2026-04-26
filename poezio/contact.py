@@ -42,10 +42,12 @@ class Resource:
 
     @property
     def jid(self) -> str:
+        """JID of this ressource."""
         return self._jid
 
     @property
     def priority(self) -> int:
+        """Value of the priority received for this resource."""
         try:
             return int(self._data.get('priority', 0))
         except Exception:
@@ -53,10 +55,12 @@ class Resource:
 
     @property
     def presence(self) -> str:
+        """Value of the latest "show" for this resource."""
         return str(self._data.get('show')) or ''
 
     @property
     def status(self) -> str:
+        """Value of the latest status for this resource."""
         return str(self._data.get('status')) or ''
 
     def __repr__(self) -> str:
@@ -108,6 +112,7 @@ class Contact:
 
     @property
     def ask(self) -> Optional[str]:
+        """If we asked the contact for presence or not."""
         if self.__item['pending_out']:
             return 'asked'
         return None
@@ -139,6 +144,7 @@ class Contact:
 
     @property
     def subscription(self) -> str:
+        """Status of our subscription to this contact."""
         return self.__item['subscription']
 
     def __contains__(self, value):

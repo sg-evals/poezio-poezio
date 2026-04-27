@@ -327,11 +327,11 @@ class CommandCore:
                 'Invalid JID for /version: %s' % args[0],
                 'Error'
             )
-        if jid.resource or jid not in roster or not roster[jid].resources:
+        if jid.resource or jid not in roster or not roster.contacts[jid].resources:
             iq = await self.core.xmpp.plugin['xep_0092'].get_version(jid)
             self.core.handler.on_version_result(iq)
         elif jid in roster:
-            for resource in roster[jid].resources:
+            for resource in roster.contacts[jid].resources:
                 iq = await self.core.xmpp.plugin['xep_0092'].get_version(
                     resource.jid
                 )
@@ -672,7 +672,7 @@ class CommandCore:
             ConversationTab = tabs.ConversationTab
             if isinstance(tab, ConversationTab):
                 jid = tab.general_jid
-                if jid in roster and roster[jid].subscription in ('to', 'both'):
+                if jid in roster and roster.contacts[jid].subscription in ('to', 'both'):
                     return self.core.information('Already subscribed.', 'Roster')
                 roster.add(jid)
                 roster.modified()
@@ -683,7 +683,7 @@ class CommandCore:
             jid = JID(JID(args[0]).bare)
         except InvalidJID:
             return self.core.information('Invalid JID for /add: %s' % args[0], 'Error')
-        if jid in roster and roster[jid].subscription in ('to', 'both'):
+        if jid in roster and roster.contacts[jid].subscription in ('to', 'both'):
             return self.core.information('Already subscribed.', 'Roster')
         roster.add(jid)
         roster.modified()

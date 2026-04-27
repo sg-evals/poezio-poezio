@@ -13,7 +13,7 @@ the ConversationTab (such as tab-completion on nicks from the room).
 import curses
 import logging
 from datetime import datetime
-from typing import Dict, Callable
+from typing import Dict, Callable, TYPE_CHECKING
 
 from slixmpp import JID
 from slixmpp.stanza import Message as SMessage
@@ -34,6 +34,9 @@ from poezio.ui.types import (
     PersistentInfoMessage,
 )
 
+if TYPE_CHECKING:
+    from poezio.core.core import Core
+
 log = logging.getLogger(__name__)
 
 
@@ -46,7 +49,8 @@ class PrivateTab(OneToOneTab):
     message_type = 'chat'
     additional_information: Dict[str, Callable[[str], str]] = {}
 
-    def __init__(self, core, jid, nick, initial=None):
+    def __init__(self, core: 'Core', jid: JID, nick: str,
+                 initial:  SMessage | None = None) -> None:
         OneToOneTab.__init__(self, core, jid, initial)
         self.own_nick = nick
         self.info_header = windows.PrivateInfoWin()
@@ -311,20 +315,19 @@ class PrivateTab(OneToOneTab):
     def get_nick(self):
         return self.jid.resource
 
-    def on_input(self, key, raw):
+    def on_input(self, key: str, raw: bool) -> None:
         if not raw and key in self.key_func:
             self.key_func[key]()
-            return False
+            return
         self.input.do_command(key, raw=raw)
         if not self.on:
-            return False
+            return
         empty_after = self.input.get_text() == '' or (
             self.input.get_text().startswith('/')
             and not self.input.get_text().startswith('//'))
         tab = self.core.tabs.by_name_and_class(self.jid.bare, MucTab)
         if tab and tab.joined:
             self.send_composing_chat_state(empty_after)
-        return False
 
     def on_lose_focus(self):
         if self.input.text:

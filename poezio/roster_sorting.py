@@ -3,7 +3,7 @@ Defines the roster sorting methods used in roster.py
 (for contacts/groups)
 """
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Callable
 
 
 if TYPE_CHECKING:
@@ -60,7 +60,7 @@ def sort_online(contact: 'Contact') -> int:
     return 0 if result < 5 else 1
 
 
-SORTING_METHODS = {
+SORTING_METHODS: dict[str, Callable[[Contact],  int | str]] = {
     'jid': sort_jid,
     'sname': sort_sname,
     'show': sort_show,
@@ -87,7 +87,7 @@ def sort_group_folded(group: 'RosterGroup') -> bool:
     return group.folded
 
 
-def sort_group_connected(group: 'RosterGroup'):
+def sort_group_connected(group: 'RosterGroup') -> int:
     """Sort by number of connected contacts"""
     return -group.get_nb_connected_contacts()
 
@@ -102,7 +102,7 @@ def sort_group_none(group: 'RosterGroup') -> int:
     return 0 if group.name != 'none' else 1
 
 
-GROUP_SORTING_METHODS = {
+GROUP_SORTING_METHODS: dict[str, Callable[[RosterGroup], int | str]] = {
     'name': sort_group_name,
     'fold': sort_group_folded,
     'connected': sort_group_connected,

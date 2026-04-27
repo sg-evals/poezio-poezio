@@ -15,7 +15,7 @@ from poezio.theming import get_theme, to_curses_attr
 
 log = logging.getLogger(__name__)
 
-Row = Union[RosterGroup, Contact]
+Row = Union[RosterGroup, Contact, Resource]
 
 
 class RosterWin(Win):

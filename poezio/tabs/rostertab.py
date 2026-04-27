@@ -875,17 +875,18 @@ class RosterInfoTab(DefaultHelpTab):
         self.refresh_tab_win()
         self.input.refresh()
 
-    def on_input(self, key, raw):
+    def on_input(self, key: str, raw: bool) -> None:
         if key == '^M':
             selected_row = self.roster_win.get_selected_row()
         res = self.input.do_command(key, raw=raw)
         if res:
-            return not isinstance(self.input, windows.Input)
+            return
         if key == '^M':
             self.core.on_roster_enter_key(selected_row)
-            return selected_row
+            return
         elif not raw and key in self.key_func:
-            return self.key_func[key]()
+            self.key_func[key]()
+            return
 
     @refresh_wrapper.conditional
     def toggle_offline_show(self):
@@ -1074,13 +1075,13 @@ class RosterInfoTab(DefaultHelpTab):
         self.input.disable_history()
         return True
 
-    def set_roster_filter_slow(self, txt):
+    def set_roster_filter_slow(self, txt: str) -> bool:
         roster.contact_filter = (jid_and_name_match_slow, txt)
         roster.modified()
         self.refresh()
         return False
 
-    def set_roster_filter(self, txt):
+    def set_roster_filter(self, txt: str) -> bool:
         roster.contact_filter = (jid_and_name_match, txt)
         roster.modified()
         self.refresh()
@@ -1115,7 +1116,7 @@ def diffmatch(search, string):
     return False
 
 
-def jid_and_name_match(contact, txt):
+def jid_and_name_match(contact: Contact, txt: str) -> bool:
     """
     Match jid with text precisely
     """
@@ -1132,7 +1133,7 @@ def jid_and_name_match(contact, txt):
     return False
 
 
-def jid_and_name_match_slow(contact, txt):
+def jid_and_name_match_slow(contact: Contact, txt: str) -> bool:
     """
     A function used to know if a contact in the roster should
     be shown in the roster

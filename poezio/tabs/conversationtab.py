@@ -14,7 +14,7 @@ There are two different instances of a ConversationTab:
 import curses
 import logging
 from datetime import datetime
-from typing import Dict, Callable, Optional
+from typing import Dict, Callable, Optional, TYPE_CHECKING
 
 from slixmpp import JID, InvalidJID, Message as SMessage
 
@@ -36,6 +36,9 @@ from poezio.text_buffer import CorrectionError
 
 log = logging.getLogger(__name__)
 
+if TYPE_CHECKING:
+    from poezio.core.core import Core
+
 
 class ConversationTab(OneToOneTab):
     """
@@ -47,7 +50,7 @@ class ConversationTab(OneToOneTab):
     additional_information: Dict[str, Callable[[str], str]] = {}
     message_type = 'chat'
 
-    def __init__(self, core, jid, initial=None):
+    def __init__(self, core: 'Core', jid: JID, initial: SMessage | None = None):
         OneToOneTab.__init__(self, core, jid, initial=initial)
         self.nick = None
         self.nick_sent = False
@@ -392,16 +395,15 @@ class ConversationTab(OneToOneTab):
                 return self.nick
             return self.jid.user or self.jid.domain
 
-    def on_input(self, key, raw):
+    def on_input(self, key: str, raw: bool) -> None:
         if not raw and key in self.key_func:
             self.key_func[key]()
-            return False
+            return
         self.input.do_command(key, raw=raw)
         empty_after = self.input.get_text() == '' or (
             self.input.get_text().startswith('/')
             and not self.input.get_text().startswith('//'))
         self.send_composing_chat_state(empty_after)
-        return False
 
     def on_lose_focus(self):
         contact = roster[self.get_dest_jid()]

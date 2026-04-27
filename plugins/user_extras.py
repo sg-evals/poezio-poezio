@@ -306,7 +306,7 @@ class Plugin(BasePlugin):
                                           common.format_gaming_string(
                                               contact.rich_presence['gaming'])), 'Gaming')
             else:
-                self.core.information(contact.bare_jid + ' stopped playing.',
+                self.core.information(f'{contact.bare_jid} stopped playing.',
                                       'Gaming')
 
     def on_mood_event(self, message: Message):
@@ -337,11 +337,11 @@ class Plugin(BasePlugin):
                 'display_mood_notifications'):
             if contact.rich_presence['mood']:
                 self.core.information(
-                    'Mood from ' + contact.bare_jid + ': ' + contact.rich_presence['mood'],
+                    f'Mood from {contact.bare_jid}: {contact.rich_presence["mood"]}',
                     'Mood')
             else:
                 self.core.information(
-                    contact.bare_jid + ' stopped having their mood.', 'Mood')
+                    f'{contact.bare_jid} stopped having their mood.', 'Mood')
 
     def on_activity_event(self, message: Message):
         """
@@ -380,11 +380,11 @@ class Plugin(BasePlugin):
                 'display_activity_notifications'):
             if contact.rich_presence['activity']:
                 self.core.information(
-                    'Activity from ' + contact.bare_jid + ': ' +
-                    contact.rich_presence['activity'], 'Activity')
+                    f'Activity from {contact.bare_jid}: '
+                    f'{contact.rich_presence["activity"]}', 'Activity')
             else:
                 self.core.information(
-                    contact.bare_jid + ' stopped doing their activity.',
+                    f'{contact.bare_jid} stopped doing their activity.',
                     'Activity')
 
     def on_tune_event(self, message: Message):
@@ -418,11 +418,13 @@ class Plugin(BasePlugin):
                 'display_tune_notifications'):
             if contact.rich_presence['tune']:
                 self.core.information(
-                    'Tune from ' + message['from'].bare + ': ' +
-                    common.format_tune_string(contact.rich_presence['tune']), 'Tune')
+                    f'Tune from {message["from"].bare}: '
+                    f'{common.format_tune_string(contact.rich_presence["tune"])}',
+                    'Tune',
+                )
             else:
                 self.core.information(
-                    contact.bare_jid + ' stopped listening to music.', 'Tune')
+                    f'{contact.bare_jid} stopped listening to music.', 'Tune')
 
 
 # Collection of mappings for PEP moods/activities

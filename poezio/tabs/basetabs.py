@@ -28,7 +28,6 @@ from xml.sax import SAXParseException
 from typing import (
     Any,
     Callable,
-    cast,
     Dict,
     List,
     Optional,
@@ -133,6 +132,7 @@ class Tab:
     commands: Dict[str, Command]
     need_resize: bool
     ui_config_changed: bool
+    _prev_state: str | None
 
     def __init__(self, core: Core):
         self.core = core
@@ -195,7 +195,7 @@ class Tab:
         return self._state
 
     @state.setter
-    def state(self, value: str):
+    def state(self, value: str) -> None:
         if value not in STATE_COLORS:
             log.debug("Invalid value for tab state: %s", value)
         elif STATE_PRIORITY[value] < STATE_PRIORITY[self._state] and \
@@ -213,14 +213,14 @@ class Tab:
             if self._state == 'current':
                 self._prev_state = None
 
-    def set_state(self, value: str):
+    def set_state(self, value: str) -> None:
         self._state = value
 
-    def save_state(self):
+    def save_state(self) -> None:
         if self._state != 'composing':
             self._prev_state = self._state
 
-    def restore_state(self):
+    def restore_state(self) -> None:
         if self.state == 'composing' and self._prev_state:
             self._state = self._prev_state
             self._prev_state = None
@@ -228,7 +228,7 @@ class Tab:
             self._state = 'normal'
 
     @staticmethod
-    def initial_resize(scr: curses.window):
+    def initial_resize(scr: curses.window) -> None:
         Tab.height, Tab.width = scr.getmaxyx()
         windows.base_wins.TAB_WIN = scr
 
@@ -236,7 +236,7 @@ class Tab:
         """Shorthand for self.core.information"""
         return self.core.information(msg, typ)
 
-    def missing_command_callback(self, command_name):
+    def missing_command_callback(self, command_name: str) -> bool:
         """
         Callback executed when a command is not found.
         Returns True if the callback took care of displaying
@@ -244,7 +244,7 @@ class Tab:
         """
         return False
 
-    def register_commands_batch(self, commands: List[Dict[str, Any]]):
+    def register_commands_batch(self, commands: list[dict[str, Any]]) -> None:
         """
         Add several commands in a row, using a list of dictionaries
         """
@@ -267,10 +267,10 @@ class Tab:
                          name: str,
                          func: Callable,
                          *,
-                         desc='',
-                         shortdesc='',
-                         completion: Optional[Callable[[windows.Input], Completion]] = None,
-                         usage=''):
+                         desc: str = '',
+                         shortdesc: str = '',
+                         completion: Callable[[windows.Input], Completion] | None = None,
+                         usage: str = ''):
         """
         Add a command
         """
@@ -376,19 +376,19 @@ class Tab:
         elif not self.size.core_degrade_y:
             self.core.tab_win.refresh()
 
-    def refresh_input(self):
+    def refresh_input(self) -> None:
         """Refresh the current input if any"""
         if self.input is not None:
             self.input.refresh()
             self.core.doupdate()
 
-    def refresh(self):
+    def refresh(self) -> None:
         """
         Called on each screen refresh (when something has changed)
         """
         pass
 
-    def get_name(self):
+    def get_name(self) -> str:
         """
         get the name of the tab
         """
@@ -400,7 +400,7 @@ class Tab:
         """
         return self.name
 
-    def on_input(self, key: str, raw: bool):
+    def on_input(self, key: str, raw: bool) -> None:
         """
         raw indicates if the key should activate the associated command or not.
         """
@@ -416,55 +416,55 @@ class Tab:
             if k not in self.key_func:
                 self.key_func[k] = self.plugin_keys[k]
 
-    def on_lose_focus(self):
+    def on_lose_focus(self) -> None:
         """
         called when this tab loses the focus.
         """
         self.state = 'normal'
 
-    def on_gain_focus(self):
+    def on_gain_focus(self) -> None:
         """
         called when this tab gains the focus.
         """
         self.state = 'current'
 
-    def on_scroll_down(self):
+    def on_scroll_down(self) -> bool:
         """
         Defines what happens when we scroll down
         """
-        pass
+        return True
 
-    def on_scroll_up(self):
+    def on_scroll_up(self) -> bool:
         """
         Defines what happens when we scroll up
         """
-        pass
+        return True
 
-    def on_line_up(self):
+    def on_line_up(self) -> bool:
         """
         Defines what happens when we scroll one line up
         """
-        pass
+        return True
 
-    def on_line_down(self):
+    def on_line_down(self) -> bool:
         """
         Defines what happens when we scroll one line up
         """
-        pass
+        return True
 
-    def on_half_scroll_down(self):
+    def on_half_scroll_down(self) -> bool:
         """
         Defines what happens when we scroll half a screen down
         """
-        pass
+        return True
 
-    def on_half_scroll_up(self):
+    def on_half_scroll_up(self) -> bool:
         """
         Defines what happens when we scroll half a screen up
         """
-        pass
+        return True
 
-    def on_info_win_size_changed(self):
+    def on_info_win_size_changed(self) -> None:
         """
         Called when the window with the information is resized
         """
@@ -492,20 +492,20 @@ class Tab:
 
 
 class GapTab(Tab):
-    def __init__(self):
+    def __init__(self) -> None:
         return
 
-    def __bool__(self):
+    def __bool__(self) -> bool:
         return False
 
-    def __len__(self):
+    def __len__(self) -> int:
         return 0
 
     @property
     def name(self) -> str:
         return ''
 
-    def refresh(self):
+    def refresh(self) -> None:
         log.debug(
             'WARNING: refresh() called on a gap tab, this should not happen')
 
@@ -527,7 +527,7 @@ class ChatTab(Tab):
     e2e_encryption: Optional[str] = None
     input: windows.MessageInput
 
-    def __init__(self, core, jid: Union[JID, str]):
+    def __init__(self, core: 'Core', jid: Union[JID, str]) -> None:
         Tab.__init__(self, core)
 
         if not isinstance(jid, JID):
@@ -626,7 +626,7 @@ class ChatTab(Tab):
     def general_jid(self) -> JID:
         raise NotImplementedError
 
-    def log_message(self, message: BaseMessage):
+    def log_message(self, message: BaseMessage) -> None:
         """
         Log the messages in the archives.
         """
@@ -635,7 +635,7 @@ class ChatTab(Tab):
         if not logger.log_message(self.log_name, message):
             self.information('Unable to write in the log file', 'Error')
 
-    def add_message(self, message: BaseMessage):
+    def add_message(self, message: BaseMessage) -> None:
         self.log_message(message)
         self._text_buffer.add_message(message)
 
@@ -658,7 +658,7 @@ class ChatTab(Tab):
             return True
         return False
 
-    def last_words_completion(self):
+    def last_words_completion(self) -> None:
         """
         Complete the input with words recently said
         """
@@ -677,7 +677,7 @@ class ChatTab(Tab):
         words.extend([word for word in config.getlist('words') if word])
         self.input.auto_completion(words, ' ', quotify=False)
 
-    def on_enter(self):
+    def on_enter(self) -> None:
         txt = self.input.key_enter()
         if txt:
             if not self.execute_command(txt):
@@ -689,7 +689,7 @@ class ChatTab(Tab):
         self.cancel_paused_delay()
 
     @command_args_parser.raw
-    def command_xhtml(self, xhtml):
+    def command_xhtml(self, xhtml) -> None:
         """"
         /xhtml <custom xhtml>
         """
@@ -697,7 +697,7 @@ class ChatTab(Tab):
         if message:
             message.send()
 
-    def generate_xhtml_message(self, arg: str) -> Optional[SMessage]:
+    def generate_xhtml_message(self, arg: str) -> SMessage | None:
         if not arg:
             return None
         try:
@@ -719,7 +719,7 @@ class ChatTab(Tab):
         return self.jid
 
     @refresh_wrapper.always
-    def command_clear(self, ignored):
+    def command_clear(self, _) -> None:
         """
         /clear
         """
@@ -766,7 +766,7 @@ class ChatTab(Tab):
             elif empty_after and self.chat_state != needed:
                 self.send_chat_state(needed, True)
 
-    def set_paused_delay(self, composing):
+    def set_paused_delay(self, _) -> None:
         """
         we create a timed event that will put us to paused
         in a few seconds
@@ -804,7 +804,7 @@ class ChatTab(Tab):
         if correct:
             # XXX: Is the copy needed. Is the object passed here reused
             # afterwards? Who knows.
-            msg = cast(SMessage, copy(msg))
+            msg = copy(msg)
             if self.last_sent_message is not None:
                 msg['id'] = self.last_sent_message['id']
         self.last_sent_message = msg
@@ -859,7 +859,7 @@ class ChatTab(Tab):
         if self.input:
             self.input.refresh()
 
-    def get_conversation_messages(self):
+    def get_conversation_messages(self) -> list[BaseMessage]:
         return self._text_buffer.messages
 
     def check_scrolled(self) -> None:
@@ -867,10 +867,10 @@ class ChatTab(Tab):
             self.state = 'scrolled'
 
     @command_args_parser.raw
-    async def command_say(self, line: str, attention: bool = False, correct: bool = False):
+    async def command_say(self, line: str, attention: bool = False, correct: bool = False) -> None:
         pass
 
-    def goto_build_lines(self, new_date):
+    def goto_build_lines(self, new_date: datetime) -> None:
         text_buffer = self._text_buffer
         built_lines = []
         message_count = 0
@@ -917,7 +917,7 @@ class ChatTab(Tab):
         self.core.refresh_window()
 
     @command_args_parser.quoted(0, 2)
-    def command_scrollback(self, args):
+    def command_scrollback(self, args) -> None:
         """
         /sb clear
         /sb home
@@ -1016,13 +1016,13 @@ class ChatTab(Tab):
             # new_date is the timestamp for which the user has queried.
             self.goto_build_lines(new_date)
 
-    def on_line_up(self):
+    def on_line_up(self) -> bool:
         return self.text_win.scroll_up(1)
 
-    def on_line_down(self):
+    def on_line_down(self) -> bool:
         return self.text_win.scroll_down(1)
 
-    def on_scroll_up(self):
+    def on_scroll_up(self) -> bool:
         if not self.query_status:
             from poezio.log_loader import LogLoader
             self.core.register_task(
@@ -1030,22 +1030,22 @@ class ChatTab(Tab):
             )
         return self.text_win.scroll_up(self.text_win.height - 1)
 
-    def on_scroll_down(self):
+    def on_scroll_down(self) -> bool:
         return self.text_win.scroll_down(self.text_win.height - 1)
 
-    def on_half_scroll_up(self):
+    def on_half_scroll_up(self) -> bool:
         return self.text_win.scroll_up((self.text_win.height - 1) // 2)
 
-    def on_half_scroll_down(self):
+    def on_half_scroll_down(self) -> bool:
         return self.text_win.scroll_down((self.text_win.height - 1) // 2)
 
     @refresh_wrapper.always
-    def scroll_separator(self):
+    def scroll_separator(self) -> None:
         self.text_win.scroll_to_separator()
 
 
 class OneToOneTab(ChatTab):
-    def __init__(self, core, jid, initial=None):
+    def __init__(self, core: 'Core', jid: JID, initial: SMessage | None = None) -> None:
         ChatTab.__init__(self, core, jid)
 
         self.__status = Status("", "")
@@ -1080,11 +1080,11 @@ class OneToOneTab(ChatTab):
         if initial:
             await self.handle_message(initial)
 
-    async def handle_message(self, msg: SMessage, display: bool = True):
+    async def handle_message(self, msg: SMessage, display: bool = True) -> None:
         pass
 
     @refresh_wrapper.conditional
-    def handle_reactions(self, message: SMessage):
+    def handle_reactions(self, message: SMessage) -> bool:
         reactions = message['reactions']['values']
         react_id = message['reactions']['id']
         return self._text_buffer.react(
@@ -1093,17 +1093,17 @@ class OneToOneTab(ChatTab):
             reactions=reactions,
         )
 
-    def remote_user_color(self):
+    def remote_user_color(self) -> str:
         return dump_tuple(get_theme().COLOR_REMOTE_USER)
 
-    def update_status(self, status):
+    def update_status(self, status: Status) -> None:
         old_status = self.__status
         if not (old_status.show != status.show
                 or old_status.message != status.message):
             return
         self.__status = status
         hide_status_change = config.get_by_tabname('hide_status_change',
-                                                   self.jid.bare)
+                                                   JID(self.jid.bare))
         now = datetime.now()
         dff = now - self.last_remote_message
         if hide_status_change > -1 and dff.total_seconds() > hide_status_change:
@@ -1197,11 +1197,11 @@ class OneToOneTab(ChatTab):
             msg.send()
 
     @command_args_parser.raw
-    async def command_say(self, line: str, attention: bool = False, correct: bool = False):
+    async def command_say(self, line: str, attention: bool = False, correct: bool = False) -> None:
         pass
 
     @command_args_parser.ignored
-    def command_unquery(self):
+    def command_unquery(self) -> None:
         """
         /unquery
         """
@@ -1252,7 +1252,7 @@ class DefaultHelpTab(Tab):
             self.input.resize(1, self.width, self.height - 1, 0)
         return True
 
-    def on_slash(self):
+    def on_slash(self) -> None:
         """
         '/' is pressed, we enter "input mode"
         """
@@ -1262,17 +1262,17 @@ class DefaultHelpTab(Tab):
         self.input.resize(1, self.width, self.height - 1, 0)
         self.input.do_command("/")  # we add the slash
 
-    def completion(self):
+    def completion(self) -> None:
         """Complete the input if it is not the help text."""
         if isinstance(self.input, windows.Input):
             self.complete_commands(self.input)
 
-    def on_input(self, key: str, raw: bool):
+    def on_input(self, key: str, raw: bool) -> None:
         res = self.input.do_command(key, raw=raw)
         if res:
-            return not isinstance(self.input, windows.Input)
+            return
         if not raw and key in self.key_func:
-            return self.key_func[key]()
+            self.key_func[key]()
 
 
 class NoInputTab(Tab):

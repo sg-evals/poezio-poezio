@@ -3,26 +3,29 @@ A generic tab that displays a text and a boolean choice
 """
 
 import logging
-from typing import Dict, Callable
+from typing import Callable, TYPE_CHECKING
 
 from poezio import windows
 from poezio.core.structs import Command
 from poezio.tabs import Tab
 
+if TYPE_CHECKING:
+    from poezio.core.core import Core
+
 log = logging.getLogger(__name__)
 
 
 class ConfirmTab(Tab):
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable] = {}
 
     def __init__(self,
-                 core,
-                 name,
-                 text,
-                 short_message,
-                 callback,
-                 critical=False):
+                 core: 'Core',
+                 name: str,
+                 text: str,
+                 short_message: str,
+                 callback: Callable[[bool], None],
+                 critical=False) -> None:
         """Parameters:
         name: The name of the tab
         text: the text shown in the tab
@@ -102,12 +105,12 @@ class ConfirmTab(Tab):
         self.done = True
         self.core.close_tab(self)
 
-    def on_input(self, key, raw):
+    def on_input(self, key: str, raw: bool) -> None:
         res = self.input.do_command(key, raw=raw)
         if res:
-            return not isinstance(self.input, windows.Input)
+            return
         if not raw and key in self.key_func:
-            return self.key_func[key]()
+            self.key_func[key]()
 
     def on_info_win_size_changed(self):
         if self.core.information_win_size >= self.height - 3:

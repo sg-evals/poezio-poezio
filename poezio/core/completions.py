@@ -80,9 +80,9 @@ class CompletionCore:
 
     def theme(self, the_input):
         """ Completion for /theme"""
-        themes_dir = config.getstr('themes_dir')
-        themes_dir = Path(themes_dir).expanduser(
-        ) if themes_dir else xdg.DATA_HOME / 'themes'
+        themes_dir_str = config.getstr('themes_dir')
+        themes_dir = Path(themes_dir_str).expanduser(
+        ) if themes_dir_str else xdg.DATA_HOME / 'themes'
         try:
             theme_files = [
                 name.stem for name in themes_dir.iterdir()

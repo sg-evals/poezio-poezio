@@ -285,7 +285,7 @@ class XMLTab(DefaultHelpTab):
         return self.text_win.scroll_down(self.text_win.height - 1)
 
     @command_args_parser.ignored
-    def command_clear(self):
+    def command_clear(self) -> None:
         """
         /clear
         """

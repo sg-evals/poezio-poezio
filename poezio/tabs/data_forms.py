@@ -51,11 +51,11 @@ class DataFormsTab(NoInputTab):
         self._on_send(self._form, **self._kwargs)
         return True
 
-    def on_input(self, key, raw=False):
+    def on_input(self, key: str, raw: bool = False) -> None:
         if key in self.key_func:
             res = self.key_func[key]()
             if res:
-                return res
+                return
             self.help_win_dyn.refresh_txt(self.form_win.get_help_message())
             self.form_win.refresh_current_input()
         else:

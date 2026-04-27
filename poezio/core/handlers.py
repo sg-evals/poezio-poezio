@@ -4,8 +4,6 @@ XMPP-related handlers for the Core class
 
 import logging
 
-from typing import Optional
-
 import asyncio
 import curses
 import select
@@ -19,6 +17,7 @@ import pyasn1.codec.der.decoder
 import pyasn1.codec.der.encoder
 import pyasn1_modules.rfc2459
 from slixmpp import InvalidJID, JID, Message, Iq, Presence
+from slixmpp.stanza.stream_error import StreamError
 from slixmpp.xmlstream.stanzabase import StanzaBase, ElementBase
 from slixmpp.plugins.xep_0410 import PingStatus
 from xml.etree import ElementTree as ET
@@ -80,7 +79,7 @@ class HandlerCore:
     def __init__(self, core):
         self.core = core
 
-    async def on_session_start_features(self, _):
+    async def on_session_start_features(self, _) -> None:
         """
         Enable carbons & blocking on session start if wanted and possible
         """
@@ -99,12 +98,12 @@ class HandlerCore:
             self.core.xmpp.plugin['xep_0280'].enable()
         await self.core.check_bookmark_storage(features)
 
-    def find_identities(self, _):
+    def find_identities(self, _) -> None:
         self.core.register_task(
             self.core.xmpp['xep_0030'].get_info_from_domain(),
         )
 
-    def is_known_muc_pm(self, message: Message, with_jid: JID) -> Optional[bool]:
+    def is_known_muc_pm(self, message: Message, with_jid: JID) -> bool | None:
         """
         Try to determine whether a given message is a MUC-PM
         without a roundtrip. Returns None when it's not clear.
@@ -141,7 +140,7 @@ class HandlerCore:
                     return False
 
         # then, look in the roster
-        if jid_bare in roster and roster[jid_bare].subscription != 'none':
+        if jid_bare in roster and roster.contacts[jid_bare].subscription != 'none':
             return False
 
         # then, check bookmarks
@@ -163,7 +162,7 @@ class HandlerCore:
             if new != prev:
                 tab.on_self_ping_result(new)
 
-    async def on_carbon_received(self, message: Message):
+    async def on_carbon_received(self, message: Message) -> None:
         """
         Carbon <received/> received
         """
@@ -190,7 +189,7 @@ class HandlerCore:
             else:
                 await self.on_normal_message(recv)
 
-    async def on_carbon_sent(self, message: Message):
+    async def on_carbon_sent(self, message: Message) -> None:
         """
         Carbon <sent/> received
         """
@@ -214,7 +213,7 @@ class HandlerCore:
 
     ### Invites ###
 
-    async def on_groupchat_invitation(self, message: Message):
+    async def on_groupchat_invitation(self, message: Message) -> None:
         """
         Mediated invitation received
         """
@@ -238,11 +237,11 @@ class HandlerCore:
         logger.log_roster_change(inviter.full, 'invited you to %s' % jid.full)
         self.core.pending_invites[jid.bare] = inviter.full
 
-    async def on_groupchat_decline(self, decline):
+    async def on_groupchat_decline(self, _) -> None:
         "Mediated invitation declined; skip for now"
         pass
 
-    async def on_groupchat_direct_invitation(self, message: Message):
+    async def on_groupchat_direct_invitation(self, message: Message) -> None:
         """
         Direct invitation received
         """
@@ -275,7 +274,7 @@ class HandlerCore:
 
     ### "classic" messages ###
 
-    async def on_message(self, message: Message):
+    async def on_message(self, message: Message) -> None:
         """
         When receiving private message from a muc OR a normal message
         (from one of our contacts)
@@ -292,7 +291,7 @@ class HandlerCore:
         else:
             await self.on_normal_message(message)
 
-    async def on_encrypted_message(self, message: Message):
+    async def on_encrypted_message(self, message: Message) -> None:
         """
         When receiving an encrypted message
         """
@@ -300,7 +299,7 @@ class HandlerCore:
             return  # Already being handled by on_message.
         await self.on_message(message)
 
-    async def on_error_message(self, message: Message):
+    async def on_error_message(self, message: Message) -> None:
         """
         When receiving any message with type="error"
         """
@@ -329,7 +328,7 @@ class HandlerCore:
             tab.add_message(InfoMessage(error))
             self.core.refresh_window()
 
-    async def on_message_retract(self, message: Message):
+    async def on_message_retract(self, message: Message) -> None:
         jid_from = message['from']
         tab = (
             self.core.tabs.by_name_and_class(
@@ -364,7 +363,7 @@ class HandlerCore:
         if tab:
             tab.handle_reactions(message)
 
-    async def on_normal_message(self, message: Message):
+    async def on_normal_message(self, message: Message) -> None:
         """
         When receiving "normal" messages (not a private message from a
         muc participant)
@@ -383,8 +382,11 @@ class HandlerCore:
         if message['type'] == 'error':
             return
         elif message['type'] == 'headline' and message['body']:
-            return self.core.information(
-                '%s says: %s' % (message['from'], message['body']), 'Headline')
+            self.core.information(
+                '%s says: %s' % (message['from'], message['body']),
+                'Headline',
+            )
+            return
 
         conversation = self.core.get_conversation_by_jid(conv_jid, create=False)
 
@@ -425,7 +427,7 @@ class HandlerCore:
         else:
             self.core.refresh_window()
 
-    async def on_0084_avatar(self, msg: Message):
+    async def on_0084_avatar(self, msg: Message) -> None:
         jid = msg['from'].bare
         contact = roster[jid]
         if not contact:
@@ -480,7 +482,7 @@ class HandlerCore:
                         exc_info=True)
                 return
 
-    async def on_vcard_avatar(self, pres: Presence):
+    async def on_vcard_avatar(self, pres: Presence) -> None:
         jid = pres['from'].bare
         contact = roster[jid]
         if not contact:
@@ -520,7 +522,7 @@ class HandlerCore:
             log.debug(
                 'Failed writing %s’s avatar to cache:', jid, exc_info=True)
 
-    async def on_nick_received(self, message: Message):
+    async def on_nick_received(self, message: Message) -> None:
         """
         Called when a pep notification for a user nickname
         is received
@@ -559,13 +561,13 @@ class HandlerCore:
                     and self.core.own_nick != message['from'].resource):
                 curses.beep()
 
-    def on_muc_own_nickchange(self, muc: tabs.MucTab):
+    def on_muc_own_nickchange(self, muc: tabs.MucTab) -> None:
         "We changed our nick in a MUC"
         for tab in self.core.get_tabs(tabs.PrivateTab):
             if tab.parent_muc == muc:
                 tab.own_nick = muc.own_nick
 
-    async def on_groupchat_private_message(self, message: Message, sent: bool):
+    async def on_groupchat_private_message(self, message: Message, sent: bool) -> None:
         """
         We received a Private Message (from someone in a Muc)
         """
@@ -606,7 +608,8 @@ class HandlerCore:
                         initial=message,
                 )
                 self.core.tabs.append(tab)
-                tab.parent_muc.privates.append(tab)
+                if tab.parent_muc is not None:
+                    tab.parent_muc.privates.append(tab)
         else:
             await tab.handle_message(message)
 
@@ -621,22 +624,22 @@ class HandlerCore:
 
     ### Chatstates ###
 
-    async def on_chatstate_active(self, message: Message):
+    async def on_chatstate_active(self, message: Message) -> None:
         await self._on_chatstate(message, "active")
 
-    async def on_chatstate_inactive(self, message: Message):
+    async def on_chatstate_inactive(self, message: Message) -> None:
         await self._on_chatstate(message, "inactive")
 
-    async def on_chatstate_composing(self, message: Message):
+    async def on_chatstate_composing(self, message: Message) -> None:
         await self._on_chatstate(message, "composing")
 
-    async def on_chatstate_paused(self, message: Message):
+    async def on_chatstate_paused(self, message: Message) -> None:
         await self._on_chatstate(message, "paused")
 
-    async def on_chatstate_gone(self, message: Message):
+    async def on_chatstate_gone(self, message: Message) -> None:
         await self._on_chatstate(message, "gone")
 
-    async def _on_chatstate(self, message: Message, state: str):
+    async def _on_chatstate(self, message: Message, state: str) -> None:
         if message['type'] == 'chat':
             if not await self._on_chatstate_normal_conversation(message, state):
                 tab = self.core.tabs.by_name_and_class(message['from'].full,
@@ -647,7 +650,7 @@ class HandlerCore:
         elif message['type'] == 'groupchat':
             await self.on_chatstate_groupchat_conversation(message, state)
 
-    async def _on_chatstate_normal_conversation(self, message: Message, state: str):
+    async def _on_chatstate_normal_conversation(self, message: Message, state: str) -> bool:
         tab = self.core.get_conversation_by_jid(message['from'], False)
         if not tab:
             return False
@@ -663,7 +666,7 @@ class HandlerCore:
             self.core.refresh_tab_win()
         return True
 
-    async def _on_chatstate_private_conversation(self, message: Message, state: str):
+    async def _on_chatstate_private_conversation(self, message: Message, state: str) -> None:
         """
         Chatstate received in a private conversation from a MUC
         """
@@ -680,7 +683,7 @@ class HandlerCore:
             _composing_tab_state(tab, state)
             self.core.refresh_tab_win()
 
-    async def on_chatstate_groupchat_conversation(self, message: Message, state: str):
+    async def on_chatstate_groupchat_conversation(self, message: Message, state: str) -> None:
         """
         Chatstate received in a MUC
         """
@@ -700,13 +703,13 @@ class HandlerCore:
             self.core.refresh_tab_win()
 
     @staticmethod
-    def _format_error(error):
+    def _format_error(error) -> str:
         error_condition = error['condition']
         error_text = error['text']
         return '%s: %s' % (error_condition,
                            error_text) if error_text else error_condition
 
-    def on_version_result(self, iq: Iq):
+    def on_version_result(self, iq: Iq) -> None:
         """
         Handle the result of a /version command.
         """
@@ -723,7 +726,7 @@ class HandlerCore:
                                                    'an unknown platform'))
         self.core.information(version, 'Info')
 
-    def on_bookmark_result(self, iq: Iq):
+    def on_bookmark_result(self, iq: Iq) -> None:
         """
         Handle the result of a /bookmark commands.
         """
@@ -735,7 +738,7 @@ class HandlerCore:
 
     ### subscription-related handlers ###
 
-    async def on_roster_update(self, iq: Iq):
+    async def on_roster_update(self, iq: Iq) -> None:
         """
         The roster was received.
         """
@@ -754,7 +757,7 @@ class HandlerCore:
         if isinstance(self.core.tabs.current_tab, tabs.RosterInfoTab):
             self.core.refresh_window()
 
-    async def on_subscription_request(self, presence: Presence):
+    async def on_subscription_request(self, presence: Presence) -> None:
         """subscribe received"""
         jid = presence['from'].bare
         contact = roster[jid]
@@ -777,10 +780,12 @@ class HandlerCore:
         if isinstance(self.core.tabs.current_tab, tabs.RosterInfoTab):
             self.core.refresh_window()
 
-    async def on_subscription_authorized(self, presence: Presence):
+    async def on_subscription_authorized(self, presence: Presence) -> None:
         """subscribed received"""
         jid = presence['from'].bare
         contact = roster[jid]
+        if not contact:
+            return
         if contact.subscription not in ('both', 'from'):
             self.core.information('%s accepted your contact proposal' % jid,
                                   'Roster')
@@ -792,7 +797,7 @@ class HandlerCore:
         if isinstance(self.core.tabs.current_tab, tabs.RosterInfoTab):
             self.core.refresh_window()
 
-    async def on_subscription_remove(self, presence: Presence):
+    async def on_subscription_remove(self, presence: Presence) -> None:
         """unsubscribe received"""
         jid = presence['from'].bare
         contact = roster[jid]
@@ -805,7 +810,7 @@ class HandlerCore:
         if isinstance(self.core.tabs.current_tab, tabs.RosterInfoTab):
             self.core.refresh_window()
 
-    async def on_subscription_removed(self, presence: Presence):
+    async def on_subscription_removed(self, presence: Presence) -> None:
         """unsubscribed received"""
         jid = presence['from'].bare
         contact = roster[jid]
@@ -853,7 +858,7 @@ class HandlerCore:
             tab.refresh()
             self.core.doupdate()
 
-    async def on_presence_error(self, presence: Presence):
+    async def on_presence_error(self, presence: Presence) -> None:
         jid = presence['from']
         contact = roster[jid.bare]
         if contact:
@@ -866,7 +871,7 @@ class HandlerCore:
             return
         await self.on_groupchat_presence(presence)
 
-    async def on_got_offline(self, presence: Presence):
+    async def on_got_offline(self, presence: Presence) -> None:
         """
         A JID got offline
         """
@@ -901,7 +906,7 @@ class HandlerCore:
         if isinstance(self.core.tabs.current_tab, tabs.RosterInfoTab):
             self.core.refresh_window()
 
-    async def on_got_online(self, presence: Presence):
+    async def on_got_online(self, presence: Presence) -> None:
         """
         A JID got online
         """
@@ -940,7 +945,7 @@ class HandlerCore:
         if isinstance(self.core.tabs.current_tab, tabs.RosterInfoTab):
             self.core.refresh_window()
 
-    async def on_groupchat_presence(self, presence: Presence):
+    async def on_groupchat_presence(self, presence: Presence) -> None:
         """
         Triggered whenever a presence stanza is received from a user in a multi-user chat room.
         Display the presence on the room window and update the
@@ -954,14 +959,14 @@ class HandlerCore:
 
     ### Connection-related handlers ###
 
-    async def on_failed_connection(self, error: str):
+    async def on_failed_connection(self, error: str) -> None:
         """
         We cannot contact the remote server
         """
         self.core.information(
             "Connection to remote server failed: %s" % (error, ), 'Error')
 
-    async def on_session_end(self, event):
+    async def on_session_end(self, _) -> None:
         """
         Called when a session is terminated (e.g. due to a manual disconnect or a 0198 resume fail)
         """
@@ -971,14 +976,14 @@ class HandlerCore:
         for tab in self.core.get_tabs(tabs.MucTab):
             tab.disconnect()
 
-    async def on_session_resumed(self, event):
+    async def on_session_resumed(self, _) -> None:
         """
         Called when a session is successfully resumed by 0198
         """
         self.core.information("Resumed session as %s" % self.core.xmpp.boundjid.full, 'Info')
         self.core.xmpp.plugin['xep_0199'].enable_keepalive()
 
-    async def on_disconnected(self, event):
+    async def on_disconnected(self, event: str) -> None:
         """
         When we are disconnected from remote server
         """
@@ -1003,13 +1008,13 @@ class HandlerCore:
             self.core.information("Auto-reconnecting.", 'Info')
             self.core.xmpp.start()
 
-    async def on_reconnect_delay(self, event):
+    async def on_reconnect_delay(self, event: int) -> None:
         """
         When the reconnection is delayed
         """
         self.core.information("Reconnecting in %d seconds..." % (event), 'Info')
 
-    async def on_stream_error(self, event):
+    async def on_stream_error(self, event: StreamError) -> None:
         """
         When we receive a stream error
         """
@@ -1018,7 +1023,7 @@ class HandlerCore:
         if event:
             self.core.last_stream_error = (time.time(), event)
 
-    async def on_failed_all_auth(self, event):
+    async def on_failed_all_auth(self, _) -> None:
         """
         Authentication failed
         """
@@ -1026,7 +1031,7 @@ class HandlerCore:
                               'Error')
         self.core.legitimate_disconnect = True
 
-    async def on_no_auth(self, event):
+    async def on_no_auth(self, _) -> None:
         """
         Authentication failed (no mech)
         """
@@ -1034,14 +1039,14 @@ class HandlerCore:
             "Authentication failed, no login method available.", 'Error')
         self.core.legitimate_disconnect = True
 
-    async def on_connected(self, event):
+    async def on_connected(self, _) -> None:
         """
         Remote host responded, but we are not yet authenticated
         """
         self.core.information("Connected to server.", 'Info')
         self.core.legitimate_disconnect = False
 
-    async def on_session_start(self, event):
+    async def on_session_start(self, _) -> None:
         """
         Called when we are connected and authenticated
         """
@@ -1075,7 +1080,7 @@ class HandlerCore:
 
     ### Other handlers ###
 
-    async def on_status_codes(self, message: Message):
+    async def on_status_codes(self, message: Message) -> None:
         """
         Handle groupchat messages with status codes.
         Those are received when a room configuration change occurs.
@@ -1156,7 +1161,7 @@ class HandlerCore:
             if modif:
                 self.core.refresh_window()
 
-    async def on_groupchat_subject(self, message: Message):
+    async def on_groupchat_subject(self, message: Message) -> None:
         """
         Triggered when the topic is changed.
         """
@@ -1213,7 +1218,7 @@ class HandlerCore:
                 room_from, tabs.MucTab) is self.core.tabs.current_tab:
             self.core.refresh_window()
 
-    async def on_receipt(self, message):
+    async def on_receipt(self, message: Message) -> None:
         """
         When a delivery receipt is received (XEP-0184)
         """
@@ -1235,13 +1240,13 @@ class HandlerCore:
         except AckError:
             log.debug('Error while receiving an ack', exc_info=True)
 
-    async def on_data_form(self, message: Message):
+    async def on_data_form(self, message: Message) -> None:
         """
         When a data form is received
         """
         self.core.information(str(message))
 
-    async def on_attention(self, message: Message):
+    async def on_attention(self, message: Message) -> None:
         """
         Attention probe received.
         """
@@ -1258,7 +1263,7 @@ class HandlerCore:
             tab.state = "attention"
             self.core.refresh_tab_win()
 
-    def outgoing_stanza(self, stanza: StanzaBase):
+    def outgoing_stanza(self, stanza: StanzaBase) -> None:
         """
         We are sending a new stanza, write it in the xml buffer if needed.
         """
@@ -1290,7 +1295,7 @@ class HandlerCore:
                 self.core.tabs.current_tab.refresh()
                 self.core.doupdate()
 
-    def incoming_stanza(self, stanza: StanzaBase):
+    def incoming_stanza(self, stanza: StanzaBase) -> None:
         """
         We are receiving a new stanza, write it in the xml buffer if needed.
         """
@@ -1315,12 +1320,12 @@ class HandlerCore:
                 self.core.tabs.current_tab.refresh()
                 self.core.doupdate()
 
-    def ssl_invalid_chain(self, tb):
+    def ssl_invalid_chain(self, tb) -> None:
         self.core.information('The certificate sent by the server is invalid.',
                               'Error')
         self.core.disconnect()
 
-    def _ssl_pop_tab(self, old_cert, new_cert):
+    def _ssl_pop_tab(self, old_cert: str, new_cert: str) -> None:
         def cb(result):
             if result:
                 self.core.information(
@@ -1358,7 +1363,7 @@ class HandlerCore:
                 continue
         signal.signal(signal.SIGWINCH, prev_value)
 
-    def validate_ssl(self, pem):
+    def validate_ssl(self, pem: str) -> None:
         """
         Check the server certificate using the slixmpp ssl_cert event
         """
@@ -1402,7 +1407,7 @@ class HandlerCore:
                 self.core.information('Unable to write in the config file',
                                       'Error')
 
-    def http_confirm(self, stanza):
+    def http_confirm(self, stanza: StanzaBase) -> None:
         confirm = stanza['confirm']
 
         def cb(result):
@@ -1432,7 +1437,7 @@ class HandlerCore:
 
     ### Ad-hoc commands
 
-    def next_adhoc_step(self, iq, adhoc_session):
+    def next_adhoc_step(self, iq: Iq, adhoc_session: dict) -> None:
         status = iq['command']['status']
         xform = iq.xml.find(
             '{http://jabber.org/protocol/commands}command/{jabber:x:data}x')
@@ -1480,43 +1485,43 @@ class HandlerCore:
             self.core.information("Adhoc command %s: %s" % (status, notes),
                                   "Info")
 
-    def adhoc_error(self, iq, adhoc_session):
+    def adhoc_error(self, iq: Iq, adhoc_session) -> None:
         self.core.xmpp.plugin['xep_0050'].terminate_command(adhoc_session)
         error_message = get_error_message(iq)
         self.core.information(
             "An error occurred while executing the command: %s" %
             (error_message), 'Error')
 
-    def _cancel_adhoc_command(self, form, session):
+    def _cancel_adhoc_command(self, _, session) -> None:
         self.core.xmpp.plugin['xep_0050'].cancel_command(session)
         self.core.close_tab()
 
-    def _validate_adhoc_step(self, form, session):
+    def _validate_adhoc_step(self, form, session) -> None:
         session['payload'] = form
         self.core.xmpp.plugin['xep_0050'].continue_command(session)
         self.core.close_tab()
 
-    def _terminate_adhoc_command(self, form, session):
+    def _terminate_adhoc_command(self, _, session) -> None:
         self.core.xmpp.plugin['xep_0050'].terminate_command(session)
         self.core.close_tab()
 
 
-def _composing_tab_state(tab, state):
+def _composing_tab_state(tab: tabs.Tab, state: str) -> None:
     """
     Set a tab state to or from the "composing" state
     according to the config and the current tab state
     """
     if isinstance(tab, tabs.MucTab):
-        values = ('true', 'muc')
+        values = ['true', 'muc']
     elif isinstance(tab, tabs.PrivateTab):
-        values = ('true', 'direct', 'private')
+        values = ['true', 'direct', 'private']
     elif isinstance(tab, tabs.ConversationTab):
-        values = ('true', 'direct', 'conversation')
+        values = ['true', 'direct', 'conversation']
     else:
         return  # should not happen
 
-    show = config.getstr('show_composing_tabs').lower()
-    show = show in values
+    show_str = config.getstr('show_composing_tabs').lower()
+    show = show_str in values
 
     if tab.state != 'composing' and state == 'composing':
         if show:

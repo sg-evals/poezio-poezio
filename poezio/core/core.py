@@ -79,6 +79,7 @@ from poezio.core.structs import (
 )
 
 from poezio.ui.types import (
+    BaseMessage,
     PersistentInfoMessage,
     UIMessage,
 )
@@ -738,7 +739,7 @@ class Core:
                 self.focus_tab_named(roster_row.jid)
         self.refresh_window()
 
-    def get_conversation_messages(self) -> Optional[List[Tuple]]:
+    def get_conversation_messages(self) -> list[BaseMessage] | None:
         """
         Returns a list of all the messages in the current chat.
         If the current tab is not a ChatTab, returns None.
@@ -1321,7 +1322,7 @@ class Core:
         muc_tab = self.tabs.by_name_and_class(room_name, MucTab)
         if not muc_tab:
             return None
-        tab = PrivateTab(self, complete_jid, muc_tab.own_nick)
+        tab = PrivateTab(self, JID(complete_jid), muc_tab.own_nick)
         if hasattr(tab, 'directed_presence'):
             tab.directed_presence = tab.directed_presence
         if not focus:

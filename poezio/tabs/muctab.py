@@ -470,17 +470,16 @@ class MucTab(ChatTab):
         self.text_win.rebuild_everything(self._text_buffer)
         return True
 
-    def on_input(self, key: str, raw: bool) -> bool:
+    def on_input(self, key: str, raw: bool) -> None:
         if not raw and key in self.key_func:
             self.key_func[key]()
-            return False
+            return
         self.input.do_command(key, raw=raw)
         empty_after = self.input.get_text() == ''
         empty_after = empty_after or (
             self.input.get_text().startswith('/')
             and not self.input.get_text().startswith('//'))
         self.send_composing_chat_state(empty_after)
-        return False
 
     def get_nick(self) -> str:
         if config.getbool('show_muc_jid'):
@@ -2147,8 +2146,8 @@ class MucTab(ChatTab):
             if user.nick != self.own_nick:
                 userlist.append(user.nick)
         comp = []
-        for jid in (jid for jid in roster.jids() if len(roster[jid])):
-            for resource in roster[jid].resources:
+        for jid in (jid for jid in roster.jids() if len(roster.contacts[jid])):
+            for resource in roster.contacts[jid].resources:
                 comp.append(resource.jid)
         comp.sort()
         userlist.extend(comp)

@@ -107,11 +107,11 @@ class BookmarksTab(NoInputTab):
         self.core.close_tab(self)
         return True
 
-    def on_input(self, key, raw=False):
+    def on_input(self, key: str, raw: bool = False) -> None:
         if key in self.key_func:
             res = self.key_func[key]()
             if res:
-                return res
+                return
             self.bookmarks_win.refresh_current_input()
         else:
             self.bookmarks_win.on_input(key, raw=raw)

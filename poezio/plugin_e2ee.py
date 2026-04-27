@@ -554,16 +554,16 @@ class E2EEPlugin(BasePlugin):
                 message,
             )
 
-        parent = None
         if isinstance(tab, PrivateTab):
             parent = tab.parent_muc
-            nick = tab.jid.resource
-            jids = None
+            if parent:
+                nick = tab.jid.resource
+                jids = None
 
-            for user in parent.users:
-                if user.nick == nick:
-                    jids = user.jid or None
-                    break
+                for user in parent.users:
+                    if user.nick == nick:
+                        jids = [JID(user.jid)] if user.jid else None
+                        break
 
         if isinstance(tab, MucTab):
             jids = []

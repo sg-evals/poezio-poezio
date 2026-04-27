@@ -537,7 +537,7 @@ class Config:
             return ('Unable to save the config file', 'Error')
         return ('Option %s deleted' % option, 'Info')
 
-    def silent_set(self, option: str, value: ConfigValue, section=USE_DEFAULT_SECTION):
+    def silent_set(self, option: str, value: ConfigValue, section=USE_DEFAULT_SECTION) -> bool:
         """
         Set a value, save, and return True on success and False on failure
         """

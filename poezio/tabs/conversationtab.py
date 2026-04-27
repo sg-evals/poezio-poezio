@@ -50,7 +50,7 @@ class ConversationTab(OneToOneTab):
     additional_information: Dict[str, Callable[[str], str]] = {}
     message_type = 'chat'
 
-    def __init__(self, core: 'Core', jid: JID, initial: SMessage | None = None):
+    def __init__(self, core: 'Core', jid: JID, initial: SMessage | None = None) -> None:
         OneToOneTab.__init__(self, core, jid, initial=initial)
         self.nick = None
         self.nick_sent = False
@@ -108,7 +108,7 @@ class ConversationTab(OneToOneTab):
     def general_jid(self) -> JID:
         return JID(self.jid.bare)
 
-    def get_info_header(self):
+    def get_info_header(self) -> windows.ConversationInfoWin:
         raise NotImplementedError
 
     @staticmethod
@@ -121,13 +121,13 @@ class ConversationTab(OneToOneTab):
 
     @staticmethod
     @refresh_wrapper.always
-    def remove_information_element(plugin_name):
+    def remove_information_element(plugin_name: str) -> None:
         del ConversationTab.additional_information[plugin_name]
 
-    def completion(self):
+    def completion(self) -> None:
         self.complete_commands(self.input)
 
-    async def handle_message(self, msg: SMessage, display: bool = True):
+    async def handle_message(self, msg: SMessage, display: bool = True) -> None:
         """Handle a received message.
 
         The message can come from us (carbon copy).
@@ -203,7 +203,7 @@ class ConversationTab(OneToOneTab):
 
     @refresh_wrapper.always
     @command_args_parser.raw
-    async def command_say(self, line: str, attention: bool = False, correct: bool = False):
+    async def command_say(self, line: str, attention: bool = False, correct: bool = False) -> None:
         await self._initial_log.wait()
         msg: SMessage = self.core.xmpp.make_message(
             mto=self.get_dest_jid(),
@@ -247,7 +247,7 @@ class ConversationTab(OneToOneTab):
         self.cancel_paused_delay()
 
     @command_args_parser.quoted(0, 1)
-    async def command_last_activity(self, args):
+    async def command_last_activity(self, args: list[str]) -> None:
         """
         /last_activity [jid]
         """
@@ -296,7 +296,7 @@ class ConversationTab(OneToOneTab):
 
     @refresh_wrapper.conditional
     @command_args_parser.ignored
-    def command_info(self):
+    def command_info(self) -> None:
         contact = roster[self.get_dest_jid()]
         try:
             jid = JID(self.get_dest_jid())
@@ -313,28 +313,29 @@ class ConversationTab(OneToOneTab):
             status = (f', Status: {resource.status}') if resource.status else ''
             show = f"Show: {resource.presence or 'available'}"
             self.add_message(InfoMessage(f'{show}{status}'))
-            return True
+            return
         self.add_message(
             InfoMessage("No information available"),
         )
-        return True
+        return
 
     @command_args_parser.quoted(0, 1)
-    async def command_version(self, args):
+    async def command_version(self, args: list[str]) -> None:
         """
         /version [jid]
         """
         if args:
-            return await self.core.command.version(args[0])
+            await self.core.command.version(args[0])
+            return
         jid = self.jid
         if not jid.resource:
             if jid in roster:
-                resource = roster[jid].get_highest_priority_resource()
-                jid = resource.jid if resource else jid
+                resource = roster.contacts[jid].get_highest_priority_resource()
+                jid = JID(resource.jid) if resource else JID(jid)
         iq = await self.core.xmpp.plugin['xep_0092'].get_version(jid)
         self.core.handler.on_version_result(iq)
 
-    def resize(self):
+    def resize(self) -> None:
         self.need_resize = False
         if self.size.tab_degrade_y:
             display_bar = False
@@ -360,7 +361,7 @@ class ConversationTab(OneToOneTab):
             0)
         self.input.resize(1, self.width, self.height - 1, 0)
 
-    def refresh(self):
+    def refresh(self) -> None:
         if self.need_resize:
             self.resize()
         log.debug('  TAB   Refresh: %s', self.__class__.__name__)
@@ -370,7 +371,7 @@ class ConversationTab(OneToOneTab):
 
         if display_bar:
             self.upper_bar.refresh(self.get_dest_jid(),
-                                   roster[self.get_dest_jid()])
+                                   roster.contacts[self.get_dest_jid()])
         self.get_info_header().refresh(
             self.get_dest_jid(), roster[self.get_dest_jid()], self.text_win,
             self.chatstate, ConversationTab.additional_information)
@@ -380,13 +381,13 @@ class ConversationTab(OneToOneTab):
         self.refresh_tab_win()
         self.input.refresh()
 
-    def refresh_info_header(self):
+    def refresh_info_header(self) -> None:
         self.get_info_header().refresh(
             self.get_dest_jid(), roster[self.get_dest_jid()], self.text_win,
             self.chatstate, ConversationTab.additional_information)
         self.input.refresh()
 
-    def get_nick(self):
+    def get_nick(self) -> str:
         contact = roster[self.jid.bare]
         if contact:
             return contact.name or self.jid.user
@@ -498,10 +499,10 @@ class DynamicConversationTab(ConversationTab):
         self.update_commands()
         self.update_keys()
 
-    def get_info_header(self):
+    def get_info_header(self) -> windows.DynamicConversationInfoWin:
         return self.info_header
 
-    def lock(self, resource):
+    def lock(self, resource) -> None:
         pass
 
     def unlock_command(self, arg=None):
@@ -569,5 +570,5 @@ class StaticConversationTab(ConversationTab):
         # Disable local logs because…
         pass
 
-    def get_info_header(self):
+    def get_info_header(self) -> windows.ConversationInfoWin:
         return self.info_header

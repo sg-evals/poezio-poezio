@@ -24,8 +24,9 @@ have become [0|1|2|3], with the tab "4" renumbered to "3" if gap tabs are
 disabled.
 """
 
-from typing import List, Dict, Type, Optional, Union, Tuple, TypeVar, cast
+from typing import Type, Optional, Union, TypeVar, cast
 from collections import defaultdict
+from collections.abc import Iterator
 from slixmpp import JID
 from poezio import tabs
 from poezio.events import EventHandler
@@ -50,7 +51,7 @@ class Tabs:
 
     def __init__(self, events: EventHandler, initial_tab: tabs.Tab) -> None:
         """
-        Initialize the Tab List. Even though the list is initially
+        Initialize the Tab list. Even though the list is initially
         empty, all methods are only valid once append() has been called
         once. Otherwise, mayhem is expected.
         """
@@ -59,19 +60,19 @@ class Tabs:
         self._current_tab: tabs.Tab = initial_tab
 
         self._previous_tab: Optional[tabs.Tab] = None
-        self._tabs: List[tabs.Tab] = []
-        self._tab_jids: Dict[JID, tabs.Tab] = dict()
-        self._tab_types: Dict[Type[tabs.Tab], List[tabs.Tab]] = defaultdict(list)
-        self._tab_names: Dict[str, tabs.Tab] = dict()
+        self._tabs: list[tabs.Tab] = []
+        self._tab_jids: dict[JID, tabs.Tab] = dict()
+        self._tab_types: dict[Type[tabs.Tab], list[tabs.Tab]] = defaultdict(list)
+        self._tab_names: dict[str, tabs.Tab] = dict()
         self._events: EventHandler = events
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._tabs)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[tabs.Tab]:
         return iter(self._tabs)
 
-    def __getitem__(self, index: Union[int, str, slice]):
+    def __getitem__(self, index: int | str | slice) -> tabs.Tab | list[tabs.Tab] | None:
         if isinstance(index, str):
             return self.by_name(index)
         return self._tabs[index]
@@ -111,26 +112,26 @@ class Tabs:
             return True
         return False
 
-    def get_tabs(self) -> List[tabs.Tab]:
+    def get_tabs(self) -> list[tabs.Tab]:
         """Return the tab list"""
         return self._tabs
 
-    def by_jid(self, jid: JID) -> Optional[tabs.Tab]:
+    def by_jid(self, jid: JID) -> tabs.Tab | None:
         """Get a tab with a specific jid"""
         return self._tab_jids.get(jid)
 
-    def by_name(self, name: str) -> Optional[tabs.Tab]:
+    def by_name(self, name: str) -> tabs.Tab | None:
         """Get a tab with a specific name"""
         return self._tab_names.get(name)
 
-    def by_class(self, cls: Type[T]) -> List[T]:
+    def by_class(self, cls: Type[T]) -> list[T]:
         """Get all the tabs of a class"""
-        return cast(List[T], self._tab_types.get(cls, []))
+        return cast(list[T], self._tab_types.get(cls, []))
 
-    def find_match(self, name: str) -> Optional[tabs.Tab]:
+    def find_match(self, name: str) -> tabs.Tab | None:
         """Get a tab using extended matching (tab.matching_name())"""
 
-        def transform(tab_index):
+        def transform(tab_index: int) -> int:
             """Wrap the value of the range around the current index"""
             return (tab_index + self._current_index + 1) % len(self._tabs)
 
@@ -140,7 +141,7 @@ class Tabs:
                     return self._tabs[i]
         return None
 
-    def find_by_unique_prefix(self, prefix: str) -> Tuple[bool, Optional[tabs.Tab]]:
+    def find_by_unique_prefix(self, prefix: str) -> tuple[bool, Optional[tabs.Tab]]:
         """
         Get a tab by its unique name prefix, ignoring case.
 
@@ -185,7 +186,7 @@ class Tabs:
                 return cast(T, tab)
         return None
 
-    def _rebuild(self):
+    def _rebuild(self) -> None:
         self._tab_jids = dict()
         self._tab_types = defaultdict(list)
         self._tab_names = dict()
@@ -193,11 +194,11 @@ class Tabs:
             for cls in _get_tab_types(tab):
                 self._tab_types[cls].append(tab)
             if hasattr(tab, 'jid'):
-                self._tab_jids[tab.jid] = tab  # type: ignore
+                self._tab_jids[tab.jid] = tab
             self._tab_names[tab.name] = tab
         self._update_numbers()
 
-    def replace_tabs(self, new_tabs: List[tabs.Tab]) -> bool:
+    def replace_tabs(self, new_tabs: list[tabs.Tab]) -> bool:
         """
         Replace the current tab list with another, and
         rebuild the mappings.
@@ -208,18 +209,18 @@ class Tabs:
         self._rebuild()
         return True
 
-    def _inc_cursor(self):
+    def _inc_cursor(self) -> None:
         self._current_index = (self._current_index + 1) % len(self._tabs)
         self._current_tab = self._tabs[self._current_index]
 
-    def _dec_cursor(self):
+    def _dec_cursor(self) -> None:
         self._current_index = (self._current_index - 1) % len(self._tabs)
         self._current_tab = self._tabs[self._current_index]
 
-    def _store_previous(self):
+    def _store_previous(self) -> None:
         self._previous_tab = self._current_tab
 
-    def next(self):
+    def next(self) -> None:
         """Go to the right of the tab list (circular)"""
         self._store_previous()
         self._inc_cursor()
@@ -230,7 +231,7 @@ class Tabs:
             old_tab=self._previous_tab,
             new_tab=self._current_tab)
 
-    def prev(self):
+    def prev(self) -> None:
         """Go to the left of the tab list (circular)"""
         self._store_previous()
         self._dec_cursor()
@@ -241,7 +242,7 @@ class Tabs:
             old_tab=self._previous_tab,
             new_tab=self._current_tab)
 
-    def append(self, tab: tabs.Tab):
+    def append(self, tab: tabs.Tab) -> None:
         """
         Add a tab to the list
         """
@@ -254,10 +255,10 @@ class Tabs:
         for cls in _get_tab_types(tab):
             self._tab_types[cls].append(tab)
         if hasattr(tab, 'jid'):
-            self._tab_jids[tab.jid] = tab  # type: ignore
+            self._tab_jids[tab.jid] = tab
         self._tab_names[tab.name] = tab
 
-    def delete(self, tab: tabs.Tab, gap=False):
+    def delete(self, tab: tabs.Tab, gap: bool = False) -> None:
         """Remove a tab"""
         if isinstance(tab, tabs.RosterInfoTab):
             return
@@ -272,7 +273,7 @@ class Tabs:
         for cls in _get_tab_types(tab):
             self._tab_types[cls].remove(tab)
         if hasattr(tab, 'jid'):
-            del self._tab_jids[tab.jid]  # type: ignore
+            del self._tab_jids[tab.jid]
         del self._tab_names[tab.name]
 
         if gap:
@@ -287,7 +288,7 @@ class Tabs:
             self._previous_tab = None
         self._validate_current_index()
 
-    def restore_previous_tab(self):
+    def restore_previous_tab(self) -> None:
         """Restore the previous tab"""
 
         if self._previous_tab:
@@ -296,26 +297,26 @@ class Tabs:
         else:
             self.set_current_index(0)
 
-    def _validate_current_index(self):
+    def _validate_current_index(self) -> None:
         if not 0 <= self._current_index < len(
                 self._tabs) or not self.current_tab:
             self.prev()  # pylint: disable=not-callable
 
-    def _collect_trailing_gaptabs(self):
+    def _collect_trailing_gaptabs(self) -> None:
         """Remove trailing gap tabs if any"""
         i = len(self._tabs) - 1
         while isinstance(self._tabs[i], tabs.GapTab):
             self._tabs.pop()
             i -= 1
 
-    def _update_numbers(self):
+    def _update_numbers(self) -> None:
         for i, tab in enumerate(self._tabs):
             tab.nb = i
         self._current_index = self._current_tab.nb
 
     # Moving tabs around #
 
-    def update_gaps(self, enable_gaps: bool):
+    def update_gaps(self, enable_gaps: bool) -> None:
         """
         Remove the present gaps from the list if enable_gaps is False.
         """
@@ -379,7 +380,7 @@ class Tabs:
         self._collect_trailing_gaptabs()
         return True
 
-    def insert_tab(self, old_pos: int, new_pos=99999, gaps=False) -> bool:
+    def insert_tab(self, old_pos: int, new_pos: int = 99999, gaps: bool = False) -> bool:
         """
         Insert a tab at a position, changing the number of the following tabs
         returns False if it could not move the tab, True otherwise
@@ -395,7 +396,7 @@ class Tabs:
         return result
 
 
-def _get_tab_types(tab: tabs.Tab) -> List[Type[tabs.Tab]]:
+def _get_tab_types(tab: tabs.Tab) -> list[Type[tabs.Tab]]:
     """Return all parent classes of a tab type"""
     types = []
     current_cls = tab.__class__

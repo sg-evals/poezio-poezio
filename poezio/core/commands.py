@@ -314,7 +314,7 @@ class CommandCore:
         list_tab.on_muc_list_item_received(iq)
 
     @command_args_parser.quoted(1)
-    async def version(self, args: list[str] | None) -> None:
+    async def version(self, args: list[str] | str | None) -> None:
         """
         /version <jid>
         """
@@ -920,7 +920,7 @@ class CommandCore:
                 tab.join()
 
     @command_args_parser.quoted(1)
-    async def last_activity(self, args: list[str] | None) -> None:
+    async def last_activity(self, args: list[str] | str | None) -> None:
         """
         /last_activity <jid>
         """

@@ -388,6 +388,10 @@ class Tab:
         """
         pass
 
+    def resize(self) -> None:
+        """Called to resize the tab."""
+        pass
+
     def get_name(self) -> str:
         """
         get the name of the tab

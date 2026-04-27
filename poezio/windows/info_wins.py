@@ -17,6 +17,7 @@ from poezio.windows.base_wins import Win
 from poezio.ui.funcs import truncate_nick
 from poezio.theming import get_theme, to_curses_attr
 from poezio.colors import ccg_text_to_color
+from poezio.contact import Contact, Resource
 
 if TYPE_CHECKING:
     from poezio.user import User
@@ -34,10 +35,7 @@ class InfoWin(Win):
 
     __slots__ = ()
 
-    def __init__(self):
-        Win.__init__(self)
-
-    def print_scroll_position(self, window):
+    def print_scroll_position(self, window: 'TextWin') -> None:
         """
         Print, like in Weechat, a -MORE(n)- where n
         is the number of available lines to scroll
@@ -56,10 +54,7 @@ class XMLInfoWin(InfoWin):
 
     __slots__ = ()
 
-    def __init__(self):
-        InfoWin.__init__(self)
-
-    def refresh(self, filter_t='', filter='', window=None):
+    def refresh(self, window: 'TextWin', filter_t: str = '', filter: str = '') -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
         self._win.erase()
         bar = to_curses_attr(get_theme().COLOR_INFORMATION_BAR)
@@ -81,10 +76,7 @@ class PrivateInfoWin(InfoWin):
 
     __slots__ = ()
 
-    def __init__(self):
-        InfoWin.__init__(self)
-
-    def refresh(self, name, window, chatstate, information):
+    def refresh(self, name: str, window: 'TextWin', chatstate: str | None, information) -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
         self._win.erase()
         self.write_room_name(name)
@@ -94,7 +86,7 @@ class PrivateInfoWin(InfoWin):
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def write_additional_information(self, information, jid):
+    def write_additional_information(self, information: dict, jid: JID | str):
         """
         Write all information added by plugins by getting the
         value returned by the callbacks.
@@ -131,7 +123,7 @@ class MucListInfoWin(InfoWin):
 
     __slots__ = ('message')
 
-    def __init__(self, message=''):
+    def __init__(self, message: str = '') -> None:
         InfoWin.__init__(self)
         self.message = message
 
@@ -299,9 +291,6 @@ class MucInfoWin(InfoWin):
 
     __slots__ = ()
 
-    def __init__(self) -> None:
-        InfoWin.__init__(self)
-
     def refresh(
         self,
         room: MucTab,
@@ -315,7 +304,7 @@ class MucInfoWin(InfoWin):
         self.write_participants_number(room)
         self.write_own_nick(room)
         self.write_disconnected(room)
-        self.write_role(room, user)
+        self.write_role(user)
         if information:
             self.write_additional_information(information, room.name)
         if window:
@@ -323,7 +312,7 @@ class MucInfoWin(InfoWin):
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def write_additional_information(self, information, jid):
+    def write_additional_information(self, information: dict, jid: JID | str) -> None:
         """
         Write all information added by plugins by getting the
         value returned by the callbacks.
@@ -332,10 +321,10 @@ class MucInfoWin(InfoWin):
         for plugin in information.values():
             self.addstr(plugin(jid), color)
 
-    def write_room_name(self, room):
+    def write_room_name(self, room: 'MucTab') -> None:
         theme = get_theme()
         color = to_curses_attr(theme.COLOR_INFORMATION_BAR)
-        label_color = theme.COLOR_GROUPCHAT_NAME
+        label_color: tuple[int, int] | tuple[int, int, str] = theme.COLOR_GROUPCHAT_NAME
 
         if config.get('autocolor_tab_names'):
             label_color = ccg_text_to_color(
@@ -348,7 +337,7 @@ class MucInfoWin(InfoWin):
                     to_curses_attr(label_color))
         self.addstr(']', color)
 
-    def write_participants_number(self, room):
+    def write_participants_number(self, room: 'MucTab') -> None:
         theme = get_theme()
         color = to_curses_attr(theme.COLOR_INFORMATION_BAR)
         self.addstr('{', color)
@@ -357,7 +346,7 @@ class MucInfoWin(InfoWin):
             to_curses_attr(theme.COLOR_GROUPCHAT_NAME))
         self.addstr('} ', color)
 
-    def write_disconnected(self, room):
+    def write_disconnected(self, room: 'MucTab') -> None:
         """
         Shows a message if the room is not joined
         """
@@ -365,7 +354,7 @@ class MucInfoWin(InfoWin):
             self.addstr(' -!- Not connected ',
                         to_curses_attr(get_theme().COLOR_INFORMATION_BAR))
 
-    def write_own_nick(self, room):
+    def write_own_nick(self, room: 'MucTab') -> None:
         """
         Write our own nick in the info bar
         """
@@ -376,7 +365,7 @@ class MucInfoWin(InfoWin):
             truncate_nick(nick, 13),
             to_curses_attr(get_theme().COLOR_INFORMATION_BAR))
 
-    def write_role(self, room, user):
+    def write_role(self, user: 'User' | None) -> None:
         """
         Write our own role and affiliation
         """
@@ -396,10 +385,7 @@ class ConversationStatusMessageWin(InfoWin):
 
     __slots__ = ()
 
-    def __init__(self):
-        InfoWin.__init__(self)
-
-    def refresh(self, jid, contact):
+    def refresh(self, jid: JID | str, contact: Contact) -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
         try:
             jid = JID(jid)
@@ -418,16 +404,13 @@ class ConversationStatusMessageWin(InfoWin):
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def write_status_message(self, resource):
+    def write_status_message(self, resource: Resource) -> None:
         self.addstr(resource.status,
                     to_curses_attr(get_theme().COLOR_INFORMATION_BAR))
 
 
 class BookmarksInfoWin(InfoWin):
     __slots__ = ()
-
-    def __init__(self):
-        InfoWin.__init__(self)
 
     def refresh(self, preferred):
         log.debug('Refresh: %s', self.__class__.__name__)
@@ -444,15 +427,16 @@ class BookmarksInfoWin(InfoWin):
 class ConfirmStatusWin(Win):
     __slots__ = ('text', 'critical')
 
-    def __init__(self, text, critical=False):
+    def __init__(self, text: str, critical: bool = False) -> None:
         Win.__init__(self)
         self.text = text
         self.critical = critical
 
-    def refresh(self):
+    def refresh(self) -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
         self._win.erase()
         theme = get_theme()
+        color: tuple[int, int] | tuple[int, int, str]
         if self.critical:
             color = theme.COLOR_WARNING_PROMPT
         else:

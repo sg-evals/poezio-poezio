@@ -60,7 +60,7 @@ def sort_online(contact: 'Contact') -> int:
     return 0 if result < 5 else 1
 
 
-SORTING_METHODS: dict[str, Callable[[Contact],  int | str]] = {
+SORTING_METHODS: dict[str, Callable[['Contact'],  int | str]] = {
     'jid': sort_jid,
     'sname': sort_sname,
     'show': sort_show,
@@ -102,7 +102,7 @@ def sort_group_none(group: 'RosterGroup') -> int:
     return 0 if group.name != 'none' else 1
 
 
-GROUP_SORTING_METHODS: dict[str, Callable[[RosterGroup], int | str]] = {
+GROUP_SORTING_METHODS: dict[str, Callable[['RosterGroup'], int | str]] = {
     'name': sort_group_name,
     'fold': sort_group_folded,
     'connected': sort_group_connected,

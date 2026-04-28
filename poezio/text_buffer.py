@@ -127,7 +127,7 @@ class TextBuffer:
         # they (the windows) can build the lines from the new message
         self._windows: List[TextWin] = []
 
-    def add_window(self, win) -> None:
+    def add_window(self, win: TextWin) -> None:
         self._windows.append(win)
 
     def find_last_gap_muc(self) -> Optional[HistoryGap]:
@@ -260,7 +260,7 @@ class TextBuffer:
     def last_message(self) -> Optional[BaseMessage]:
         return self.messages[-1] if self.messages else None
 
-    def add_message(self, msg: BaseMessage):
+    def add_message(self, msg: BaseMessage) -> int:
         """
         Create a message and add it to the text buffer
         """
@@ -518,7 +518,7 @@ class TextBuffer:
         log.debug('Replacing message %s with %s.', orig_id, new_id)
         return message
 
-    def del_window(self, win) -> None:
+    def del_window(self, win: TextWin) -> None:
         self._windows.remove(win)
 
     def find_last_message(self) -> Optional[Message]:
@@ -535,6 +535,6 @@ class TextBuffer:
                 return message
         return None
 
-    def __del__(self):
+    def __del__(self) -> None:
         size = len(self.messages)
         log.debug('** Deleting %s messages from textbuffer', size)

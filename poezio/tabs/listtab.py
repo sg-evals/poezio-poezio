@@ -7,11 +7,14 @@ insert items in the list, and that lets the user interact with them.
 import curses
 import collections
 import logging
-from typing import Dict, Callable
+from typing import Dict, Callable, TYPE_CHECKING
 
 from poezio import windows
 from poezio.core.structs import Command
 from poezio.tabs import DefaultHelpTab, Tab
+
+if TYPE_CHECKING:
+    from poezio.core.core import Core
 
 log = logging.getLogger(__name__)
 
@@ -20,7 +23,8 @@ class ListTab(DefaultHelpTab):
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
 
-    def __init__(self, core, name, help_message, header_text, cols):
+    def __init__(self, core: 'Core', name: str, help_message: str,
+                 header_text: str, cols: list[tuple[str, int]]) -> None:
         """Parameters:
         name: The name of the tab
         help_message: The default help message displayed instead of the
@@ -53,7 +57,7 @@ class ListTab(DefaultHelpTab):
         self.update_keys()
         self.update_commands()
 
-    def get_columns_sizes(self):
+    def get_columns_sizes(self) -> dict[str, int]:
         """
         Must be implemented in subclasses. Must return a dict like this:
         {'column1_name': size1,
@@ -62,7 +66,7 @@ class ListTab(DefaultHelpTab):
         """
         raise NotImplementedError
 
-    def refresh(self):
+    def refresh(self) -> None:
         if self.need_resize:
             self.resize()
         log.debug('  TAB   Refresh: %s', self.__class__.__name__)
@@ -79,7 +83,7 @@ class ListTab(DefaultHelpTab):
         self.listview.refresh()
         self.input.refresh()
 
-    def resize(self):
+    def resize(self) -> None:
         if self.size.tab_degrade_y:
             info_win_height = 0
             tab_win_height = 0
@@ -99,10 +103,10 @@ class ListTab(DefaultHelpTab):
             0)
         self.input.resize(1, self.width, self.height - 1, 0)
 
-    def close(self, arg=None):
+    def close(self, _: None = None) -> None:
         self.core.close_tab(self)
 
-    def set_error(self, msg, code, body):
+    def set_error(self, msg: str, code: str, body: str) -> None:
         """
         If there's an error (retrieving the values etc)
         """
@@ -115,7 +119,7 @@ class ListTab(DefaultHelpTab):
         self.info_header.refresh()
         curses.doupdate()
 
-    def sort_by(self):
+    def sort_by(self) -> None:
         if self.list_header.get_order():
             self.listview.sort_by_column(
                 col_name=self.list_header.get_sel_column(), asc=False)
@@ -128,7 +132,7 @@ class ListTab(DefaultHelpTab):
             self.list_header.refresh()
         self.core.doupdate()
 
-    def on_info_win_size_changed(self):
+    def on_info_win_size_changed(self) -> None:
         if self.core.information_win_size >= self.height - 3:
             return
         self.info_header.resize(
@@ -138,28 +142,28 @@ class ListTab(DefaultHelpTab):
             self.height - 3 - self.core.information_win_size -
             Tab.tab_win_height(), self.width, 1, 0)
 
-    def on_lose_focus(self):
+    def on_lose_focus(self) -> None:
         self.state = 'normal'
 
-    def on_gain_focus(self):
+    def on_gain_focus(self) -> None:
         self.state = 'current'
         curses.curs_set(0)
 
-    def on_scroll_up(self):
+    def on_scroll_up(self) -> bool:
         return self.listview.scroll_up()
 
-    def on_scroll_down(self):
+    def on_scroll_down(self) -> bool:
         return self.listview.scroll_down()
 
-    def move_cursor_up(self):
+    def move_cursor_up(self) -> None:
         self.listview.move_cursor_up()
         self.listview.refresh()
         self.core.doupdate()
 
-    def move_cursor_down(self):
+    def move_cursor_down(self) -> None:
         self.listview.move_cursor_down()
         self.listview.refresh()
         self.core.doupdate()
 
-    def matching_names(self):
+    def matching_names(self) -> list[tuple[int, str]]:
         return [(2, self.name)]

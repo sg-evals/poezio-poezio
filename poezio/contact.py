@@ -16,7 +16,6 @@ from typing import (
     Dict,
     Iterator,
     List,
-    Optional,
 )
 
 from slixmpp import InvalidJID, JID
@@ -106,12 +105,12 @@ class Contact:
         return self.__item['name'] or self._name or ''
 
     @name.setter
-    def name(self, value):
+    def name(self, value:  str) -> None:
         """Set the name of the contact with user nickname"""
         self._name = value
 
     @property
-    def ask(self) -> Optional[str]:
+    def ask(self) -> str | None:
         """If we asked the contact for presence or not."""
         if self.__item['pending_out']:
             return 'asked'
@@ -123,7 +122,7 @@ class Contact:
         return self.__item['pending_in']
 
     @pending_in.setter
-    def pending_in(self, value: bool):
+    def pending_in(self, value: bool) -> None:
         self.__item['pending_in'] = value
 
     @property
@@ -132,7 +131,7 @@ class Contact:
         return self.__item['pending_out']
 
     @pending_out.setter
-    def pending_out(self, value: bool):
+    def pending_out(self, value: bool) -> None:
         self.__item['pending_out'] = value
 
     @property
@@ -147,7 +146,7 @@ class Contact:
         """Status of our subscription to this contact."""
         return self.__item['subscription']
 
-    def __contains__(self, value):
+    def __contains__(self, value:  str | JID) -> bool:
         try:
             resource = JID(value).resource
         except InvalidJID:
@@ -163,57 +162,57 @@ class Contact:
         """This contact exists even when he has no resources"""
         return True
 
-    def __getitem__(self, key) -> Optional[Resource]:
+    def __getitem__(self, key: str | JID) -> Resource | None:
         """Return the corresponding Resource object, or None"""
         try:
             res = JID(key).resource
         except InvalidJID:
             return None
         resources = self.__item.resources
-        item = resources.get(res, None) or resources.get(key, None)
-        return Resource(key, item) if item else None
+        item = resources.get(res, None) or resources.get(str(key), None)
+        return Resource(str(key), item) if item else None
 
-    def subscribe(self):
+    def subscribe(self) -> None:
         """Subscribe to this JID"""
         self.__item.subscribe()
 
-    def authorize(self):
+    def authorize(self) -> None:
         """Authorize this JID"""
         self.__item.authorize()
 
-    def unauthorize(self):
+    def unauthorize(self) -> None:
         """Unauthorize this JID"""
         self.__item.unauthorize()
 
-    def unsubscribe(self):
+    def unsubscribe(self) -> None:
         """Unsubscribe from this JID"""
         self.__item.unsubscribe()
 
     def get(self, key: str,
-            default: Optional[Resource] = None) -> Optional[Resource]:
+            default: Resource | None = None) -> Resource | None:
         """Same as __getitem__, but with a configurable default"""
         return self[key] or default
 
-    def get_resources(self) -> List[Resource]:
+    def get_resources(self) -> list[Resource]:
         """Return all resources, sorted by priority """
-        def compare_resources(res):
+        def compare_resources(res: Resource) -> int:
             return res.priority
         return sorted(self.resources, key=compare_resources, reverse=True)
 
-    def get_highest_priority_resource(self) -> Optional[Resource]:
+    def get_highest_priority_resource(self) -> Resource | None:
         """Return the resource with the highest priority"""
         resources = self.get_resources()
         if resources:
             return resources[0]
         return None
 
-    def folded(self, group_name='none') -> bool:
+    def folded(self, group_name: str = 'none') -> bool:
         """
         Return the Folded state of a contact for this group
         """
         return self.folded_states[group_name]
 
-    def toggle_folded(self, group='none'):
+    def toggle_folded(self, group: str = 'none') -> None:
         """
         Fold if it's unfolded, and vice versa
         """

@@ -388,7 +388,7 @@ class CommandCore:
         return (room, set_nick)
 
     @command_args_parser.quoted(0, 2)
-    async def join(self, args: list[str]) -> None:
+    async def join(self, args: list[str] | str) -> None:
         """
         /join [room][/nick] [password]
         """

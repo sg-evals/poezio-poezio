@@ -28,6 +28,7 @@ class HelpText(InputLike):
         self.txt = text
 
     def refresh(self) -> None:
+        """Refresh the window."""
         log.debug('Refresh: %s', self.__class__.__name__)
         self._win.erase()
         self.addstr(0, 0, self.txt[:self.width - 1],
@@ -35,7 +36,8 @@ class HelpText(InputLike):
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def refresh_txt(self, txt: str | None):
+    def refresh_txt(self, txt: str | None) -> None:
+        """Refresh the window, but with new text."""
         if txt is not None:
             self.txt = txt
         self.refresh()

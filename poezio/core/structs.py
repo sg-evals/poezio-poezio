@@ -60,6 +60,6 @@ class Command:
     __slots__ = ('func', 'desc', 'comp', 'short_desc', 'usage')
     func: Callable[..., Any]
     desc: str
-    comp: Optional[Callable[['windows.Input'], Completion]]
+    comp: Optional[Callable[['windows.Input'], Completion | None]]
     short_desc: str
     usage: str

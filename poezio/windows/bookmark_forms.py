@@ -8,17 +8,29 @@ from slixmpp import JID, InvalidJID
 
 from poezio.windows.base_wins import Win
 from poezio.windows.inputs import Input
-from poezio.windows.data_forms import FieldInput, FieldInputMixin
+from poezio.windows.data_forms import FieldInput, FieldInputWin
 
 from poezio.theming import to_curses_attr, get_theme
 from poezio.bookmarks import Bookmark, BookmarkList
 
 
-class BookmarkNameInput(FieldInput, Input):
+class BookmarkInput(FieldInput):
     def __init__(self, field: Bookmark) -> None:
-        FieldInput.__init__(self, field)
+        super().__init__()
+        self._field = field
+
+
+class BookmarkInputWin(FieldInputWin):
+    def __init__(self, field: Bookmark) -> None:
+        super().__init__()
+        self._field = field
+
+
+class BookmarkNameInput(BookmarkInput, Input):
+    def __init__(self, field: Bookmark) -> None:
+        BookmarkInput.__init__(self, field)
         Input.__init__(self)
-        self.text = field.name
+        self.text = str(field.name)
         self.pos = 0
         self.view_pos = 0
         self.color = get_theme().COLOR_NORMAL_TEXT
@@ -30,9 +42,9 @@ class BookmarkNameInput(FieldInput, Input):
         return 'Edit the text'
 
 
-class BookmarkJIDInput(FieldInput, Input):
+class BookmarkJIDInput(BookmarkInput, Input):
     def __init__(self, field: Bookmark) -> None:
-        FieldInput.__init__(self, field)
+        BookmarkInput.__init__(self, field)
         Input.__init__(self)
         try:
             jid = JID(field.jid)
@@ -50,22 +62,21 @@ class BookmarkJIDInput(FieldInput, Input):
             jid = JID(self.get_text())
         except InvalidJID:
             jid = JID('')
-        self._field.jid = jid.bare
+        self._field.jid = JID(jid.bare)
         self._field.nick = jid.resource
 
     def get_help_message(self) -> str:
         return 'Edit the text'
 
 
-class BookmarkMethodInput(FieldInputMixin):
+class BookmarkMethodInput(BookmarkInputWin):
     def __init__(self, field: Bookmark) -> None:
-        FieldInput.__init__(self, field)
-        Win.__init__(self)
+        BookmarkInputWin.__init__(self, field)
         self.options = ('local', 'remote')
         # val_pos is the position of the currently selected option
         self.val_pos = self.options.index(field.method)
 
-    def do_command(self, key: str, raw: bool = False) -> None:
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
         if key == 'KEY_LEFT':
             if self.val_pos > 0:
                 self.val_pos -= 1
@@ -73,8 +84,9 @@ class BookmarkMethodInput(FieldInputMixin):
             if self.val_pos < len(self.options) - 1:
                 self.val_pos += 1
         else:
-            return
+            return True
         self.refresh()
+        return True
 
     def refresh(self) -> None:
         self._win.erase()
@@ -97,9 +109,9 @@ class BookmarkMethodInput(FieldInputMixin):
         return '←, →: Select a value amongst the others'
 
 
-class BookmarkPasswordInput(FieldInput, Input):
+class BookmarkPasswordInput(BookmarkInput, Input):
     def __init__(self, field: Bookmark) -> None:
-        FieldInput.__init__(self, field)
+        BookmarkInput.__init__(self, field)
         Input.__init__(self)
         self.text = field.password or ''
         self.pos = len(self.text)
@@ -127,18 +139,18 @@ class BookmarkPasswordInput(FieldInput, Input):
         return 'Edit the secret text'
 
 
-class BookmarkAutojoinWin(FieldInputMixin):
+class BookmarkAutojoinWin(BookmarkInputWin):
     def __init__(self, field: Bookmark) -> None:
-        FieldInput.__init__(self, field)
-        Win.__init__(self)
+        BookmarkInputWin.__init__(self, field)
         self.last_key = 'KEY_RIGHT'
         self.value = field.autojoin
 
-    def do_command(self, key: str, raw: bool = False) -> None:
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
         if key == 'KEY_LEFT' or key == 'KEY_RIGHT':
             self.value = not self.value
             self.last_key = key
         self.refresh()
+        return True
 
     def refresh(self) -> None:
         self._win.erase()

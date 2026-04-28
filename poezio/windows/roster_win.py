@@ -72,7 +72,7 @@ class RosterWin(Win):
         elif self.roster_cache:
             self.selected_row = self.roster_cache[-1]
 
-    def scroll_down(self, number: int = 8):
+    def scroll_down(self, number: int = 8) -> bool:
         pos = self.start_pos
         if self.start_pos + number <= self.roster_len - 1:
             self.start_pos += number
@@ -80,7 +80,7 @@ class RosterWin(Win):
             self.start_pos = self.roster_len - 1
         return self.start_pos != pos
 
-    def scroll_up(self, number: int = 8):
+    def scroll_up(self, number: int = 8) -> bool:
         pos = self.start_pos
         if self.start_pos - number > 0:
             self.start_pos -= number
@@ -221,7 +221,7 @@ class RosterWin(Win):
             self._win.attroff(color)
         self.finish_line()
 
-    def truncate_name(self, name, added):
+    def truncate_name(self, name: str, added: int) -> str:
         if len(name) + added <= self.width:
             return name
         return name[:self.width - added - 1] + '…'
@@ -231,7 +231,7 @@ class RosterWin(Win):
                           contact: Contact,
                           colored: bool,
                           group: str,
-                          show_roster_sub: Optional[str] = None,
+                          show_roster_sub: str | None = None,
                           show_s2s_errors: bool = True,
                           show_roster_jids: bool = False) -> None:
         """

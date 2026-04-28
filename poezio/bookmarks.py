@@ -31,17 +31,20 @@ Adding a remote bookmark:
 import functools
 import logging
 from typing import (
+    Any,
     Callable,
     List,
-    Optional,
     Union,
 )
+from collections.abc import Iterator
+from xml.etree import ElementTree as ET
 
 from slixmpp import (
     InvalidJID,
     JID,
 )
 from slixmpp.exceptions import IqError, IqTimeout
+from slixmpp import Iq
 from slixmpp.plugins.xep_0048 import Bookmarks, Conference, URL
 from poezio.connection import Connection
 from poezio.config import config
@@ -51,12 +54,12 @@ log = logging.getLogger(__name__)
 
 class Bookmark:
     def __init__(self,
-                 jid: Union[JID, str],
-                 name: Optional[str] = None,
-                 autojoin=False,
-                 nick: Optional[str] = None,
-                 password: Optional[str] = None,
-                 method='local') -> None:
+                 jid: JID | str,
+                 name: str | JID | None = None,
+                 autojoin: bool = False,
+                 nick: str | None = None,
+                 password: str | None = None,
+                 method: str = 'local') -> None:
         try:
             if isinstance(jid, JID):
                 self._jid = jid
@@ -92,7 +95,7 @@ class Bookmark:
         return self._method
 
     @method.setter
-    def method(self, value: str):
+    def method(self, value: str) -> None:
         if value not in ('local', 'remote'):
             log.debug('Could not set bookmark storing method: %s', value)
             return
@@ -129,12 +132,12 @@ class Bookmark:
 
     @functools.singledispatchmethod
     @staticmethod
-    def parse(el):
+    def parse(el: ET.Element) -> Bookmark:
         """
         Generate a Bookmark object from a <conference/> element
         (this is a fallback for raw XML Elements)
         """
-        jid = el.get('jid')
+        jid = el.get('jid') or ''
         name = el.get('name')
         autojoin = True if el.get('autojoin',
                                   'false').lower() in ('true', '1') else False
@@ -149,7 +152,7 @@ class Bookmark:
 
     @staticmethod
     @parse.register(Conference)
-    def parse_from_stanza(el):
+    def parse_from_stanza(el: Conference) -> Bookmark:
         """
         Parse a Conference element into a Bookmark object
         """
@@ -163,7 +166,7 @@ class Bookmark:
 
 class BookmarkList:
     def __init__(self) -> None:
-        self.bookmarks: List[Bookmark] = []
+        self.bookmarks: list[Bookmark] = []
         preferred = config.getstr('use_bookmarks_method').lower()
         if preferred not in ('pep', 'privatexml'):
             preferred = 'privatexml'
@@ -173,7 +176,7 @@ class BookmarkList:
             'pep': False,
         }
 
-    def __getitem__(self, key: Union[str, JID, int]) -> Optional[Bookmark]:
+    def __getitem__(self, key: str | JID | int) -> Bookmark | None:
         if isinstance(key, (str, JID)):
             for i in self.bookmarks:
                 if key == i.jid:
@@ -182,7 +185,7 @@ class BookmarkList:
             return self.bookmarks[key]
         return None
 
-    def __contains__(self, key) -> bool:
+    def __contains__(self, key: str | JID | Bookmark) -> bool:
         if isinstance(key, (str, JID)):
             for bookmark in self.bookmarks:
                 if bookmark.jid == key:
@@ -191,7 +194,7 @@ class BookmarkList:
             return key in self.bookmarks
         return False
 
-    def remove(self, key):
+    def remove(self, key: str | JID | Bookmark) -> None:
         if isinstance(key, (str, JID)):
             for i in self.bookmarks[:]:
                 if i.jid == key:
@@ -199,19 +202,19 @@ class BookmarkList:
         else:
             self.bookmarks.remove(key)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Bookmark]:
         return iter(self.bookmarks)
 
-    def local(self) -> List[Bookmark]:
+    def local(self) -> list[Bookmark]:
         return [bm for bm in self.bookmarks if bm.method == 'local']
 
-    def remote(self) -> List[Bookmark]:
+    def remote(self) -> list[Bookmark]:
         return [bm for bm in self.bookmarks if bm.method == 'remote']
 
-    def set(self, new: List[Bookmark]):
+    def set(self, new: list[Bookmark]) -> None:
         self.bookmarks = new
 
-    def append(self, bookmark: Bookmark):
+    def append(self, bookmark: Bookmark) -> None:
         bookmark_exists = self[bookmark.jid]
         if not bookmark_exists:
             self.bookmarks.append(bookmark)
@@ -219,15 +222,15 @@ class BookmarkList:
             self.bookmarks.remove(bookmark_exists)
             self.bookmarks.append(bookmark)
 
-    def set_bookmarks_method(self, value: str):
+    def set_bookmarks_method(self, value: str) -> None:
         if self.available_storage.get(value):
             self.preferred = value
             config.set_and_save('use_bookmarks_method', value)
 
-    async def save_remote(self, xmpp: Connection):
+    async def save_remote(self, xmpp: Connection) -> Iq | None:
         """Save the remote bookmarks."""
         if not any(self.available_storage.values()):
-            return
+            return None
         method = 'xep_0049' if self.preferred == 'privatexml' else 'xep_0223'
 
         if method:
@@ -235,14 +238,15 @@ class BookmarkList:
                 stanza_storage(self.bookmarks),
                 method=method,
             )
+        return None
 
-    def save_local(self):
+    def save_local(self) -> None:
         """Save the local bookmarks."""
         local = ''.join(bookmark.local() for bookmark in self
                         if bookmark.method == 'local')
         config.set_and_save('rooms', local)
 
-    async def save(self, xmpp: Connection, core=None):
+    async def save(self, xmpp: Connection, core=None) -> Iq | None:
         """Save all the bookmarks."""
         self.save_local()
         if config.getbool('use_remote_bookmarks'):
@@ -258,8 +262,9 @@ class BookmarkList:
             if core is not None:
                 core.information('Bookmarks saved', 'Info')
             return result
+        return None
 
-    async def get_pep(self, xmpp: Connection):
+    async def get_pep(self, xmpp: Connection) -> Iq:
         """Add the remotely stored bookmarks via pep to the list."""
         iq = await xmpp.plugin['xep_0048'].get_bookmarks(method='xep_0223')
         for conf in iq['pubsub']['items']['item']['bookmarks'][
@@ -270,7 +275,7 @@ class BookmarkList:
             self.append(bookm)
         return iq
 
-    async def get_privatexml(self, xmpp: Connection):
+    async def get_privatexml(self, xmpp: Connection) -> Iq:
         """
         Fetch the remote bookmarks stored via privatexml.
         """
@@ -281,17 +286,17 @@ class BookmarkList:
             self.append(bookm)
         return iq
 
-    async def get_remote(self, xmpp: Connection, information: Callable):
+    async def get_remote(self, xmpp: Connection, information: Callable[[str, str], Any]) -> Iq | None:
         """Add the remotely stored bookmarks to the list."""
         if xmpp.anon or not any(self.available_storage.values()):
             information('No remote bookmark storage available', 'Warning')
-            return
+            return None
         if self.preferred == 'pep':
             return await self.get_pep(xmpp)
         else:
             return await self.get_privatexml(xmpp)
 
-    def get_local(self):
+    def get_local(self) -> None:
         """Add the locally stored bookmarks to the list."""
         rooms = config.getlist('rooms')
         if not rooms:
@@ -308,7 +313,7 @@ class BookmarkList:
             else:
                 nick = None
             passwd = config.get_by_tabname(
-                'password', jid.bare, fallback=False) or None
+                'password', JID(jid.bare), fallback=False) or None
             b = Bookmark(
                 jid.bare,
                 jid.user,

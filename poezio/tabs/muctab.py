@@ -486,7 +486,7 @@ class MucTab(ChatTab):
             return cast(str, self.jid)
         bookmark = self.core.bookmarks[self.jid]
         if bookmark is not None and bookmark.name:
-            return bookmark.name
+            return str(bookmark.name)
         # TODO: send the disco#info identity name here, if it exists.
         return self.jid.node
 

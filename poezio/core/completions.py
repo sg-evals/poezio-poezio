@@ -5,9 +5,9 @@ import logging
 import os
 from functools import reduce
 from pathlib import Path
-from typing import List, Optional
+from typing import List, TYPE_CHECKING
 
-from slixmpp import JID, InvalidJID
+from slixmpp import JID, InvalidJID, Iq
 
 from poezio import common
 from poezio import tabs
@@ -17,20 +17,24 @@ from poezio.roster import roster
 
 from poezio.core.structs import POSSIBLE_SHOW, Completion
 
+if TYPE_CHECKING:
+    from poezio.core.core import Core
+    from poezio.windows import Input
+
 log = logging.getLogger(__name__)
 
 
 class CompletionCore:
-    def __init__(self, core):
+    def __init__(self, core: 'Core') -> None:
         self.core = core
 
-    def help(self, the_input):
+    def help(self, the_input: 'Input') -> Completion:
         """Completion for /help."""
         commands = sorted(self.core.commands.keys()) + sorted(
             self.core.tabs.current_tab.commands.keys())
         return Completion(the_input.new_completion, commands, 1, quotify=False)
 
-    def status(self, the_input):
+    def status(self, the_input: 'Input') -> Completion | None:
         """
         Completion of /status
         """
@@ -40,8 +44,9 @@ class CompletionCore:
                 1,
                 ' ',
                 quotify=False)
+        return None
 
-    def roster_barejids(self, the_input):
+    def roster_barejids(self, the_input: 'Input') -> Completion:
         """Complete roster bare jids"""
         jids = sorted(
             str(contact.bare_jid) for contact in roster.contacts.values()
@@ -49,12 +54,12 @@ class CompletionCore:
         )
         return Completion(the_input.new_completion, jids, 1, '', quotify=False)
 
-    def remove(self, the_input):
+    def remove(self, the_input: 'Input') -> Completion:
         """Completion for /remove"""
-        jids = [jid for jid in roster.jids()]
+        jids = [str(jid) for jid in roster.jids()]
         return Completion(the_input.auto_completion, jids, '', quotify=False)
 
-    def presence(self, the_input):
+    def presence(self, the_input: 'Input') -> Completion | None:
         """
         Completion of /presence
         """
@@ -65,10 +70,10 @@ class CompletionCore:
                 tab = self.core.tabs.by_name_and_class(bookmark.jid,
                                                        tabs.MucTab)
                 if tab is not None and tab.joined:
-                    to_suggest.append(bookmark.jid)
+                    to_suggest.append(str(bookmark.jid))
             return Completion(
                 the_input.auto_completion,
-                roster.jids() + to_suggest,
+                [str(j) for j in roster.jids()] + to_suggest,
                 '',
                 quotify=True)
         elif arg == 2:
@@ -77,8 +82,9 @@ class CompletionCore:
                 [status for status in POSSIBLE_SHOW],
                 '',
                 quotify=True)
+        return None
 
-    def theme(self, the_input):
+    def theme(self, the_input: 'Input') -> Completion | None:
         """ Completion for /theme"""
         themes_dir_str = config.getstr('themes_dir')
         themes_dir = Path(themes_dir_str).expanduser(
@@ -90,13 +96,13 @@ class CompletionCore:
             ]
         except OSError:
             log.exception('Completion for /theme failed')
-            return False
+            return None
         if 'default' not in theme_files:
             theme_files.append('default')
         return Completion(
             the_input.new_completion, theme_files, 1, '', quotify=False)
 
-    def win(self, the_input):
+    def win(self, the_input: 'Input') -> Completion:
         """Completion for /win"""
         comp_list = []
         for tab in self.core.tabs:
@@ -104,7 +110,7 @@ class CompletionCore:
         comp = [i[1] for i in comp_list]
         return Completion(the_input.new_completion, comp, 1, '', quotify=False)
 
-    def join(self, the_input):
+    def join(self, the_input: 'Input') -> Completion | None:
         """
         Completion for /join
 
@@ -119,7 +125,7 @@ class CompletionCore:
         args = common.shell_split(the_input.text)
         if n != 1:
             # we are not on the 1st argument of the command line
-            return False
+            return None
         if len(args) == 1:
             args.append('')
         try:
@@ -165,15 +171,20 @@ class CompletionCore:
             return Completion(
                 the_input.new_completion, relevant_rooms, 1, quotify=True)
 
-    def version(self, the_input):
+    def version(self, the_input: 'Input') -> Completion:
         """Completion for /version"""
-        comp = reduce(lambda x, y: x + [i.jid for i in y],
-                      (roster[jid].resources for jid in roster.jids()
-                       if len(roster[jid])), [])
+        comp: list[str] = reduce(
+            lambda x, y: x + [str(i.jid) for i in y],
+            (
+                roster.contacts[jid].resources for jid in roster.jids()
+                if len(roster.contacts[jid])
+            ),
+            []
+        )
         return Completion(
             the_input.new_completion, sorted(comp), 1, quotify=False)
 
-    def list(self, the_input):
+    def list(self, the_input: 'Input') -> Completion | None:
         """Completion for /list"""
         muc_serv_list = []
         for tab in self.core.get_tabs(
@@ -183,8 +194,9 @@ class CompletionCore:
         if muc_serv_list:
             return Completion(
                 the_input.new_completion, muc_serv_list, 1, quotify=False)
+        return None
 
-    def move_tab(self, the_input):
+    def move_tab(self, the_input: 'Input') -> Completion | None:
         """Completion for /move_tab"""
         n = the_input.get_argument_position(quoted=True)
         if n == 1:
@@ -192,17 +204,18 @@ class CompletionCore:
             nodes.remove('Roster')
             return Completion(
                 the_input.new_completion, nodes, 1, ' ', quotify=True)
+        return None
 
-    def runkey(self, the_input):
+    def runkey(self, the_input: 'Input') -> Completion:
         """
         Completion for /runkey
         """
-        list_ = []
+        list_: list[str] = []
         list_.extend(self.core.key_func.keys())
         list_.extend(self.core.tabs.current_tab.key_func.keys())
         return Completion(the_input.new_completion, list_, 1, quotify=False)
 
-    def bookmark(self, the_input):
+    def bookmark(self, the_input: 'Input') -> Completion | None:
         """Completion for /bookmark"""
         args = common.shell_split(the_input.text)
         n = the_input.get_argument_position(quoted=True)
@@ -211,7 +224,7 @@ class CompletionCore:
             return Completion(
                 the_input.new_completion, ['true', 'false'], 2, quotify=True)
         if n >= 3:
-            return False
+            return None
 
         if len(args) == 1:
             args.append('')
@@ -226,9 +239,9 @@ class CompletionCore:
         nicks = [tab.own_nick] if tab else []
         default = os.environ.get('USER') if os.environ.get(
             'USER') else 'poezio'
-        nick = config.getstr('default_nick')
+        nick = config.getstr('default_nick') or ''
         if not nick:
-            if default not in nicks:
+            if default and default not in nicks:
                 nicks.append(default)
         else:
             if nick not in nicks:
@@ -237,14 +250,14 @@ class CompletionCore:
         return Completion(
             the_input.new_completion, jids_list, 1, quotify=True)
 
-    def remove_bookmark(self, the_input):
+    def remove_bookmark(self, the_input: 'Input') -> Completion:
         """Completion for /remove_bookmark"""
         return Completion(
-            the_input.new_completion, [bm.jid for bm in self.core.bookmarks],
+            the_input.new_completion, [str(bm.jid) for bm in self.core.bookmarks],
             1,
             quotify=False)
 
-    def decline(self, the_input):
+    def decline(self, the_input: 'Input') -> Completion | None:
         """Completion for /decline"""
         n = the_input.get_argument_position(quoted=True)
         if n == 1:
@@ -254,8 +267,9 @@ class CompletionCore:
                 1,
                 '',
                 quotify=True)
+        return None
 
-    def bind(self, the_input):
+    def bind(self, the_input: 'Input') -> Completion | None:
         n = the_input.get_argument_position()
         if n == 1:
             args = [
@@ -264,37 +278,44 @@ class CompletionCore:
         elif n == 2:
             args = [key for key in self.core.key_func]
         else:
-            return False
+            return None
 
         return Completion(the_input.new_completion, args, n, '', quotify=False)
 
-    def message(self, the_input):
+    def message(self, the_input: 'Input') -> Completion | None:
         """Completion for /message"""
         n = the_input.get_argument_position(quoted=True)
         if n >= 2:
-            return False
-        online = []
-        offline = []
-        for jid in sorted(roster.jids()):
-            if len(roster[jid]) > 0:
+            return None
+        online: list[str] = []
+        offline: list[str] = []
+        for jid in sorted((str(jid) for jid in roster.jids())):
+            if len(roster.contacts[jid]) > 0:
                 online.append(jid)
             else:
                 offline.append(jid)
         return Completion(
             the_input.new_completion, online + offline, 1, '', quotify=True)
 
-    def invite(self, the_input):
+    def invite(self, the_input: 'Input') -> Completion | None:
         """Completion for /invite"""
         n = the_input.get_argument_position(quoted=True)
         if n == 1:
-            comp = reduce(lambda x, y: x + [i.jid for i in y],
-                          (roster[jid].resources for jid in roster.jids()
-                           if len(roster[jid])), [])
+            comp: list[str] = reduce(
+                lambda x, y: x + [str(i.jid) for i in y],
+                (
+                    roster.contacts[jid].resources for jid in roster.jids()
+                    if len(roster.contacts[jid])
+                ),
+                [],
+            )
             comp = sorted(comp)
-            bares = sorted(roster[contact].bare_jid
-                           for contact in roster.jids()
-                           if len(roster[contact]))
-            off = sorted(jid for jid in roster.jids() if jid not in bares)
+            bares = sorted(
+                str(roster.contacts[contact].bare_jid)
+                for contact in roster.jids()
+                if len(roster.contacts[contact])
+            )
+            off = sorted(str(jid) for jid in roster.jids() if jid not in bares)
             comp = comp + bares + off
             return Completion(the_input.new_completion, comp, n, quotify=True)
         elif n == 2:
@@ -305,41 +326,47 @@ class CompletionCore:
             rooms.sort()
             return Completion(
                 the_input.new_completion, rooms, n, '', quotify=True)
+        return None
 
-    def impromptu(self, the_input):
+    def impromptu(self, the_input: 'Input') -> Completion:
         """Completion for /impromptu"""
         n = the_input.get_argument_position(quoted=True)
         onlines = []
         offlines = []
         for barejid in roster.jids():
-            if len(roster[barejid]):
-                onlines.append(barejid)
+            if len(roster.contacts[barejid]):
+                onlines.append(str(barejid))
             else:
-                offlines.append(barejid)
+                offlines.append(str(barejid))
         comp = sorted(onlines) + sorted(offlines)
         return Completion(the_input.new_completion, comp, n, quotify=True)
 
-    def last_activity(self, the_input):
+    def last_activity(self, the_input: 'Input') -> Completion | None:
         """
         Completion for /last_activity <jid>
         """
         n = the_input.get_argument_position(quoted=False)
         if n >= 2:
-            return False
-        comp = reduce(lambda x, y: x + [i.jid for i in y],
-                      (roster[jid].resources for jid in roster.jids()
-                       if len(roster[jid])), [])
+            return None
+        comp: list[str] = reduce(
+            lambda x, y: x + [str(i.jid) for i in y],
+            (
+                roster.contacts[jid].resources for jid in roster.jids()
+                if len(roster.contacts[jid])
+            ),
+            [],
+        )
         return Completion(
             the_input.new_completion, sorted(comp), 1, '', quotify=False)
 
-    def server_cycle(self, the_input):
+    def server_cycle(self, the_input: 'Input') -> Completion:
         """Completion for /server_cycle"""
         serv_list = set()
         for tab in self.core.get_tabs(tabs.MucTab):
             serv_list.add(tab.jid.server)
         return Completion(the_input.new_completion, sorted(serv_list), 1, ' ')
 
-    def set(self, the_input):
+    def set(self, the_input: 'Input') -> Completion | None:
         """Completion for /set"""
         args = common.shell_split(the_input.text)
         n = the_input.get_argument_position(quoted=True)
@@ -357,9 +384,9 @@ class CompletionCore:
                     for section in plugin.config.sections()
                 ]
             else:
-                end_list = set(config.options('Poezio'))
-                end_list.update(config.default.get('Poezio', {}))
-                end_list = list(end_list)
+                end_set = set(config.options('Poezio'))
+                end_set.update(config.default.get('Poezio', {}))
+                end_list = list(end_set)
                 end_list.sort()
         elif n == 2:
             if '|' in args[1]:
@@ -368,11 +395,11 @@ class CompletionCore:
                     return Completion(
                         the_input.new_completion, [''], n, quotify=True)
                 plugin = self.core.plugin_manager.plugins[plugin_name]
-                end_list = set(plugin.config.options(section or plugin_name))
+                end_set = set(plugin.config.options(section or plugin_name))
                 if plugin.config.default:
-                    end_list.update(
+                    end_set.update(
                         plugin.config.default.get(section or plugin_name, {}))
-                end_list = list(end_list)
+                end_list = list(end_set)
                 end_list.sort()
             elif not config.has_option('Poezio', args[1]):
                 if config.has_section(args[1]):
@@ -400,10 +427,10 @@ class CompletionCore:
                 else:
                     end_list = [str(config.get(args[2], '', args[1])), '']
         else:
-            return False
+            return None
         return Completion(the_input.new_completion, end_list, n, quotify=True)
 
-    def set_default(self, the_input):
+    def set_default(self, the_input: 'Input') -> Completion | None:
         """ Completion for /set_default
         """
         args = common.shell_split(the_input.text)
@@ -411,10 +438,10 @@ class CompletionCore:
         if n >= len(args):
             args.append('')
         if n == 1 or (n == 2 and config.has_section(args[1])):
-            return Completion(self.set, the_input)
-        return False
+            return self.set(the_input)
+        return None
 
-    def toggle(self, the_input):
+    def toggle(self, the_input: 'Input') -> Completion:
         "Completion for /toggle"
         return Completion(
             the_input.new_completion,
@@ -422,13 +449,13 @@ class CompletionCore:
             1,
             quotify=False)
 
-    def bookmark_local(self, the_input):
+    def bookmark_local(self, the_input: 'Input') -> Completion | None:
         """Completion for /bookmark_local"""
         n = the_input.get_argument_position(quoted=True)
         args = common.shell_split(the_input.text)
 
         if n >= 2:
-            return False
+            return None
         if len(args) == 1:
             args.append('')
         try:
@@ -443,7 +470,7 @@ class CompletionCore:
             'USER') else 'poezio'
         nick = config.getstr('default_nick')
         if not nick:
-            if default not in nicks:
+            if default and default not in nicks:
                 nicks.append(default)
         else:
             if nick not in nicks:
@@ -452,7 +479,7 @@ class CompletionCore:
         return Completion(
             the_input.new_completion, jids_list, 1, quotify=True)
 
-    def block(self, the_input) -> Optional[Completion]:
+    def block(self, the_input: 'Input') -> Completion | None:
         """
         Completion for /block
         """
@@ -474,12 +501,12 @@ class CompletionCore:
                 the_input.new_completion, jids, 1, '', quotify=False)
         return None
 
-    def unblock(self, the_input) -> Optional[Completion]:
+    def unblock(self, the_input: 'Input') -> Completion | None:
         """
         Completion for /unblock
         """
 
-        def on_result(iq):
+        def on_result(iq: Iq) -> Completion | None:
             if iq['type'] == 'error':
                 return None
             comp = sorted(str(item['jid']) for item in iq['blocklist']['items'])

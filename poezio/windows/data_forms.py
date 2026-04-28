@@ -11,6 +11,15 @@ from poezio.windows.base_wins import Win
 from poezio.windows.inputs import Input
 
 from poezio.theming import to_curses_attr, get_theme
+from slixmpp.plugins.xep_0004.stanza import Form, FormField
+
+from typing import TypedDict
+
+
+class InputDict(TypedDict):
+    label: 'ColoredLabel'
+    description: str
+    input: 'FieldTypes'
 
 
 class FieldInput:
@@ -19,27 +28,16 @@ class FieldInput:
     in addition with windows.Input or any relevant class from the
     'windows' library.
     """
-
-    # XXX: This conflicts with Win in the FieldInputMixin.
-    # __slots__ = ('_field', 'color')
-
-    def __init__(self, field):
-        self._field = field
-        self.color = get_theme().COLOR_NORMAL_TEXT
-
-    def update_field_value(self, value):
-        raise NotImplementedError
-
-    def is_dummy(self):
+    def is_dummy(self) -> bool:
         return False
 
-    def reply(self):
+    def reply(self) -> None:
         """
         Set the correct response value in the field
         """
         raise NotImplementedError
 
-    def get_help_message(self):
+    def get_help_message(self) -> str:
         """
         Should return a string explaining the keys of the input.
         Will be displayed at each refresh on a line at the bottom of the tab.
@@ -47,39 +45,78 @@ class FieldInput:
         return ''
 
 
-class FieldInputMixin(FieldInput, Win):
+class FieldInputWin(Win):
     "Mix both FieldInput and Win"
 
-    __slots__ = ()
+    __slots__ = ('color',)
+    color: tuple[int, int] | tuple[int, int, str]
 
-    def __init__(self, field):
-        FieldInput.__init__(self, field)
+    def __init__(self) -> None:
         Win.__init__(self)
+        self.color = get_theme().COLOR_NORMAL_TEXT
 
-    def resize(self, height, width, y, x):
-        self._resize(height, width, y, x)
+    def is_dummy(self) -> bool:
+        return False
 
-    def set_color(self, color):
+    def set_color(self, color: tuple[int, int] | tuple[int, int, str]) -> None:
         self.color = color
         self.refresh()
+
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
+        raise NotImplementedError()
+
+    def refresh(self) -> None:
+        raise NotImplementedError()
+
+    def reply(self) -> None:
+        """
+        Set the correct response value in the field
+        """
+        raise NotImplementedError
+
+    def get_help_message(self) -> str:
+        """
+        Should return a string explaining the keys of the input.
+        Will be displayed at each refresh on a line at the bottom of the tab.
+        """
+        return ''
+
+
+class DataFormField(FieldInput):
+    """Specialize the field for data forms"""
+    _field: FormField
+
+    def __init__(self, field: FormField) -> None:
+        super().__init__()
+        self._field = field
+
+
+class DataFormFieldWin(FieldInputWin):
+    """Specialize the field for data forms"""
+    _field: FormField
+
+    __slots__ = ('_field',)
+
+    def __init__(self, field: FormField) -> None:
+        super().__init__()
+        self._field = field
 
 
 class ColoredLabel(Win):
     __slots__ = ('text', 'color')
 
-    def __init__(self, text):
+    color: tuple[int, int] | tuple[int, int, str]
+
+    def __init__(self, text: str) -> None:
         self.text = text
         self.color = get_theme().COLOR_NORMAL_TEXT
         Win.__init__(self)
 
-    def resize(self, height, width, y, x):
-        self._resize(height, width, y, x)
-
-    def set_color(self, color):
+    def set_color(self, color: tuple[int, int] | tuple[int, int, str]) -> None:
         self.color = color
         self.refresh()
 
-    def refresh(self):
+    def refresh(self) -> None:
         self._win.erase()
         self._win.attron(to_curses_attr(self.color))
         self.addstr(0, 0, self.text)
@@ -87,41 +124,42 @@ class ColoredLabel(Win):
         self._refresh()
 
 
-class DummyInput(FieldInputMixin):
+class DummyInput(DataFormFieldWin):
     """
     Used for fields that do not require any input ('fixed')
     """
 
     __slots__ = ()
 
-    def __init__(self, field):
-        FieldInputMixin.__init__(self, field)
+    def __init__(self, field: FormField) -> None:
+        DataFormFieldWin.__init__(self, field)
 
-    def do_command(self, *args, **kwargs):
+    def do_command(self, *args, **kwargs) -> bool:
+        return False
+
+    def refresh(self) -> None:
         return
 
-    def refresh(self):
-        return
-
-    def is_dummy(self):
+    def is_dummy(self) -> bool:
         return True
 
 
-class BooleanWin(FieldInputMixin):
+class BooleanWin(DataFormFieldWin):
     __slots__ = ('last_key', 'value')
 
-    def __init__(self, field):
-        FieldInputMixin.__init__(self, field)
+    def __init__(self, field: FormField) -> None:
+        DataFormFieldWin.__init__(self, field)
         self.last_key = 'KEY_RIGHT'
         self.value = bool(field.get_value())
 
-    def do_command(self, key, raw=False):
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
         if key == 'KEY_LEFT' or key == 'KEY_RIGHT':
             self.value = not self.value
             self.last_key = key
         self.refresh()
+        return True
 
-    def refresh(self):
+    def refresh(self) -> None:
         self._win.erase()
         self._win.attron(to_curses_attr(self.color))
         self.addnstr(0, 0, ' ' * (8), self.width)
@@ -135,19 +173,20 @@ class BooleanWin(FieldInputMixin):
         self._win.attroff(to_curses_attr(self.color))
         self._refresh()
 
-    def reply(self):
+    def reply(self) -> None:
         self._field['label'] = ''
         self._field.set_answer(self.value)
 
-    def get_help_message(self):
+    def get_help_message(self) -> str:
         return '← and →: change the value between True and False'
 
 
-class TextMultiWin(FieldInputMixin):
+class TextMultiWin(DataFormFieldWin):
     __slots__ = ('options', 'val_pos', 'edition_input')
+    edition_input: 'Input | None'
 
-    def __init__(self, field):
-        FieldInputMixin.__init__(self, field)
+    def __init__(self, field: FormField) -> None:
+        DataFormFieldWin.__init__(self, field)
         options = field.get_value()
         if isinstance(options, list):
             self.options = options
@@ -162,7 +201,7 @@ class TextMultiWin(FieldInputMixin):
                 self.options = []
         self.options.append('')
 
-    def do_command(self, key, raw=False):
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
         if not self.edition_input:
             if key == 'KEY_LEFT':
                 if self.val_pos > 0:
@@ -171,12 +210,13 @@ class TextMultiWin(FieldInputMixin):
                 if self.val_pos < len(self.options) - 1:
                     self.val_pos += 1
             elif key == '^M':
-                self.edition_input = Input()
-                self.edition_input.color = self.color
-                self.edition_input.resize(self.height, self.width, self.y,
-                                          self.x)
-                self.edition_input.text = self.options[self.val_pos]
-                self.edition_input.key_end()
+                edition_input = Input()
+                self.edition_input = edition_input
+                edition_input.color = self.color
+                edition_input.resize(self.height, self.width, self.y,
+                                     self.x)
+                edition_input.text = self.options[self.val_pos]
+                edition_input.key_end()
         else:
             if key == '^M':
                 self.options[self.val_pos] = self.edition_input.get_text()
@@ -191,8 +231,9 @@ class TextMultiWin(FieldInputMixin):
             else:
                 self.edition_input.do_command(key, raw=raw)
         self.refresh()
+        return True
 
-    def refresh(self):
+    def refresh(self) -> None:
         if not self.edition_input:
             self._win.erase()
             self._win.attron(to_curses_attr(self.color))
@@ -208,11 +249,11 @@ class TextMultiWin(FieldInputMixin):
         else:
             self.edition_input.refresh()
 
-    def reply(self):
+    def reply(self) -> None:
         values = [val for val in self.options if val]
         self._field.set_answer(values)
 
-    def get_help_message(self):
+    def get_help_message(self) -> str:
         if not self.edition_input:
             help_msg = '← and →: browse the available entries. '
             if self.val_pos == len(self.options) - 1:
@@ -224,17 +265,17 @@ class TextMultiWin(FieldInputMixin):
         return help_msg
 
 
-class ListMultiWin(FieldInputMixin):
+class ListMultiWin(DataFormFieldWin):
     __slots__ = ('options', 'val_pos')
 
-    def __init__(self, field):
-        FieldInputMixin.__init__(self, field)
+    def __init__(self, field: FormField) -> None:
+        DataFormFieldWin.__init__(self, field)
         values = field.get_value() or []
         self.options = [[option, True if option['value'] in values else False]
                         for option in field.get_options()]
         self.val_pos = 0
 
-    def do_command(self, key, raw=False):
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
         if key == 'KEY_LEFT':
             if self.val_pos > 0:
                 self.val_pos -= 1
@@ -244,10 +285,11 @@ class ListMultiWin(FieldInputMixin):
         elif key == ' ':
             self.options[self.val_pos][1] = not self.options[self.val_pos][1]
         else:
-            return
+            return True
         self.refresh()
+        return True
 
-    def refresh(self):
+    def refresh(self) -> None:
         self._win.erase()
         self._win.attron(to_curses_attr(self.color))
         self.addnstr(0, 0, ' ' * self.width, self.width)
@@ -263,23 +305,23 @@ class ListMultiWin(FieldInputMixin):
         self._win.attroff(to_curses_attr(self.color))
         self._refresh()
 
-    def reply(self):
+    def reply(self) -> None:
         self._field['label'] = ''
-        self._field.delOptions()
+        self._field.del_options()
         values = [
             option[0]['value'] for option in self.options if option[1] is True
         ]
         self._field.set_answer(values)
 
-    def get_help_message(self):
+    def get_help_message(self) -> str:
         return '←, →: Switch between the value. Space: select or deselect a value'
 
 
-class ListSingleWin(FieldInputMixin):
+class ListSingleWin(DataFormFieldWin):
     __slots__ = ('options', 'val_pos')
 
-    def __init__(self, field):
-        FieldInputMixin.__init__(self, field)
+    def __init__(self, field: FormField) -> None:
+        DataFormFieldWin.__init__(self, field)
         # the option list never changes
         self.options = field.get_options()
         # val_pos is the position of the currently selected option
@@ -288,7 +330,7 @@ class ListSingleWin(FieldInputMixin):
             if field.get_value() == option['value']:
                 self.val_pos = i
 
-    def do_command(self, key, raw=False):
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
         if key == 'KEY_LEFT':
             if self.val_pos > 0:
                 self.val_pos -= 1
@@ -296,10 +338,11 @@ class ListSingleWin(FieldInputMixin):
             if self.val_pos < len(self.options) - 1:
                 self.val_pos += 1
         else:
-            return
+            return True
         self.refresh()
+        return True
 
-    def refresh(self):
+    def refresh(self) -> None:
         self._win.erase()
         self._win.attron(to_curses_attr(self.color))
         self.addnstr(0, 0, ' ' * self.width, self.width)
@@ -313,20 +356,20 @@ class ListSingleWin(FieldInputMixin):
         self._win.attroff(to_curses_attr(self.color))
         self._refresh()
 
-    def reply(self):
+    def reply(self) -> None:
         self._field['label'] = ''
-        self._field.delOptions()
+        self._field.del_options()
         self._field.set_answer(self.options[self.val_pos]['value'])
 
-    def get_help_message(self):
+    def get_help_message(self) -> str:
         return '←, →: Select a value amongst the others'
 
 
-class TextSingleWin(FieldInputMixin, Input):
+class TextSingleWin(DataFormField, Input):
     __slots__ = ('text', 'pos')
 
-    def __init__(self, field):
-        FieldInputMixin.__init__(self, field)
+    def __init__(self, field: FormField) -> None:
+        DataFormField.__init__(self, field)
         Input.__init__(self)
         self.text = field.get_value() if isinstance(field.get_value(), str)\
             else ""
@@ -334,21 +377,21 @@ class TextSingleWin(FieldInputMixin, Input):
         self.view_pos = 0
         self.color = get_theme().COLOR_NORMAL_TEXT
 
-    def reply(self):
+    def reply(self) -> None:
         self._field['label'] = ''
         self._field.set_answer(self.get_text())
 
-    def get_help_message(self):
+    def get_help_message(self) -> str:
         return 'Edit the text'
 
 
 class TextPrivateWin(TextSingleWin):
     __slots__ = ()
 
-    def __init__(self, field):
+    def __init__(self, field: FormField) -> None:
         TextSingleWin.__init__(self, field)
 
-    def rewrite_text(self):
+    def rewrite_text(self) -> None:
         self._win.erase()
         if self.color:
             self._win.attron(to_curses_attr(self.color))
@@ -363,8 +406,11 @@ class TextPrivateWin(TextSingleWin):
             self._win.attroff(to_curses_attr(self.color))
         self._refresh()
 
-    def get_help_message(self):
+    def get_help_message(self) -> str:
         return 'Edit the secret text'
+
+
+FieldTypes = DummyInput | BooleanWin | TextMultiWin | ListMultiWin | ListSingleWin | TextSingleWin | TextPrivateWin
 
 
 class FormWin:
@@ -376,7 +422,7 @@ class FormWin:
     """
     __slots__ = ('_win', 'height', 'width', '_form', 'scroll_pos', 'current_input', 'inputs')
 
-    input_classes = {
+    input_classes: dict[str, type[FieldTypes]] = {
         'boolean': BooleanWin,
         'fixed': DummyInput,
         'jid-multi': TextMultiWin,
@@ -388,15 +434,22 @@ class FormWin:
         'text-single': TextSingleWin,
     }
 
-    def __init__(self, form, height, width, y, x):
+    def __init__(self, form: Form, height: int, width: int, y: int, x: int) -> None:
         self._form = form
-        self._win = base_wins.TAB_WIN.derwin(height, width, y, x)
+        if base_wins.TAB_WIN:
+            win = base_wins.TAB_WIN.derwin(height, width, y, x)
+            if not win:
+                raise ValueError()
+            self._win = win
+        else:
+            raise ValueError()
         self.scroll_pos = 0
         self.current_input = 0
-        self.inputs = []  # dict list
-        for (_name, field) in self._form.getFields().items():
+        self.inputs: list[InputDict] = []  # dict list
+        for (_name, field) in self._form.get_fields().items():
             if field['type'] == 'hidden':
                 continue
+            input_class: type[FieldTypes]
             if field['type'] not in self.input_classes:
                 input_class = TextSingleWin
             else:
@@ -412,16 +465,17 @@ class FormWin:
                 'input': inp
             })
 
-    def resize(self, height, width, y, x):
+    def resize(self, height: int, width: int, y: int, x: int) -> None:
         self.height = height
         self.width = width
-        self._win = base_wins.TAB_WIN.derwin(height, width, y, x)
+        if base_wins.TAB_WIN:
+            self._win = base_wins.TAB_WIN.derwin(height, width, y, x)
         # Adjust the scroll position, if resizing made the window too small
         # for the cursor to be visible
         while self.current_input - self.scroll_pos > self.height - 1:
             self.scroll_pos += 1
 
-    def reply(self):
+    def reply(self) -> None:
         """
         Set the response values in the form, for each field
         from the corresponding input
@@ -434,7 +488,7 @@ class FormWin:
         self._form['title'] = ''
         self._form['instructions'] = ''
 
-    def go_to_next_input(self):
+    def go_to_next_input(self) -> None:
         if not self.inputs:
             return
         if self.current_input == len(self.inputs) - 1:
@@ -466,7 +520,7 @@ class FormWin:
         self.inputs[self.current_input]['label'].set_color(
             theme.COLOR_SELECTED_ROW)
 
-    def go_to_previous_input(self):
+    def go_to_previous_input(self) -> None:
         if not self.inputs:
             return
         if self.current_input == 0:
@@ -496,16 +550,16 @@ class FormWin:
         self.inputs[self.current_input]['label'].set_color(
             theme.COLOR_SELECTED_ROW)
 
-    def on_input(self, key, raw=False):
+    def on_input(self, key: str, raw: bool = False) -> None:
         if not self.inputs:
             return
         self.inputs[self.current_input]['input'].do_command(key, raw=raw)
 
-    def refresh(self):
+    def refresh(self) -> None:
         self._win.erase()
         y = -self.scroll_pos
         i = 0
-        for _name, field in self._form.getFields().items():
+        for _name, field in self._form.get_fields().items():
             if field['type'] == 'hidden':
                 continue
             self.inputs[i]['label'].resize(1, self.width // 2, y + 1, 0)
@@ -530,10 +584,10 @@ class FormWin:
             self.inputs[self.current_input]['label'].set_color(color)
             self.inputs[self.current_input]['label'].refresh()
 
-    def refresh_current_input(self):
+    def refresh_current_input(self) -> None:
         self.inputs[self.current_input]['input'].refresh()
 
-    def get_help_message(self):
+    def get_help_message(self) -> str:
         if (self.inputs and self.current_input < self.height - 1
                 and self.inputs[self.current_input]['input']):
             return self.inputs[self.current_input]['input'].get_help_message()

@@ -99,10 +99,10 @@ and certificate validation.
 
     tls_verify_cert
 
-        **Default value:** ``false``
+        **Default value:** ``true``
 
-        Skip certificate PKI validation (and hostname checking). Useful when testing
-        things out on a local network, dangerous otherwise.
+        If ``false``, skip certificate PKI validation (and hostname checking).
+        Useful when testing things out on a local network, dangerous otherwise.
 
 
 Account

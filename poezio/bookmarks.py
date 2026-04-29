@@ -132,7 +132,7 @@ class Bookmark:
 
     @functools.singledispatchmethod
     @staticmethod
-    def parse(el: ET.Element) -> Bookmark:
+    def parse(el: ET.Element) -> 'Bookmark':
         """
         Generate a Bookmark object from a <conference/> element
         (this is a fallback for raw XML Elements)
@@ -152,7 +152,7 @@ class Bookmark:
 
     @staticmethod
     @parse.register(Conference)
-    def parse_from_stanza(el: Conference) -> Bookmark:
+    def parse_from_stanza(el: Conference) -> 'Bookmark':
         """
         Parse a Conference element into a Bookmark object
         """

@@ -65,11 +65,14 @@ class Win:
         """
         try:
             self._win.addnstr(*args)
-        except Exception as exc:
+        except curses.error:
             # this actually mostly returns ERR, but works.
             # more specifically, when the added string reaches the end
             # of the screen.
-            log.debug('addnstr returned ERR (%s): %s', exc, args)
+            # We actually want addchnstr to avoid curses trying to move the
+            # cursor outside of the screen, but alas it is not implemented
+            # in python curses.
+            pass
 
     @contextmanager
     def colored_text(self, color: Optional[Tuple] = None, attr: Optional[int] = None):

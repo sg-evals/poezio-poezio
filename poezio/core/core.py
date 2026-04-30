@@ -1290,7 +1290,7 @@ class Core:
     ### Opening actions ###
 
     def open_conversation_window(self, jid: JID,
-                                 focus=True) -> ConversationTab:
+                                 focus: bool = True) -> ConversationTab:
         """
         Open a new conversation tab and focus it if needed. If a resource is
         provided, we open a StaticConversationTab, else a
@@ -1308,7 +1308,7 @@ class Core:
         return new_tab
 
     def open_private_window(self, room_name: str, user_nick: str,
-                            focus=True) -> Optional[PrivateTab]:
+                            focus: bool = True) -> Optional[PrivateTab]:
         """
         Open a Private conversation in a MUC and focus if needed.
         """
@@ -1338,7 +1338,7 @@ class Core:
                       nick: str,
                       *,
                       password: Optional[str] = None,
-                      focus=True) -> MucTab:
+                      focus: bool = True) -> MucTab:
         """
         Open a new tab.MucTab containing a muc Room, using the specified nick
         """

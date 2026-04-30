@@ -87,7 +87,7 @@ class Plugin(BasePlugin):
 
     @command_args_parser.quoted(1)
     def command_upload(self, args):
-        if args is None:
+        if not args:
             self.core.command.help('upload')
             return
         filename, = args

@@ -44,7 +44,7 @@ class Plugin(BasePlugin):
 
     @command_args_parser.quoted(2)
     def command_delayed(self, args):
-        if args is None:
+        if not args:
             self.core.command.help('send_delayed')
             return
         delay_str, txt = args

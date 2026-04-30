@@ -14,9 +14,9 @@ import ssl
 from functools import partial
 from os import getenv, path
 from pathlib import Path
-from typing import Dict, Callable, Union
+from typing import Any, Dict, Callable, TYPE_CHECKING
 
-from slixmpp import JID, InvalidJID
+from slixmpp import JID, InvalidJID, Message
 from slixmpp.exceptions import IqError, IqTimeout
 
 from poezio import windows
@@ -30,6 +30,10 @@ from poezio.core.structs import Command, Completion
 from poezio.tabs import DefaultHelpTab, Tab
 from poezio.ui.types import InfoMessage
 
+if TYPE_CHECKING:
+    from poezio.core.core import Core
+    from poezio.windows.inputs import Input
+
 log = logging.getLogger(__name__)
 
 
@@ -40,7 +44,7 @@ class RosterInfoTab(DefaultHelpTab):
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
 
-    def __init__(self, core):
+    def __init__(self, core: 'Core') -> None:
         self.default_help_message = windows.HelpText(
             "Enter commands with “/”. “o”: toggle offline show")
 
@@ -66,7 +70,7 @@ class RosterInfoTab(DefaultHelpTab):
             self.key_func["M-Y"] = self.move_cursor_to_prev_group
             self.key_func["M-[1;5B"] = self.move_cursor_to_next_group
             self.key_func["M-[1;5A"] = self.move_cursor_to_prev_group
-            self.key_func["l"] = self.command_last_activity
+            self.key_func["l"] = lambda: self.command_last_activity("")
             self.key_func["o"] = self.toggle_offline_show
             self.key_func["v"] = self.get_contact_version
             self.key_func["i"] = self.show_contact_info
@@ -140,7 +144,7 @@ class RosterInfoTab(DefaultHelpTab):
         self.update_commands()
         self.update_keys()
 
-    def check_blocking(self, features):
+    def check_blocking(self, features: dict[str, Any]) -> None:
         if 'urn:xmpp:blocking' in features and not self.core.xmpp.anon:
             self.register_command(
                 'list_blocks',
@@ -151,7 +155,7 @@ class RosterInfoTab(DefaultHelpTab):
             self.core.xmpp.add_event_handler('blocked_message',
                                              self.on_blocked_message)
 
-    def check_saslexternal(self, features):
+    def check_saslexternal(self, features: dict[str, Any]) -> None:
         if 'urn:xmpp:saslcert:1' in features and not self.core.xmpp.anon:
             self.register_command(
                 'certs',
@@ -198,11 +202,11 @@ class RosterInfoTab(DefaultHelpTab):
                 completion=self.completion_cert_fetch)
 
     @property
-    def selected_row(self) -> Union[Contact, Resource]:
+    def selected_row(self) -> Contact | Resource | RosterGroup | None:
         return self.roster_win.get_selected_row()
 
     @command_args_parser.ignored
-    async def command_certs(self):
+    async def command_certs(self) -> None:
         """
         /certs
         """
@@ -218,7 +222,8 @@ class RosterInfoTab(DefaultHelpTab):
             certs.append((item['name'], users))
 
         if not certs:
-            return self.information('No certificates found', 'Info')
+            self.information('No certificates found', 'Info')
+            return
         msg = 'Certificates:\n'
         msg += '\n'.join(
             (('  %s%s' % (item[0] + (': ' if item[1] else ''), item[1]))
@@ -226,7 +231,7 @@ class RosterInfoTab(DefaultHelpTab):
         self.information(msg, 'Info')
 
     @command_args_parser.quoted(2, 1)
-    async def command_cert_add(self, args):
+    async def command_cert_add(self, args: list[str] | None) -> None:
         """
         /cert_add <name> <certfile> [cert-management]
         """
@@ -246,24 +251,17 @@ class RosterInfoTab(DefaultHelpTab):
             )
             return
 
+        bool_management = True
         if len(args) > 2:
             management = args[2]
-            if management:
-                management = management.lower()
-                if management not in ('false', '0'):
-                    management = True
-                else:
-                    management = False
-            else:
-                management = False
-        else:
-            management = True
+            if not management or management.lower() in ('false', '0'):
+                bool_management = False
 
         try:
             await self.core.xmpp.plugin['xep_0257'].add_cert(
                 name,
                 crt,
-                allow_management=management
+                allow_management=bool_management
             )
             self.information('Certificate added.', 'Info')
         except (IqError, IqTimeout):
@@ -272,21 +270,22 @@ class RosterInfoTab(DefaultHelpTab):
                 'Error',
             )
 
-    def completion_cert_add(self, the_input):
+    def completion_cert_add(self, the_input: 'Input') -> Completion | None:
         """
         completion for /cert_add <name> <path> [management]
         """
         n = the_input.get_argument_position()
         log.debug('%s %s %s', the_input.text, n, the_input.pos)
         if n == 1:
-            return
+            return None
         elif n == 2:
             return self.completion_file(2, the_input)
         elif n == 3:
             return Completion(the_input.new_completion, ['true', 'false'], n)
+        return None
 
     @command_args_parser.quoted(1)
-    async def command_cert_disable(self, args):
+    async def command_cert_disable(self, args: list[str] | None) -> None:
         """
         /cert_disable <name>
         """
@@ -303,7 +302,7 @@ class RosterInfoTab(DefaultHelpTab):
             )
 
     @command_args_parser.quoted(1)
-    async def command_cert_revoke(self, args):
+    async def command_cert_revoke(self, args: list[str] | None) -> None:
         """
         /cert_revoke <name>
         """
@@ -320,7 +319,7 @@ class RosterInfoTab(DefaultHelpTab):
             )
 
     @command_args_parser.quoted(2)
-    async def command_cert_fetch(self, args):
+    async def command_cert_fetch(self, args: list[str] | None) -> None:
         """
         /cert_fetch <name> <path>
         """
@@ -337,30 +336,32 @@ class RosterInfoTab(DefaultHelpTab):
                 'Error',
             )
             return
-        cert = None
+        bytes_cert = None
         for item in iq['sasl_certs']['items']:
             if item['name'] == name:
-                cert = base64.b64decode(item['x509cert'])
+                bytes_cert = base64.b64decode(item['x509cert'])
                 break
-        if not cert:
-            return self.information('Certificate not found.', 'Info')
-        cert = ssl.DER_cert_to_PEM_cert(cert)
+        if not bytes_cert:
+            self.information('Certificate not found.', 'Info')
+            return
+        cert = ssl.DER_cert_to_PEM_cert(bytes_cert)
         with open(path, 'w') as fd:
             fd.write(cert)
         self.information('File stored at %s' % path, 'Info')
 
-    def completion_cert_fetch(self, the_input):
+    def completion_cert_fetch(self, the_input: 'Input') -> Completion | None:
         """
         completion for /cert_fetch <name> <path>
         """
         n = the_input.get_argument_position()
         log.debug('%s %s %s', the_input.text, n, the_input.pos)
         if n == 1:
-            return
+            return None
         elif n == 2:
             return self.completion_file(2, the_input)
+        return None
 
-    def on_blocked_message(self, message):
+    def on_blocked_message(self, message: Message) -> None:
         """
         When we try to send a message to a blocked contact
         """
@@ -369,21 +370,22 @@ class RosterInfoTab(DefaultHelpTab):
             log.debug('Received message from nonexistent tab: %s',
                       message['from'])
             return
-        message = 'Cannot send message to %(jid)s: contact blocked' % {
+        msg = 'Cannot send message to %(jid)s: contact blocked' % {
             'jid': message['from'],
         }
-        tab.add_message(InfoMessage(message))
+        tab.add_message(InfoMessage(msg))
 
     @command_args_parser.ignored
-    async def command_list_blocks(self):
+    async def command_list_blocks(self) -> None:
         """
         /list_blocks
         """
         try:
             iq = await self.core.xmpp.plugin['xep_0191'].get_blocked()
         except (IqError, IqTimeout):
-            return self.information(
+            self.information(
                 'Could not retrieve the blocklist.', 'Error')
+            return
         s = 'List of blocked JIDs:\n'
         items = (str(item['jid']) for item in iq['blocklist']['items'])
         jids = '\n'.join(items)
@@ -394,18 +396,19 @@ class RosterInfoTab(DefaultHelpTab):
         self.information(s, 'Info')
 
     @command_args_parser.ignored
-    def command_disconnect(self):
+    def command_disconnect(self) -> None:
         """
         /disconnect
         """
         self.core.disconnect()
 
     @command_args_parser.quoted(0, 1)
-    def command_last_activity(self, args):
+    def command_last_activity(self, args: list[str]) -> None:
         """
         /activity [jid]
         """
         item = self.roster_win.selected_row
+        jid: str | JID
         if args:
             jid = args[0]
         elif isinstance(item, Contact):
@@ -415,9 +418,11 @@ class RosterInfoTab(DefaultHelpTab):
         else:
             self.information('No JID selected.', 'Error')
             return
-        self.core.command.last_activity(jid)
+        self.core.register_task(
+            self.core.command.last_activity(str(jid))
+        )
 
-    def resize(self):
+    def resize(self) -> None:
         self.need_resize = False
         if self.size.tab_degrade_x:
             display_info = False
@@ -460,7 +465,7 @@ class RosterInfoTab(DefaultHelpTab):
         self.input.resize(1, self.width, self.height - 1, 0)
         self.default_help_message.resize(1, self.width, self.height - 1, 0)
 
-    def completion_file(self, complete_number, the_input):
+    def completion_file(self, complete_number: int, the_input: 'Input') -> Completion | None:
         """
         Generic quoted completion for files/paths
         (use functools.partial to use directly as a completion
@@ -500,9 +505,10 @@ class RosterInfoTab(DefaultHelpTab):
 
             return Completion(
                 the_input.new_completion, end_list, n, quotify=True)
+        return None
 
     @command_args_parser.ignored
-    def command_clear(self):
+    def command_clear(self) -> None:
         """
         /clear
         """
@@ -514,10 +520,13 @@ class RosterInfoTab(DefaultHelpTab):
 
     @deny_anonymous
     @command_args_parser.quoted(1)
-    async def command_password(self, args):
+    async def command_password(self, args: list[str] | None) -> None:
         """
         /password <password>
         """
+        if not args:
+            self.information('No password provided.', 'Error')
+            return
         try:
             await self.core.xmpp.plugin['xep_0077'].change_password(
                 args[0]
@@ -533,14 +542,14 @@ class RosterInfoTab(DefaultHelpTab):
 
     @deny_anonymous
     @command_args_parser.quoted(1, 1)
-    async def command_name(self, args):
+    async def command_name(self, args: list[str] | None) -> None:
         """
         Set a name for the specified JID in your roster
         """
-        if args is None:
+        if not args:
             return self.core.command.help('name')
         try:
-            jid = JID(args[0]).bare
+            jid = JID(JID(args[0]).bare)
         except InvalidJID:
             self.information(f'Invalid JID: {args[0]}', 'Error')
             return
@@ -556,23 +565,26 @@ class RosterInfoTab(DefaultHelpTab):
             groups.remove('none')
         subscription = contact.subscription
         try:
-            await self.core.xmpp.update_roster(
+            update_roster = self.core.xmpp.update_roster(
                 jid,
                 name=name,
                 groups=groups,
                 subscription=subscription
             )
+            if update_roster:
+                await update_roster
         except (IqError, IqTimeout):
             self.information('The name could not be set.', 'Error')
 
     @deny_anonymous
     @command_args_parser.quoted(1, 1)
-    async def command_groupadd(self, args):
+    async def command_groupadd(self, args: list[str] | None) -> None:
         """
         Add the specified JID to the specified group
         """
-        if args is None:
+        if not args:
             return self.core.command.help('groupadd')
+        jid: str | JID
         if len(args) == 1:
             group = args[0]
             item = self.roster_win.selected_row
@@ -581,7 +593,8 @@ class RosterInfoTab(DefaultHelpTab):
             elif isinstance(item, Resource):
                 jid = item.jid
             else:
-                return self.core.command.help('groupadd')
+                self.core.command.help('groupadd')
+                return
         else:
             try:
                 jid = JID(args[0]).bare
@@ -611,23 +624,25 @@ class RosterInfoTab(DefaultHelpTab):
         subscription = contact.subscription
 
         try:
-            await self.core.xmpp.update_roster(
-                jid,
+            update_roster = self.core.xmpp.update_roster(
+                JID(jid),
                 name=name,
                 groups=new_groups,
                 subscription=subscription,
             )
-            roster.update_contact_groups(jid)
+            if update_roster:
+                await update_roster
+            roster.update_contact_groups(str(jid))
         except (IqError, IqTimeout):
             self.information('The group could not be set.', 'Error')
 
     @deny_anonymous
     @command_args_parser.quoted(3)
-    async def command_groupmove(self, args):
+    async def command_groupmove(self, args: list[str] | None) -> None:
         """
         Remove the specified JID from the first specified group and add it to the second one
         """
-        if args is None:
+        if not args:
             return self.core.command.help('groupmove')
         try:
             jid = JID(args[0]).bare
@@ -671,24 +686,27 @@ class RosterInfoTab(DefaultHelpTab):
         name = contact.name
         subscription = contact.subscription
         try:
-            await self.core.xmpp.update_roster(
-                jid,
+            update_roster = self.core.xmpp.update_roster(
+                JID(jid),
                 name=name,
                 groups=new_groups,
                 subscription=subscription,
             )
+            if update_roster:
+                await update_roster
             roster.update_contact_groups(contact)
         except (IqError, IqTimeout):
             self.information('The group could not be set', 'Error')
 
     @deny_anonymous
     @command_args_parser.quoted(2)
-    async def command_groupremove(self, args):
+    async def command_groupremove(self, args: list[str] | None) -> None:
         """
         Remove the specified JID from the specified group
         """
-        if args is None:
-            return self.core.command.help('groupremove')
+        if not args:
+            self.core.command.help('groupremove')
+            return
 
         try:
             jid = JID(args[0]).bare
@@ -717,19 +735,21 @@ class RosterInfoTab(DefaultHelpTab):
         name = contact.name
         subscription = contact.subscription
         try:
-            self.core.xmpp.update_roster(
-                jid,
+            update_roster = self.core.xmpp.update_roster(
+                JID(jid),
                 name=name,
                 groups=new_groups,
                 subscription=subscription,
             )
+            if update_roster:
+                await update_roster
             roster.update_contact_groups(jid)
         except (IqError, IqTimeout):
             self.information('The group could not be set')
 
     @deny_anonymous
     @command_args_parser.quoted(0, 1)
-    def command_import(self, args):
+    def command_import(self, args: list[str]) -> None:
         """
         Import the contacts
         """
@@ -737,9 +757,9 @@ class RosterInfoTab(DefaultHelpTab):
             if args[0].startswith('/'):
                 filepath = args[0]
             else:
-                filepath = path.join(getenv('HOME'), args[0])
+                filepath = path.join(getenv('HOME', ''), args[0])
         else:
-            filepath = path.join(getenv('HOME'), 'poezio_contacts')
+            filepath = path.join(getenv('HOME', ''), 'poezio_contacts')
         if not path.isfile(filepath):
             self.information('The file %s does not exist' % filepath,
                              'Error')
@@ -758,7 +778,7 @@ class RosterInfoTab(DefaultHelpTab):
 
     @deny_anonymous
     @command_args_parser.quoted(0, 1)
-    def command_export(self, args):
+    def command_export(self, args: list[str]) -> None:
         """
         Export the contacts
         """
@@ -766,9 +786,9 @@ class RosterInfoTab(DefaultHelpTab):
             if args[0].startswith('/'):
                 filepath = args[0]
             else:
-                filepath = path.join(getenv('HOME'), args[0])
+                filepath = path.join(getenv('HOME', ''), args[0])
         else:
-            filepath = path.join(getenv('HOME'), 'poezio_contacts')
+            filepath = path.join(getenv('HOME', ''), 'poezio_contacts')
         if path.isfile(filepath):
             self.information('The file already exists', 'Error')
             return
@@ -783,25 +803,25 @@ class RosterInfoTab(DefaultHelpTab):
                 'Info',
             )
 
-    def completion_remove(self, the_input):
+    def completion_remove(self, the_input: 'Input') -> Completion:
         """
         Completion for /remove
         """
-        jids = [jid for jid in roster.jids()]
+        jids = [str(jid) for jid in roster.jids()]
         return Completion(the_input.auto_completion, jids, '', quotify=False)
 
-    def completion_name(self, the_input):
+    def completion_name(self, the_input: 'Input') -> Completion | None:
         """Completion for /name"""
         n = the_input.get_argument_position()
         if n == 1:
-            jids = [jid for jid in roster.jids()]
+            jids = [str(jid) for jid in roster.jids()]
             return Completion(the_input.new_completion, jids, n, quotify=True)
-        return False
+        return None
 
-    def completion_groupadd(self, the_input):
+    def completion_groupadd(self, the_input: 'Input') -> Completion | None:
         n = the_input.get_argument_position()
         if n == 1:
-            jids = sorted(jid for jid in roster.jids())
+            jids = sorted(str(jid) for jid in roster.jids())
             return Completion(
                 the_input.new_completion, jids, n, '', quotify=True)
         elif n == 2:
@@ -809,19 +829,19 @@ class RosterInfoTab(DefaultHelpTab):
                 group for group in roster.groups if group != 'none')
             return Completion(
                 the_input.new_completion, groups, n, '', quotify=True)
-        return False
+        return None
 
-    def completion_groupmove(self, the_input):
+    def completion_groupmove(self, the_input: 'Input') -> Completion | None:
         args = shell_split(the_input.text)
         n = the_input.get_argument_position()
         if n == 1:
-            jids = sorted(jid for jid in roster.jids())
+            jids = sorted(str(jid) for jid in roster.jids())
             return Completion(
                 the_input.new_completion, jids, n, '', quotify=True)
         elif n == 2:
             contact = roster[args[1]]
             if not contact:
-                return False
+                return None
             groups = list(contact.groups)
             if 'none' in groups:
                 groups.remove('none')
@@ -831,19 +851,19 @@ class RosterInfoTab(DefaultHelpTab):
             groups = sorted(group for group in roster.groups)
             return Completion(
                 the_input.new_completion, groups, n, '', quotify=True)
-        return False
+        return None
 
-    def completion_groupremove(self, the_input):
+    def completion_groupremove(self, the_input: 'Input') -> Completion | None:
         args = shell_split(the_input.text)
         n = the_input.get_argument_position()
         if n == 1:
-            jids = sorted(jid for jid in roster.jids())
+            jids = sorted(str(jid) for jid in roster.jids())
             return Completion(
                 the_input.new_completion, jids, n, '', quotify=True)
         elif n == 2:
             contact = roster[args[1]]
             if contact is None:
-                return False
+                return None
             groups = sorted(contact.groups)
             try:
                 groups.remove('none')
@@ -851,9 +871,9 @@ class RosterInfoTab(DefaultHelpTab):
                 pass
             return Completion(
                 the_input.new_completion, groups, n, '', quotify=True)
-        return False
+        return None
 
-    def refresh(self):
+    def refresh(self) -> None:
         if self.need_resize:
             self.resize()
         log.debug('  TAB   Refresh: %s', self.__class__.__name__)
@@ -867,29 +887,32 @@ class RosterInfoTab(DefaultHelpTab):
             self.information_win.refresh()
             if display_contact_win:
                 row = self.roster_win.get_selected_row()
-                self.contact_info_win.refresh(row)
-                if isinstance(row, Contact):
-                    self.avatar_win.refresh(row.avatar)
-                else:
-                    self.avatar_win.refresh(None)
+                if row:
+                    self.contact_info_win.refresh(row)
+                    if isinstance(row, Contact):
+                        self.avatar_win.refresh(row.avatar)
+                    else:
+                        self.avatar_win.refresh(None)
         self.refresh_tab_win()
         self.input.refresh()
 
     def on_input(self, key: str, raw: bool) -> None:
+        selected_row = None
         if key == '^M':
             selected_row = self.roster_win.get_selected_row()
         res = self.input.do_command(key, raw=raw)
         if res:
             return
         if key == '^M':
-            self.core.on_roster_enter_key(selected_row)
+            if selected_row:
+                self.core.on_roster_enter_key(selected_row)
             return
         elif not raw and key in self.key_func:
             self.key_func[key]()
             return
 
     @refresh_wrapper.conditional
-    def toggle_offline_show(self):
+    def toggle_offline_show(self) -> bool:
         """
         Show or hide offline contacts
         """
@@ -904,10 +927,10 @@ class RosterInfoTab(DefaultHelpTab):
             )
         return True
 
-    def on_lose_focus(self):
+    def on_lose_focus(self) -> None:
         self.state = 'normal'
 
-    def on_gain_focus(self):
+    def on_gain_focus(self) -> None:
         self.state = 'current'
         if isinstance(self.input, windows.HelpText):
             curses.curs_set(0)
@@ -915,57 +938,57 @@ class RosterInfoTab(DefaultHelpTab):
             curses.curs_set(1)
 
     @refresh_wrapper.conditional
-    def move_cursor_down(self):
+    def move_cursor_down(self) -> bool:
         if isinstance(self.input,
                       windows.Input) and not self.input.history_disabled:
-            return
+            return False
         return self.roster_win.move_cursor_down()
 
     @refresh_wrapper.conditional
-    def move_cursor_up(self):
+    def move_cursor_up(self) -> bool:
         if isinstance(self.input,
                       windows.Input) and not self.input.history_disabled:
-            return
+            return False
         return self.roster_win.move_cursor_up()
 
-    def move_cursor_to_prev_contact(self):
+    def move_cursor_to_prev_contact(self) -> None:
         self.roster_win.move_cursor_up()
         while not isinstance(self.roster_win.get_selected_row(), Contact):
             if not self.roster_win.move_cursor_up():
                 break
         self.roster_win.refresh(roster)
 
-    def move_cursor_to_next_contact(self):
+    def move_cursor_to_next_contact(self) -> None:
         self.roster_win.move_cursor_down()
         while not isinstance(self.roster_win.get_selected_row(), Contact):
             if not self.roster_win.move_cursor_down():
                 break
         self.roster_win.refresh(roster)
 
-    def move_cursor_to_prev_group(self):
+    def move_cursor_to_prev_group(self) -> None:
         self.roster_win.move_cursor_up()
         while not isinstance(self.roster_win.get_selected_row(), RosterGroup):
             if not self.roster_win.move_cursor_up():
                 break
         self.roster_win.refresh(roster)
 
-    def move_cursor_to_next_group(self):
+    def move_cursor_to_next_group(self) -> None:
         self.roster_win.move_cursor_down()
         while not isinstance(self.roster_win.get_selected_row(), RosterGroup):
             if not self.roster_win.move_cursor_down():
                 break
         self.roster_win.refresh(roster)
 
-    def on_scroll_down(self):
+    def on_scroll_down(self) -> bool:
         return self.roster_win.move_cursor_down(self.height // 2)
 
-    def on_scroll_up(self):
+    def on_scroll_up(self) -> bool:
         return self.roster_win.move_cursor_up(self.height // 2)
 
     @refresh_wrapper.conditional
-    def on_space(self):
+    def on_space(self) -> bool:
         if isinstance(self.input, windows.Input):
-            return
+            return False
         selected_row = self.roster_win.get_selected_row()
         if isinstance(selected_row, RosterGroup):
             selected_row.toggle_folded()
@@ -986,20 +1009,24 @@ class RosterInfoTab(DefaultHelpTab):
             return True
         return False
 
-    def get_contact_version(self):
+    def get_contact_version(self) -> None:
         """
         Show the versions of the resource(s) currently selected
         """
         selected_row = self.roster_win.get_selected_row()
         if isinstance(selected_row, Contact):
             for resource in selected_row.resources:
-                self.core.command.version(str(resource.jid))
+                self.core.register_task(
+                    self.core.command.version(str(resource.jid))
+                )
         elif isinstance(selected_row, Resource):
-            self.core.command.version(str(selected_row.jid))
+            self.core.register_task(
+                self.core.command.version(str(selected_row.jid))
+            )
         else:
             self.information('Nothing to get versions from', 'Info')
 
-    def show_contact_info(self):
+    def show_contact_info(self) -> None:
         """
         Show the contact info (resource number, status, presence, etc)
         when 'i' is pressed.
@@ -1033,7 +1060,7 @@ class RosterInfoTab(DefaultHelpTab):
         if msg:
             self.information(msg, 'Info')
 
-    def change_contact_name(self):
+    def change_contact_name(self) -> None:
         """
         Auto-fill a /name command when 'n' is pressed
         """
@@ -1041,7 +1068,7 @@ class RosterInfoTab(DefaultHelpTab):
         if isinstance(selected_row, Contact):
             jid = selected_row.bare_jid
         elif isinstance(selected_row, Resource):
-            jid = JID(selected_row.jid).bare
+            jid = JID(JID(selected_row.jid).bare)
         else:
             return
         self.on_slash()
@@ -1050,7 +1077,7 @@ class RosterInfoTab(DefaultHelpTab):
         self.input.refresh()
 
     @refresh_wrapper.always
-    def start_search(self):
+    def start_search(self) -> bool:
         """
         Start the search. The input should appear with a short instruction
         in it.
@@ -1066,7 +1093,7 @@ class RosterInfoTab(DefaultHelpTab):
         return True
 
     @refresh_wrapper.always
-    def start_search_slow(self):
+    def start_search_slow(self) -> bool:
         curses.curs_set(1)
         self.input = windows.CommandInput("[Search]", self.on_search_terminate,
                                           self.on_search_terminate,
@@ -1088,18 +1115,18 @@ class RosterInfoTab(DefaultHelpTab):
         return False
 
     @refresh_wrapper.always
-    def on_search_terminate(self, txt):
+    def on_search_terminate(self, txt: str) -> bool:
         curses.curs_set(0)
         roster.contact_filter = roster.DEFAULT_FILTER
         self.reset_help_message()
         roster.modified()
         return True
 
-    def on_close(self):
+    def on_close(self) -> None:
         return
 
 
-def diffmatch(search, string):
+def diffmatch(search: str, string: str) -> bool:
     """
     Use difflib and a loop to check if search_pattern can
     be 'almost' found INSIDE a string.

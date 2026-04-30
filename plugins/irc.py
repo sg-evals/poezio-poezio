@@ -230,7 +230,7 @@ class Plugin(BasePlugin):
         Open a private conversation with the given nickname, on the current IRC
         server.
         """
-        if args is None:
+        if not args:
             self.core.command.help('irc_query')
             return
         current_tab_info = self.get_current_tab_irc_info()

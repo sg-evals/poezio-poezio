@@ -75,7 +75,7 @@ class Plugin(BasePlugin):
 
     @command_args_parser.quoted(1, 3)
     async def command_disco(self, args):
-        if args is None:
+        if not args:
             self.core.command.help('disco')
             return
         if len(args) == 1:

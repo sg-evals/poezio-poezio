@@ -13,7 +13,7 @@ import os
 import signal
 
 
-def test_curses():
+def test_curses() -> bool:
     """
     Check if the system ncurses linked with python has unicode capabilities.
     """
@@ -36,7 +36,7 @@ Poezio is currently unable to read your input or draw its interface properly,\
     return False
 
 
-def test_env():
+def test_env() -> bool:
     """
     Check if the environment has the right variables set
     """
@@ -51,7 +51,7 @@ def test_env():
     return True
 
 
-def test_unicode():
+def test_unicode() -> bool:
     from poezio import poopt
     try:
         poopt.wcswidth('✔')
@@ -68,7 +68,7 @@ Poezio is unable to display characters properly, so it will now exit.""")
     return True
 
 
-def main():
+def main() -> None:
     """
     Entry point.
     """

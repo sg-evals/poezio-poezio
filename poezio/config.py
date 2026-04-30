@@ -17,7 +17,7 @@ import sys
 
 from configparser import RawConfigParser, NoOptionError, NoSectionError
 from pathlib import Path
-from typing import Dict, List, Optional, Union, Tuple, cast, Any
+from typing import Dict, List, Optional, Union, Tuple, cast, Any, TypedDict
 
 from poezio import xdg
 from slixmpp import JID, InvalidJID
@@ -608,11 +608,15 @@ def get_image_cache() -> Optional[Path]:
     return xdg.CACHE_HOME / 'images'
 
 
-def check_config():
+def check_config() -> None:
     """
     Check the config file and print results
     """
-    result = {'missing': [], 'changed': []}
+    class ResultDict(TypedDict):
+        missing: list[str]
+        changed: list[tuple[str, Any, Any]]
+
+    result: ResultDict = {'missing': [], 'changed': []}
     for option in DEFAULT_CONFIG['Poezio']:
         value = config.get(option)
         if value != DEFAULT_CONFIG['Poezio'][option]:
@@ -641,7 +645,7 @@ def check_config():
             print('    \033[31m%s\033[0m' % option)
 
 
-def create_global_config(filename):
+def create_global_config(filename: Path) -> None:
     "Create the global config object, or crash"
     try:
         global config
@@ -654,7 +658,7 @@ def create_global_config(filename):
         sys.exit(1)
 
 
-def setup_logging(debug_file=''):
+def setup_logging(debug_file: str = '') -> None:
     "Change the logging config according to the cmdline options and config"
     global LOG_DIR
     LOG_DIR = config.get('log_dir')
@@ -688,13 +692,27 @@ def setup_logging(debug_file=''):
         logging.disable(logging.NOTSET)
 
     if logging_config['root']['handlers']:
-        logging.config.dictConfig(logging_config)
+        logging.config.dictConfig(cast(dict[str, Any], logging_config))
     else:
         logging.disable(logging.ERROR)
         logging.basicConfig(level=logging.CRITICAL)
 
 
-LOGGING_CONFIG = {
+class RootConfig(TypedDict):
+    handlers: list[str]
+    propagate: bool
+    level: str
+
+
+class LoggingConfig(TypedDict):
+    version: int
+    disable_existing_loggers: bool
+    formatters: dict[str, dict[str, str]]
+    handlers: dict[str, dict[str, str]]
+    root: RootConfig
+
+
+LOGGING_CONFIG: LoggingConfig = {
     'version': 1,
     'disable_existing_loggers': False,
     'formatters': {

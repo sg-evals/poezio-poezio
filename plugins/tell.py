@@ -86,7 +86,7 @@ class Plugin(BasePlugin):
     @command_args_parser.quoted(2)
     def command_tell(self, args):
         """/tell <nick> <message>"""
-        if args is None:
+        if not args:
             self.core.command.help('tell')
             return
         nick, msg = args

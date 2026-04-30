@@ -1635,7 +1635,7 @@ class MucTab(ChatTab):
     @command_args_parser.quoted(1, 1, [''])
     async def command_invite(self, args: List[str]) -> None:
         """/invite <jid> [reason]"""
-        if args is None:
+        if not args:
             self.core.command.help('invite')
             return
         jid, reason = args
@@ -1646,7 +1646,7 @@ class MucTab(ChatTab):
         """
         /info <nick>
         """
-        if args is None:
+        if not args:
             self.core.command.help('info')
             return
         nick = args[0]
@@ -1690,7 +1690,7 @@ class MucTab(ChatTab):
         Use "unset" instead of a color to remove the attribution.
         User "random" to attribute a random color.
         """
-        if args is None:
+        if not args:
             self.core.command.help('color')
             return
         nick = args[0]
@@ -1710,7 +1710,7 @@ class MucTab(ChatTab):
         """
         /version <jid or nick>
         """
-        if args is None:
+        if not args:
             self.core.command.help('version')
             return
         nick = args[0]
@@ -1731,7 +1731,7 @@ class MucTab(ChatTab):
         """
         /nick <nickname>
         """
-        if args is None:
+        if not args:
             self.core.command.help('nick')
             return
         nick = args[0]
@@ -1800,7 +1800,7 @@ class MucTab(ChatTab):
         """
         /query <nick> [message]
         """
-        if args is None:
+        if not args:
             self.core.command.help('query')
             return
         nick = args[0]
@@ -1871,7 +1871,7 @@ class MucTab(ChatTab):
         """
         /kick <nick> [reason]
         """
-        if args is None:
+        if not args:
             self.core.command.help('kick')
             return
         if len(args) == 2:
@@ -1886,7 +1886,7 @@ class MucTab(ChatTab):
         """
         /ban <nick> [reason]
         """
-        if args is None:
+        if not args:
             self.core.command.help('ban')
             return
         nick = args[0]
@@ -1900,7 +1900,7 @@ class MucTab(ChatTab):
         Changes the role of a user
         roles can be: none, visitor, participant, moderator
         """
-        if args is None:
+        if not args:
             self.core.command.help('role')
             return
 
@@ -2041,7 +2041,7 @@ class MucTab(ChatTab):
         """
         /ignore <nick>
         """
-        if args is None:
+        if not args:
             self.core.command.help('ignore')
             return
 
@@ -2063,7 +2063,7 @@ class MucTab(ChatTab):
         """
         /unignore <nick>
         """
-        if args is None:
+        if not args:
             self.core.command.help('unignore')
             return
 

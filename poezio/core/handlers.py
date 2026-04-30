@@ -17,6 +17,7 @@ import pyasn1.codec.der.decoder
 import pyasn1.codec.der.encoder
 import pyasn1_modules.rfc2459
 from slixmpp import InvalidJID, JID, Message, Iq, Presence
+from slixmpp.exceptions import IqError, IqTimeout
 from slixmpp.stanza.stream_error import StreamError
 from slixmpp.xmlstream.stanzabase import StanzaBase, ElementBase
 from slixmpp.plugins.xep_0410 import PingStatus
@@ -726,15 +727,22 @@ class HandlerCore:
                                                    'an unknown platform'))
         self.core.information(version, 'Info')
 
-    def on_bookmark_result(self, iq: Iq) -> None:
+    def on_bookmark_result(self, iq: Iq | IqError | IqTimeout | None) -> None:
         """
         Handle the result of a /bookmark commands.
         """
-        if iq['type'] == 'error':
-            reply = self._format_error(iq['error'])
+        if iq is None:
+            self.core.information(
+                'Unable to save bookmarks: no remote storage available.',
+                'Warning',
+            )
+        elif isinstance(iq, (IqError, IqTimeout)):
+            real_iq = iq.iq
+            reply = self._format_error(real_iq['error'])
             return self.core.information(
                 'Could not set the remote bookmarks: %s' % reply, 'Warning')
-        self.core.information('Bookmarks saved', 'Info')
+        else:
+            self.core.information('Bookmarks saved', 'Info')
 
     ### subscription-related handlers ###
 

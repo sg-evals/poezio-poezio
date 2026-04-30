@@ -929,7 +929,7 @@ class ChatTab(Tab):
         /sb goto <+|-linecount>|<linenum>|<timestamp>
         The format of timestamp must be ‘[dd[.mm]-<days ago>] hh:mi[:ss]’
         """
-        if args is None or len(args) == 0:
+        if not args:
             args = ['end']
         if len(args) == 1:
             if args[0] == 'end':

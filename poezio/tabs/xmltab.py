@@ -223,7 +223,7 @@ class XMLTab(DefaultHelpTab):
     @command_args_parser.quoted(1)
     def command_filter_id(self, args):
         """/filter_id <id>"""
-        if args is None:
+        if not args:
             return self.core.command.help('filter_id')
 
         self.update_filters(matcher.MatcherId(args[0]))
@@ -256,7 +256,7 @@ class XMLTab(DefaultHelpTab):
     @command_args_parser.quoted(1)
     def command_dump(self, args):
         """/dump <filename>"""
-        if args is None:
+        if not args:
             return self.core.command.help('dump')
         if self.filters:
             xml = self.filtered_buffer.messages[:]

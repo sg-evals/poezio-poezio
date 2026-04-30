@@ -12,20 +12,58 @@ from typing import (
     Dict,
     List,
     Optional,
+    Protocol,
     TypeVar,
     TYPE_CHECKING,
 )
 
+from slixmpp import JID
 from poezio import common
 if TYPE_CHECKING:
     from poezio.core.core import Core
 
 
-T = TypeVar('T', bound=Callable[..., Any])
+C = TypeVar('C', bound=Callable[..., Any])
+T = TypeVar('T')
+U = TypeVar('U')
+
+
+class IgnoredArgs(Protocol):
+    def __call__[T](self: T, ignored: str | None = '') -> None: ...
 
 
 BeforeFunc = Optional[Callable[[List[Any], Dict[str, Any]], Any]]
 AfterFunc = Optional[Callable[[Any, List[Any], Dict[str, Any]], Any]]
+
+
+def wrap_quoted(func: Callable[[T, list[str]], U], before: BeforeFunc = None, after: AfterFunc = None) -> Callable[[T, str | None], U]:
+    """
+    Generic wrapper which can both wrap coroutines and normal functions.
+    """
+    def wrap(*args, **kwargs):
+        args = list(args)
+        if before is not None:
+            result = before(args, kwargs)
+            if result is not None:
+                return result
+        result = func(*args, **kwargs)
+        if after is not None:
+            result = after(result, args, kwargs)
+        return result
+
+    async def awrap(*args, **kwargs):
+        args = list(args)
+        if before is not None:
+            result = before(args, kwargs)
+            if result is not None:
+                return result
+        result = await func(*args, **kwargs)
+        if after is not None:
+            result = after(result, args, kwargs)
+        return result
+    if iscoroutinefunction(func):
+        return awrap
+    return wrap
 
 
 def wrap_generic(func: Callable, before: BeforeFunc = None, after: AfterFunc = None):
@@ -64,7 +102,7 @@ class RefreshWrapper:
     def __init__(self) -> None:
         self.core = None
 
-    def conditional(self, func: T) -> T:
+    def conditional(self, func: C) -> C:
         """
         Decorator to refresh the UI if the wrapped function
         returns True
@@ -76,9 +114,9 @@ class RefreshWrapper:
 
         wrap = wrap_generic(func, after=after)
 
-        return cast(T, wrap)
+        return cast(C, wrap)
 
-    def always(self, func: T) -> T:
+    def always(self, func: C) -> C:
         """
         Decorator that refreshes the UI no matter what after the function
         """
@@ -88,9 +126,9 @@ class RefreshWrapper:
             return result
 
         wrap = wrap_generic(func, after=after)
-        return cast(T, wrap)
+        return cast(C, wrap)
 
-    def update(self, func: T) -> T:
+    def update(self, func: C) -> C:
         """
         Decorator that only updates the screen
         """
@@ -100,7 +138,7 @@ class RefreshWrapper:
                 self.core.doupdate()  # pylint: disable=no-member
             return result
         wrap = wrap_generic(func, after=after)
-        return cast(T, wrap)
+        return cast(C, wrap)
 
 
 refresh_wrapper = RefreshWrapper()
@@ -120,7 +158,7 @@ class CommandArgParser:
         return func
 
     @staticmethod
-    def ignored(func: T) -> T:
+    def ignored(func: Callable[[T], U]) -> IgnoredArgs:
         """
         Call the function without textual arguments
         """
@@ -129,13 +167,13 @@ class CommandArgParser:
                 del args[1]
 
         wrap = wrap_generic(func, before=before)
-        return cast(T, wrap)
+        return cast(IgnoredArgs, wrap)
 
     @staticmethod
     def quoted(mandatory: int,
                optional: int = 0,
                defaults: Optional[List[Any]] = None,
-               ignore_trailing_arguments: bool = False) -> Callable[[T], T]:
+               ignore_trailing_arguments: bool = False) -> Callable[[Callable[[T, list[str]], U]], Callable[[T, str | None], U]]:
         """The function receives a list with a number of arguments that is between
         the numbers `mandatory` and `optional`.
 
@@ -180,7 +218,7 @@ class CommandArgParser:
         """
         default_args_outer = defaults or []
 
-        def first(func: T) -> T:
+        def first(func: Callable[[T, list[str]], U]) -> Callable[[T, str | None], U]:
             def before(args: List, kwargs: Dict[str, Any]) -> Any:
                 default_args = default_args_outer
                 cmdargs = args[1]
@@ -189,7 +227,7 @@ class CommandArgParser:
                 else:
                     split_args = []
                 if len(split_args) < mandatory:
-                    args[1] = None
+                    args[1] = []
                     return
                 res, split_args = split_args[:mandatory], split_args[
                     mandatory:]
@@ -207,15 +245,15 @@ class CommandArgParser:
                     res[-1] += " " + " ".join(split_args)
                 args[1] = res
                 return
-            wrap = wrap_generic(func, before=before)
-            return cast(T, wrap)
+            wrap = wrap_quoted(func, before=before)
+            return cast(Callable[[T, str | None], U], wrap)
         return first
 
 
 command_args_parser = CommandArgParser()
 
 
-def deny_anonymous(func: T) -> T:
+def deny_anonymous(func: C) -> C:
     """Decorator to disable commands when using an anonymous account."""
 
     def before(args: Any, kwargs: Any) -> Any:
@@ -227,10 +265,10 @@ def deny_anonymous(func: T) -> T:
             )
             return False
     wrap = wrap_generic(func, before=before)
-    return cast(T, wrap)
+    return cast(C, wrap)
 
 
-def command_jid_from_context(func: T) -> T:
+def command_jid_from_context(func: Callable[[T, JID | None], U]) -> Callable[[T, list[str]], U]:
     """Decorator to get the ConversationsTab's JID, unless specified."""
 
     from slixmpp import JID, InvalidJID
@@ -284,6 +322,6 @@ def command_jid_from_context(func: T) -> T:
             await func(self, jid)
 
     if iscoroutinefunction(func):
-        return cast(T, awrap)
+        return cast(Callable[[T, list[str]], U], awrap)
     else:
-        return cast(T, wrap)
+        return cast(Callable[[T, list[str]], U], wrap)

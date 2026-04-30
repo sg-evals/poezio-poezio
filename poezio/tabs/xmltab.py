@@ -325,7 +325,11 @@ class XMLTab(DefaultHelpTab):
             display_info_win = True
 
         self.text_win.refresh()
-        self.info_header.refresh(self.filter_type, self.filter, self.text_win)
+        self.info_header.refresh(
+            filter_t=self.filter_type,
+            filter=self.filter,
+            window=self.text_win,
+        )
         self.refresh_tab_win()
         if display_info_win:
             self.info_win.refresh()

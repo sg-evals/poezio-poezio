@@ -552,7 +552,9 @@ class HandlerCore:
         tab = self.core.tabs.by_name_and_class(room_from, tabs.MucTab)
         if not tab:
             self.core.information(
-                "message received for a non-existing room: %s" % (room_from))
+                "message received for a non-existing room: %s" % (room_from),
+                'Error',
+            )
             muc.leave_groupchat(
                 self.core.xmpp, room_from, self.core.own_nick, msg='')
             return

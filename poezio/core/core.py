@@ -387,10 +387,12 @@ class Core:
             ('use_bookmarks_method', self.on_bookmarks_method_config_change),
             ('vertical_tab_list_size',
              self.on_vertical_tab_list_config_change),
+            ('hide_exit_join', self.on_hide_exit_join_change),
         ]
         for option, handler in config_handlers:
             self.add_configuration_handler(option, handler)
         tab_config_handlers: List[Tuple[str, Callable[[str, str, str], Any]]] = [
+            ('hide_exit_join', self.on_hide_exit_join_change),
         ]
         for option, handler in tab_config_handlers:
             self.add_tab_configuration_handler(option, handler)
@@ -470,6 +472,29 @@ class Core:
         Called when the enable_reactions option changes
         """
         self.call_for_resize(ui_config_changed=True)
+
+    def on_hide_exit_join_change(self, option: str, value: str, section: str = '') -> None:
+        """
+        Called when the hide_exit_join option changes.
+        """
+        if section:
+            tab = self.tabs.by_name_and_class(section, MucTab)
+            if tab is None:
+                return
+            tabs = [tab]
+        else:
+            tabs = self.tabs.by_class(MucTab)
+            # Sucks a bit: we want to find out if the value of the option has
+            # been changed for this specific tab, and remove it from the
+            # affected tabs if that is the case.
+            for tab in tabs[:]:
+                custom_value = config.get_by_tabname(option, tab.jid, fallback=False)
+                if custom_value != '' and custom_value != value:
+                    tabs.remove(tab)
+        for tab in tabs:
+            tab.set_hide_exit_join(value)
+        if isinstance(self.tabs.current_tab, MucTab):
+            self.refresh_window()
 
     def on_bookmarks_method_config_change(self, option: str, value: str) -> None:
         """

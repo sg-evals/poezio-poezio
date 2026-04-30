@@ -144,6 +144,10 @@ class MucTab(ChatTab):
         self.info_header = windows.MucInfoWin()
         # List of ignored users
         self.ignores: List[str] = []
+        # Hide
+        hide = config.get_by_tabname("hide_exit_join", self.jid)
+        if hide != "":
+            self.set_hide_exit_join(hide)
         # keys
         self.register_keys()
         self.update_keys()
@@ -948,6 +952,17 @@ class MucTab(ChatTab):
             )
         )
         self.disconnect()
+
+    def set_hide_exit_join(self, value: str) -> None:
+        """Called when the value of hide_exit_join for this tab changes."""
+        try:
+            int_value = int(value)
+        except ValueError:
+            return
+        if int_value == 0:
+            self._text_buffer.filter_classes((MucJoin, MucLeave))
+        else:
+            self._text_buffer.filter_classes(tuple())
 
     def on_user_join(self, pres: DissectedPresence, color: str) -> None:
         """

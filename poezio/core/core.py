@@ -106,7 +106,8 @@ class Core:
     room_number_jump: List[str]
     initial_joins: List[JID]
     pending_invites: Dict[str, str]
-    configuration_change_handlers: Dict[str, List[Callable[..., None]]]
+    configuration_change_handlers: dict[str, list[Callable[..., None]]]
+    tab_configuration_change_handlers: dict[str, list[Callable[..., None]]]
     own_nick: str
     connection_time: float
     xmpp: connection.Connection
@@ -362,6 +363,7 @@ class Core:
         # The callback takes two argument: the config option, and the new
         # value
         self.configuration_change_handlers = defaultdict(list)
+        self.tab_configuration_change_handlers = defaultdict(list)
         config_handlers: List[Tuple[str, Callable[..., Any]]] = [
             ('', self.on_any_config_change),
             ('ack_message_receipts', self.on_ack_receipts_config_change),
@@ -388,6 +390,10 @@ class Core:
         ]
         for option, handler in config_handlers:
             self.add_configuration_handler(option, handler)
+        tab_config_handlers: List[Tuple[str, Callable[[str, str, str], Any]]] = [
+        ]
+        for option, handler in tab_config_handlers:
+            self.add_tab_configuration_handler(option, handler)
 
     def _create_windows(self) -> None:
         """Create the windows (delayed after curses init)"""
@@ -416,20 +422,36 @@ class Core:
         """
         self.configuration_change_handlers[option].append(callback)
 
-    def trigger_configuration_change(self, option: str, value: str) -> None:
+    def add_tab_configuration_handler(self, option: str, callback: Callable) -> None:
+        """
+        Add a callback, associated with the given option. It will be called
+        each time the configuration option is changed using /set or by
+        reloading the configuration with a signal
+        """
+        self.tab_configuration_change_handlers[option].append(callback)
+
+    def trigger_configuration_change(self, option: str, value: str, section: str | None = None) -> None:
         """
         Triggers all the handlers associated with the given configuration
         option
         """
-        # First call the callbacks associated with any configuration change
-        for callback in self.configuration_change_handlers[""]:
-            callback(option, value)
-        # and then the callbacks associated with this specific option, if
-        # any
-        if option not in self.configuration_change_handlers:
-            return
-        for callback in self.configuration_change_handlers[option]:
-            callback(option, value)
+        if section is None:
+            # First call the callbacks associated with any configuration change
+            for callback in self.configuration_change_handlers[""]:
+                callback(option, value)
+            # and then the callbacks associated with this specific option, if
+            # any
+            if option not in self.configuration_change_handlers:
+                return
+            for callback in self.configuration_change_handlers[option]:
+                callback(option, value)
+        else:
+            for callback in self.tab_configuration_change_handlers[""]:
+                callback(option, value, section)
+            if option not in self.tab_configuration_change_handlers:
+                return
+            for callback in self.tab_configuration_change_handlers[option]:
+                callback(option, value, section=section)
 
     def on_hide_user_list_change(self, option: str, value: str) -> None:
         """

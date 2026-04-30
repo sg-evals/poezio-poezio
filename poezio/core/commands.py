@@ -882,7 +882,7 @@ class CommandCore:
                 option = args[1]
                 value = args[2]
                 info = config.set_and_save(option, value, section)
-                self.core.trigger_configuration_change(option, value)
+                self.core.trigger_configuration_change(option, value, section=section)
         elif len(args) > 3:
             return self.help('set')
         self.core.information(*info)

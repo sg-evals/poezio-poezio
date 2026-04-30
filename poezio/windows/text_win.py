@@ -178,7 +178,7 @@ class TextWin(Win):
         with_timestamps = config.getbool('show_timestamps')
         nick_size = config.getint('max_nick_length')
         enable_reactions = config.getbool('enable_reactions')
-        for message in room.messages:
+        for message in room.filter_messages():
             self.build_new_message(
                 message,
                 clean=False,

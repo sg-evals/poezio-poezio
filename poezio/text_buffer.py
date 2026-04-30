@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 
 from typing import (
+    Type,
     Dict,
     List,
     Optional,
@@ -112,9 +113,11 @@ class TextBuffer:
     This class just keep trace of messages, in a list with various
     information and attributes.
     """
+    filtered_instances: tuple[Type[BaseMessage], ...]
 
     def __init__(self, messages_nb_limit: Optional[int] = None) -> None:
 
+        self.filtered_instances = tuple()
         if messages_nb_limit is None:
             messages_nb_limit = config.getint('max_messages_in_memory')
         self._messages_nb_limit: int = messages_nb_limit
@@ -129,6 +132,32 @@ class TextBuffer:
 
     def add_window(self, win: TextWin) -> None:
         self._windows.append(win)
+
+    def filter_classes(self, filtered: tuple[Type[BaseMessage], ...]) -> bool:
+        """
+        Filter out specific types of messages from the windows (i.e. the real
+        display). Those messages are still in the text buffer and will be
+        displayed again when the filter is removed.
+
+        note: it is costly to change the filter
+        """
+        old_filter = self.filtered_instances
+        self.filtered_instances = filtered
+        if old_filter != filtered:
+            for window in self._windows:
+                window.rebuild_everything(self)
+            return True
+        return False
+
+    def filter_messages(self) -> list[BaseMessage]:
+        """Return a list of messages, filtered if a filter was defined."""
+        if not self.filtered_instances:
+            return self.messages
+        else:
+            return [
+                message for message in self.messages
+                if not isinstance(message, self.filtered_instances)
+            ]
 
     def find_last_gap_muc(self) -> Optional[HistoryGap]:
         """
@@ -268,6 +297,9 @@ class TextBuffer:
 
         while len(self.messages) > self._messages_nb_limit:
             self.messages.pop(0)
+
+        if isinstance(msg, self.filtered_instances):
+            return 0
 
         ret_val = 0
         show_timestamps = config.getbool('show_timestamps')

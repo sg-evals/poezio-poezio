@@ -126,7 +126,7 @@ class Tabs:
 
     def by_class(self, cls: Type[T]) -> list[T]:
         """Get all the tabs of a class"""
-        return cast(list[T], self._tab_types.get(cls, []))
+        return cast(list[T], list(self._tab_types.get(cls, [])))
 
     def find_match(self, name: str) -> tabs.Tab | None:
         """Get a tab using extended matching (tab.matching_name())"""

@@ -64,6 +64,8 @@ from poezio.ui.types import (
     BaseMessage,
     InfoMessage,
     Message,
+    MucJoin,
+    MucLeave,
     MucOwnJoinMessage,
     MucOwnLeaveMessage,
     PersistentInfoMessage,
@@ -953,40 +955,37 @@ class MucTab(ChatTab):
         """
         user = User.from_presence_and_color(pres, color)
         bisect.insort_left(self.users, user)
-        hide_exit_join = config.get_by_tabname('hide_exit_join',
-                                               self.general_jid)
-        if hide_exit_join != 0:
-            if config.get_by_tabname('display_user_color_in_join_part',
-                                     self.general_jid):
-                color = dump_tuple(user.color)
-            else:
-                color = "3"
-            theme = get_theme()
-            info_col = dump_tuple(theme.COLOR_INFORMATION_TEXT)
-            spec_col = dump_tuple(theme.COLOR_JOIN_CHAR)
-            char_join = theme.CHAR_JOIN
-            if not pres.jid or not pres.jid.full:
-                msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}%(nick)s'
-                       '\x19%(info_col)s} joined the room') % {
-                           'nick': pres.from_nick,
-                           'spec': char_join,
-                           'color': color,
-                           'info_col': info_col,
-                           'color_spec': spec_col,
-                       }
-            else:
-                msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}%(nick)s'
-                       '\x19%(info_col)s} (\x19%(jid_color)s}%(jid)s\x19'
-                       '%(info_col)s}) joined the room') % {
-                           'spec': char_join,
-                           'nick': pres.from_nick,
-                           'color': color,
-                           'jid': pres.jid.full,
-                           'info_col': info_col,
-                           'jid_color': dump_tuple(theme.COLOR_MUC_JID),
-                           'color_spec': spec_col,
-                       }
-            self.add_message(PersistentInfoMessage(msg))
+        if config.get_by_tabname('display_user_color_in_join_part',
+                                 self.general_jid):
+            color = dump_tuple(user.color)
+        else:
+            color = "3"
+        theme = get_theme()
+        info_col = dump_tuple(theme.COLOR_INFORMATION_TEXT)
+        spec_col = dump_tuple(theme.COLOR_JOIN_CHAR)
+        char_join = theme.CHAR_JOIN
+        if not pres.jid or not pres.jid.full:
+            msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}%(nick)s'
+                   '\x19%(info_col)s} joined the room') % {
+                       'nick': pres.from_nick,
+                       'spec': char_join,
+                       'color': color,
+                       'info_col': info_col,
+                       'color_spec': spec_col,
+                   }
+        else:
+            msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}%(nick)s'
+                   '\x19%(info_col)s} (\x19%(jid_color)s}%(jid)s\x19'
+                   '%(info_col)s}) joined the room') % {
+                       'spec': char_join,
+                       'nick': pres.from_nick,
+                       'color': color,
+                       'jid': pres.jid.full,
+                       'info_col': info_col,
+                       'jid_color': dump_tuple(theme.COLOR_MUC_JID),
+                       'color_spec': spec_col,
+                   }
+        self.add_message(MucJoin(msg))
         self.core.on_user_rejoined_private_conversation(self.jid.bare, pres.from_nick)
 
     def on_user_nick_change(self, presence: Presence, user: User, from_nick: str) -> None:
@@ -1209,52 +1208,48 @@ class MucTab(ChatTab):
             self.core.disable_private_tabs(from_room.bare)
             self.refresh_tab_win()
 
-        hide_exit_join = config.get_by_tabname('hide_exit_join',
-                                               self.general_jid)
+        if config.get_by_tabname('display_user_color_in_join_part',
+                                 self.general_jid):
+            color = dump_tuple(user.color)
+        else:
+            color = "3"
+        theme = get_theme()
+        info_col = dump_tuple(theme.COLOR_INFORMATION_TEXT)
+        spec_col = dump_tuple(theme.COLOR_QUIT_CHAR)
 
-        if hide_exit_join <= -1 or user.has_talked_since(hide_exit_join):
-            if config.get_by_tabname('display_user_color_in_join_part',
-                                     self.general_jid):
-                color = dump_tuple(user.color)
-            else:
-                color = "3"
-            theme = get_theme()
-            info_col = dump_tuple(theme.COLOR_INFORMATION_TEXT)
-            spec_col = dump_tuple(theme.COLOR_QUIT_CHAR)
+        error_leave_txt = ''
+        if server_initiated:
+            error_leave_txt = ' due to an error'
 
-            error_leave_txt = ''
-            if server_initiated:
-                error_leave_txt = ' due to an error'
-
-            if not jid.full:
-                leave_msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}'
-                             '%(nick)s\x19%(info_col)s} has left the '
-                             'room%(error_leave)s') % {
-                                 'nick': from_nick,
-                                 'color': color,
-                                 'spec': theme.CHAR_QUIT,
-                                 'info_col': info_col,
-                                 'color_spec': spec_col,
-                                 'error_leave': error_leave_txt,
-                             }
-            else:
-                jid_col = dump_tuple(theme.COLOR_MUC_JID)
-                leave_msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}'
-                             '%(nick)s\x19%(info_col)s} (\x19%(jid_col)s}'
-                             '%(jid)s\x19%(info_col)s}) has left the '
-                             'room%(error_leave)s') % {
-                                 'spec': theme.CHAR_QUIT,
-                                 'nick': from_nick,
-                                 'color': color,
-                                 'jid': jid.full,
-                                 'info_col': info_col,
-                                 'color_spec': spec_col,
-                                 'jid_col': jid_col,
-                                 'error_leave': error_leave_txt,
-                             }
-            if status:
-                leave_msg += ' (\x19o%s\x19%s})' % (status, info_col)
-            self.add_message(PersistentInfoMessage(leave_msg))
+        if not jid.full:
+            leave_msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}'
+                         '%(nick)s\x19%(info_col)s} has left the '
+                         'room%(error_leave)s') % {
+                             'nick': from_nick,
+                             'color': color,
+                             'spec': theme.CHAR_QUIT,
+                             'info_col': info_col,
+                             'color_spec': spec_col,
+                             'error_leave': error_leave_txt,
+                         }
+        else:
+            jid_col = dump_tuple(theme.COLOR_MUC_JID)
+            leave_msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}'
+                         '%(nick)s\x19%(info_col)s} (\x19%(jid_col)s}'
+                         '%(jid)s\x19%(info_col)s}) has left the '
+                         'room%(error_leave)s') % {
+                             'spec': theme.CHAR_QUIT,
+                             'nick': from_nick,
+                             'color': color,
+                             'jid': jid.full,
+                             'info_col': info_col,
+                             'color_spec': spec_col,
+                             'jid_col': jid_col,
+                             'error_leave': error_leave_txt,
+                         }
+        if status:
+            leave_msg += ' (\x19o%s\x19%s})' % (status, info_col)
+        self.add_message(MucLeave(leave_msg))
         self.core.on_user_left_private_conversation(from_room.bare, user, status)
 
     def on_user_change_status(self, user: User, from_nick: str, from_room: str, affiliation: str,

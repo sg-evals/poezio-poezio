@@ -82,6 +82,16 @@ class PersistentInfoMessage(InfoMessage, LoggableTrait):
     pass
 
 
+class MucJoin(PersistentInfoMessage):
+    """A join from someone else"""
+    pass
+
+
+class MucLeave(PersistentInfoMessage):
+    """A leave from someone else"""
+    pass
+
+
 class MucOwnLeaveMessage(InfoMessage, LoggableTrait):
     """Status message displayed on our room leave/kick/ban"""
 

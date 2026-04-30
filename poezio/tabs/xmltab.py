@@ -30,8 +30,8 @@ class MatchJID:
         self.dest = dest
 
     def match(self, xml: StanzaBase):
-        from_ = xml['from']
-        to_ = xml['to']
+        from_ = JID(xml['from'])
+        to_ = JID(xml['to'])
         if self.jid.full == self.jid.bare:
             from_ = from_.bare
             to_ = to_.bare

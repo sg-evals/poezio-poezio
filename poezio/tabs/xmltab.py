@@ -33,8 +33,8 @@ class MatchJID:
         from_ = JID(xml['from'])
         to_ = JID(xml['to'])
         if self.jid.full == self.jid.bare:
-            from_ = from_.bare
-            to_ = to_.bare
+            from_ = JID(from_.bare)
+            to_ = JID(to_.bare)
 
         if self.dest == 'from':
             return from_ == self.jid

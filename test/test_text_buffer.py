@@ -7,16 +7,18 @@ from poezio.text_buffer import (
     CorrectionError,
     DeletionError,
     TextBuffer,
-    HistoryGap,
 )
 from poezio.user import User
 
 from poezio.ui.types import (
     Message,
+    MucJoin,
+    MucLeave,
     BaseMessage,
     MucOwnJoinMessage,
     MucOwnLeaveMessage,
 )
+from poezio.xhtml import clean_text
 
 from slixmpp import JID
 
@@ -322,3 +324,38 @@ def test_reactions(buf2048):
     assert not buf2048.react(to='5', by='tata', reactions={'p'})
     # No change
     assert not buf2048.react(to='1', by='tata', reactions={'a', 'b'})
+
+
+def test_filters(buf2048):
+    buf2048.add_message(MucLeave("tutu"))
+    buf2048.add_message(Message('body', 'nick', identifier="0"))
+    buf2048.add_message(MucJoin("toto"))
+    buf2048.add_message(Message('body2', 'nick2', identifier="1"))
+    buf2048.add_message(MucLeave("tata"))
+    buf2048.add_message(Message('body3', 'nick3', identifier="2"))
+    buf2048.add_message(MucJoin("titi"))
+
+    buf2048.filter_classes((MucLeave, MucJoin))
+    filtered = buf2048.filter_messages()
+    assert len(filtered) == 3
+    assert filtered[0].txt == 'body'
+    assert filtered[1].txt == 'body2'
+    assert filtered[2].txt == 'body3'
+
+    buf2048.filter_classes((MucLeave,))
+    filtered = buf2048.filter_messages()
+    assert len(filtered) == 5
+    assert filtered[0].txt == 'body'
+    assert clean_text(filtered[1].txt) == 'toto'
+    assert filtered[2].txt == 'body2'
+    assert filtered[3].txt == 'body3'
+    assert clean_text(filtered[4].txt) == 'titi'
+
+    buf2048.filter_classes((MucJoin,))
+    filtered = buf2048.filter_messages()
+    assert len(filtered) == 5
+    assert clean_text(filtered[0].txt) == 'tutu'
+    assert filtered[1].txt == 'body'
+    assert filtered[2].txt == 'body2'
+    assert clean_text(filtered[3].txt) == 'tata'
+    assert filtered[4].txt == 'body3'

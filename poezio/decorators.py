@@ -29,7 +29,7 @@ U = TypeVar('U')
 
 
 class IgnoredArgs(Protocol):
-    def __call__[T](self: T, ignored: str | None = '') -> None: ...
+    def __call__(self: Any, ignored: str | None = '') -> None: ...
 
 
 BeforeFunc = Optional[Callable[[List[Any], Dict[str, Any]], Any]]

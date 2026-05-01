@@ -1236,7 +1236,7 @@ class MucTab(ChatTab):
         if server_initiated:
             error_leave_txt = ' due to an error'
 
-        if not jid.full:
+        if not jid.full or jid == from_room:
             leave_msg = ('\x19%(color_spec)s}%(spec)s \x19%(color)s}'
                          '%(nick)s\x19%(info_col)s} has left the '
                          'room%(error_leave)s') % {

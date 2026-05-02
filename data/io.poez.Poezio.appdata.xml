@@ -68,6 +68,11 @@
   </provides>
 
   <releases>
+    <release version="0.17" date="2026-04-21"/>
+    <release version="0.16.1" date="2026-04-07"/>
+    <release version="0.16" date="2026-03-24"/>
+    <release version="0.15.1" date="2025-03-28"/>
+    <release version="0.15" date="2025-03-27"/>
     <release version="0.14" date="2022-04-10"/>
     <release version="0.13.1" date="2020-05-31"/>
     <release version="0.13" date="2020-05-24"/>

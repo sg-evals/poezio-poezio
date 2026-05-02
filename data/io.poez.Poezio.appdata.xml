@@ -11,6 +11,7 @@
   <launchable type="desktop-id">io.poez.Poezio.desktop</launchable>
 
   <url type="homepage">https://poez.io</url>
+  <url type="vcs-browser">https://codeberg.org/poezio/poezio</url>
   <url type="bugtracker">https://codeberg.org/poezio/poezio/issues</url>
   <url type="help">https://doc.poez.io</url>
 

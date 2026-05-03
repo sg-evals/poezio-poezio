@@ -7,8 +7,8 @@ plugin env.
 
 import logging
 import os
-from typing import Dict, Set
-from importlib import import_module, machinery
+from typing import TYPE_CHECKING, Any, Callable, Type
+from importlib import import_module, machinery, util
 from importlib.metadata import entry_points
 from pathlib import Path
 from os import path
@@ -17,6 +17,10 @@ from poezio import tabs, xdg
 from poezio.core.structs import Command, Completion
 from poezio.plugin import PluginAPI
 from poezio.config import config
+
+if TYPE_CHECKING:
+    from poezio.core.core import Core
+    from poezio.windows.inputs import Input
 
 log = logging.getLogger(__name__)
 
@@ -28,9 +32,16 @@ class PluginManager:
     And keeps track of everything the plugin has done through the API.
     """
 
-    rdeps: Dict[str, Set[str]] = {}
+    rdeps: dict[str, set[str]] = {}
+    modules: dict[str, Any]
+    plugins: dict[str, Any]
+    commands: dict[str, dict[str, Command]]
+    event_handlers: dict[str, list[tuple[str, Callable]]]
+    tab_commands: dict[str, dict[str, list[tuple[str, Callable, str, Callable]]]]
+    keys: dict[str, dict[str, Callable]]
+    tab_keys: dict[str, dict[str, list[tuple[str, Callable]]]]
 
-    def __init__(self, core):
+    def __init__(self, core: 'Core') -> None:
         self.core = core
         # module name -> module object
         self.modules = {}
@@ -47,7 +58,6 @@ class PluginManager:
         self.keys = {}
         # module name → dict of tab types; tab type → list of keybinds (tuples)
         self.tab_keys = {}
-        self.roster_elements = {}
 
         self.finder = machinery.PathFinder()
 
@@ -57,11 +67,11 @@ class PluginManager:
 
         self.plugin_api = PluginAPI(core, self)
 
-    def disable_plugins(self):
+    def disable_plugins(self) -> None:
         for plugin in set(self.plugins.keys()):
             self.unload(plugin, notify=False)
 
-    def set_rdeps(self, name):
+    def set_rdeps(self, name: str) -> None:
         """
         Runs through plugin dependencies to build the reverse dependencies table.
         """
@@ -74,12 +84,12 @@ class PluginManager:
             else:
                 self.rdeps[dep].add(name)
 
-    def load(self, name: str, notify=True, unload_first=True):
+    def load(self, name: str, notify: bool = True, unload_first: bool = True) -> None:
         """
         Load a plugin.
         """
         if not unload_first and name in self.plugins:
-            return None
+            return
         if name in self.plugins:
             self.unload(name)
         module = self._find_module(name, notify=notify)
@@ -90,15 +100,17 @@ class PluginManager:
     def _find_module(self, name: str, notify: bool = True):
         module = None
         try:
-            finder = self.finder.find_spec(name, self.load_path)
-            if finder and finder.loader:
-                log.debug(
-                    'Found candidate loader for plugin %s: %r',
-                    name, finder.loader,
-                )
-                module = finder.loader.load_module()
+            spec = self.finder.find_spec(name, self.load_path)
+            if spec and spec.loader:
+                module = util.module_from_spec(spec)
                 if module is None:
                     log.debug('Failed to load plugin %s from loader', name)
+                else:
+                    log.debug(
+                        'Found candidate loader for plugin %s: %r',
+                        name, spec.loader,
+                    )
+                    spec.loader.exec_module(module)
             else:
                 entrypoints = entry_points(group='poezio_plugins')
                 to_import = f'poezio_plugins.{name}'
@@ -162,7 +174,7 @@ class PluginManager:
             if notify:
                 self.core.information(f'Plugin {name} loaded', 'Info')
 
-    def unload(self, name: str, notify=True):
+    def unload(self, name: str, notify: bool = True) -> None:
         """
         Unloads plugin as well as plugins depending on it.
         """
@@ -176,20 +188,20 @@ class PluginManager:
                             self.unload(rdep)
                             if rdep in self.plugins:
                                 log.debug('Failed to unload reverse dependency %s first.', rdep)
-                                return None
+                                return
 
                 for command in self.commands[name].keys():
                     del self.core.commands[command]
                 for key in self.keys[name].keys():
                     del self.core.key_func[key]
                 for tab in list(self.tab_commands[name].keys()):
-                    for command in self.tab_commands[name][tab][:]:
+                    for tab_command in self.tab_commands[name][tab][:]:
                         self.del_tab_command(name, getattr(tabs, tab),
-                                             command[0])
+                                             tab_command[0])
                     del self.tab_commands[name][tab]
                 for tab in list(self.tab_keys[name].keys()):
-                    for key in self.tab_keys[name][tab][:]:
-                        self.del_tab_key(name, getattr(tabs, tab), key[0])
+                    for tab_key in self.tab_keys[name][tab][:]:
+                        self.del_tab_key(name, getattr(tabs, tab), tab_key[0])
                     del self.tab_keys[name][tab]
                 for event_name, handler in self.event_handlers[name][:]:
                     self.del_event_handler(name, event_name, handler)
@@ -210,13 +222,13 @@ class PluginManager:
                     "Could not unload plugin %s: %s" % (name, e), 'Error')
 
     def add_command(self,
-                    module_name,
-                    name,
-                    handler,
-                    help,
-                    completion=None,
-                    short='',
-                    usage=''):
+                    module_name: str,
+                    name: str,
+                    handler: Callable[[str], Any],
+                    help: str,
+                    completion: Callable[['Input'], Completion] | None = None,
+                    short: str = '',
+                    usage: str = '') -> None:
         """
         Add a global command.
         """
@@ -227,7 +239,7 @@ class PluginManager:
         commands[name] = Command(handler, help, completion, short, usage)
         self.core.commands[name] = commands[name]
 
-    def del_command(self, module_name, name):
+    def del_command(self, module_name: str, name: str) -> None:
         """
         Remove a global command added through add_command.
         """
@@ -277,7 +289,7 @@ class PluginManager:
                     if isinstance(tab, tab_type) and name in tab.commands:
                         del tab.commands[name]
 
-    def add_tab_key(self, module_name, tab_type, key, handler):
+    def add_tab_key(self, module_name: str, tab_type: Type[tabs.Tab], key: str, handler: Callable[[], Any]) -> None:
         """
         Associate a key binding to a handler only for a type of Tab.
         """
@@ -293,7 +305,7 @@ class PluginManager:
             if isinstance(tab, tab_type):
                 tab.update_keys()
 
-    def del_tab_key(self, module_name, tab_type, key):
+    def del_tab_key(self, module_name: str, tab_type: Type[tabs.Tab], key: str) -> None:
         """
         Remove a key binding added through add_tab_key.
         """
@@ -320,7 +332,7 @@ class PluginManager:
         keys[key] = handler
         self.core.key_func[key] = handler
 
-    def del_key(self, module_name, key):
+    def del_key(self, module_name: str, key: str) -> None:
         """
         Remove a global key binding added by a plugin.
         """
@@ -341,7 +353,7 @@ class PluginManager:
         else:
             self.core.xmpp.add_event_handler(event_name, handler)
 
-    def del_event_handler(self, module_name, event_name, handler):
+    def del_event_handler(self, module_name: str, event_name: str, handler) -> None:
         """
         Remove an event handler if it exists.
         """
@@ -350,9 +362,9 @@ class PluginManager:
         else:
             self.core.xmpp.del_event_handler(event_name, handler)
         eh = self.event_handlers[module_name]
-        eh = [e for e in eh if e != (event_name, handler)]
+        self.event_handlers[module_name] = [e for e in eh if e != (event_name, handler)]
 
-    def completion_load(self, the_input):
+    def completion_load(self, the_input: 'Input') -> Completion:
         """
         completion function that completes the name of the plugins, from
         all .py files in plugins_dir
@@ -377,7 +389,7 @@ class PluginManager:
             '',
             quotify=False)
 
-    def completion_unload(self, the_input):
+    def completion_unload(self, the_input: 'Input') -> Completion:
         """
         completion function that completes the name of loaded plugins
         """
@@ -398,7 +410,7 @@ class PluginManager:
         self.plugins_conf_dir = Path(new_value).expanduser()
         self.check_create_plugins_conf_dir()
 
-    def initial_set_plugins_conf_dir(self):
+    def initial_set_plugins_conf_dir(self) -> None:
         """
         Create the plugins_conf_dir
         """
@@ -407,7 +419,7 @@ class PluginManager:
         ) if plugins_conf_dir else xdg.CONFIG_HOME / 'plugins'
         self.check_create_plugins_conf_dir()
 
-    def check_create_plugins_conf_dir(self):
+    def check_create_plugins_conf_dir(self) -> bool:
         """
         Create the plugins config directory if it does not exist.
         Returns True on success, False on failure.
@@ -423,7 +435,7 @@ class PluginManager:
                 return False
         return True
 
-    def initial_set_plugins_dir(self):
+    def initial_set_plugins_dir(self) -> None:
         """
         Set the plugins_dir on start
         """
@@ -432,7 +444,7 @@ class PluginManager:
         ) if plugins_dir else xdg.DATA_HOME / 'plugins'
         self.check_create_plugins_dir()
 
-    def check_create_plugins_dir(self):
+    def check_create_plugins_dir(self) -> bool:
         """
         Create the plugins directory if it does not exist.
         Returns True on success, False on failure.
@@ -448,12 +460,12 @@ class PluginManager:
                 return False
         return True
 
-    def fill_load_path(self):
+    def fill_load_path(self) -> None:
         """
         Append the global packages and the source directory if available
         """
 
-        self.load_path = []
+        self.load_path: list[str] = []
 
         default_plugin_path = path.join(
             path.dirname(path.dirname(__file__)), 'plugins')

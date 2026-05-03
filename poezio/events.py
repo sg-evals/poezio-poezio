@@ -110,7 +110,7 @@ class EventHandler:
                         'called in sync trigger!'
                     )
 
-    def del_event_handler(self, name: str, callback: Callable):
+    def del_event_handler(self, name: str | None, callback: Callable):
         """
         Remove the callback from the list of callbacks of the given event
         """

@@ -30,6 +30,7 @@ class User:
     """
     __slots__ = ('last_talked', 'jid', 'chatstate', 'affiliation', 'show',
                  'status', 'role', 'nick', 'color', 'occupant_id')
+    last_talked: datetime
 
     def __init__(self,
                  nick: str,
@@ -38,7 +39,7 @@ class User:
                  status: str,
                  role: str,
                  jid: JID | None,
-                 color='',
+                 color: str = '',
                  *,
                  occupant_id: Optional[str] = None) -> None:
         # The oldest possible time
@@ -84,7 +85,7 @@ class User:
                            16) % mod
             self.color = theme.LIST_COLOR_NICKNAMES[nick_pos]
 
-    def update(self, affiliation: str, show: str, status: str, role: str):
+    def update(self, affiliation: str, show: str, status: str, role: str) -> None:
         self.affiliation = affiliation
         self.show = show
         self.status = status
@@ -92,17 +93,17 @@ class User:
             role = ''
         self.role = role
 
-    def change_nick(self, nick: str):
+    def change_nick(self, nick: str) -> None:
         self.nick = nick
 
-    def change_color(self, color_name: Optional[str]):
+    def change_color(self, color_name: str | None) -> None:
         color = xhtml.colors.get(color_name or '')
         if color is None:
             self.set_deterministic_color()
         else:
             self.color = (color, -1)
 
-    def set_last_talked(self, time: datetime):
+    def set_last_talked(self, time: datetime) -> None:
         """
         time: datetime object
         """
@@ -114,8 +115,6 @@ class User:
         t: int
         Return True if the user talked since the last s seconds
         """
-        if self.last_talked is None:
-            return False
         delta = timedelta(0, t)
         if datetime.now() - delta > self.last_talked:
             return False
@@ -124,28 +123,30 @@ class User:
     def __repr__(self) -> str:
         return ">%s<" % (self.nick)
 
-    def __eq__(self, b) -> bool:
+    def __eq__(self, b: 'User' | object) -> bool:
+        if not isinstance(b, User):
+            return False
         if self.occupant_id:
             return self.occupant_id == b.occupant_id
         else:
             return self is b
 
-    def __gt__(self, b) -> bool:
+    def __gt__(self, b: 'User') -> bool:
         if ROLE_DICT[self.role] == ROLE_DICT[b.role]:
             return self.nick.lower() > b.nick.lower()
         return ROLE_DICT[self.role] < ROLE_DICT[b.role]
 
-    def __ge__(self, b) -> bool:
+    def __ge__(self, b: 'User') -> bool:
         if ROLE_DICT[self.role] == ROLE_DICT[b.role]:
             return self.nick.lower() >= b.nick.lower()
         return ROLE_DICT[self.role] <= ROLE_DICT[b.role]
 
-    def __lt__(self, b) -> bool:
+    def __lt__(self, b: 'User') -> bool:
         if ROLE_DICT[self.role] == ROLE_DICT[b.role]:
             return self.nick.lower() < b.nick.lower()
         return ROLE_DICT[self.role] > ROLE_DICT[b.role]
 
-    def __le__(self, b) -> bool:
+    def __le__(self, b: 'User') -> bool:
         if ROLE_DICT[self.role] == ROLE_DICT[b.role]:
             return self.nick.lower() <= b.nick.lower()
         return ROLE_DICT[self.role] >= ROLE_DICT[b.role]

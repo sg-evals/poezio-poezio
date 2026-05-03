@@ -24,8 +24,8 @@ import io
 import logging
 import qrcode
 
-from typing import Callable
-from slixmpp import JID, InvalidJID
+from typing import Callable, TYPE_CHECKING
+from slixmpp import JID, InvalidJID, Iq
 
 from poezio import windows
 from poezio.tabs import Tab
@@ -34,6 +34,9 @@ from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
 from poezio.theming import get_theme, to_curses_attr
 from poezio.windows.base_wins import Win
+
+if TYPE_CHECKING:
+    from poezio.core.core import Core
 
 log = logging.getLogger(__name__)
 
@@ -91,7 +94,7 @@ class QrTab(Tab):
     plugin_commands: dict[str, Command] = {}
     plugin_keys: dict[str, Callable] = {}
 
-    def __init__(self, core, qr):
+    def __init__(self, core: 'Core', qr: str) -> None:
         Tab.__init__(self, core)
         self.state = 'highlight'
         self.text = qr
@@ -110,13 +113,13 @@ class QrTab(Tab):
         self.update_commands()
         self.update_keys()
 
-    def resize(self):
+    def resize(self) -> None:
         self.need_resize = False
         self.topic_win.resize(1, self.width, 0, 0)
         self.qr_win.resize(self.height-3, self.width, 1, 0)
         self.help_win.resize(1, self.width, self.height-1, 0)
 
-    def refresh(self):
+    def refresh(self) -> None:
         if self.need_resize:
             self.resize()
         log.debug('  TAB   Refresh: %s', self.__class__.__name__)
@@ -126,17 +129,17 @@ class QrTab(Tab):
         self.qr_win.refresh()
         self.help_win.refresh()
 
-    def on_input(self, key, raw):
+    def on_input(self, key: str, raw: bool) -> None:
         if not raw and key in self.key_func:
-            return self.key_func[key]()
+            self.key_func[key]()
 
-    def toggle_choice(self):
+    def toggle_choice(self) -> None:
         log.debug('  TAB   toggle_choice: %s', self.__class__.__name__)
         self.qr_win.toggle_choice()
         self.refresh()
         self.core.doupdate()
 
-    def engage(self):
+    def engage(self) -> None:
         log.debug('  TAB   engage: %s', self.__class__.__name__)
         if self.qr_win.engage():
             self.core.close_tab(self)
@@ -146,7 +149,7 @@ class QrTab(Tab):
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'qr',
             self.command_qr,
@@ -160,12 +163,12 @@ class Plugin(BasePlugin):
             short='Invite a user',
             help='Generate a XEP-0401 invitation on your server or on <server> and display a QR code')
 
-    def command_qr(self, msg):
+    def command_qr(self, msg: str) -> None:
         t = QrTab(self.core, msg)
         self.core.add_tab(t, True)
         self.core.doupdate()
 
-    def on_next(self, iq, adhoc_session):
+    def on_next(self, iq: Iq, adhoc_session: dict) -> None:
         status = iq['command']['status']
         xform = iq.xml.find(
             '{http://jabber.org/protocol/commands}command/{jabber:x:data}x')
@@ -189,7 +192,7 @@ class Plugin(BasePlugin):
             self.core.handler.next_adhoc_step(iq, adhoc_session)
 
     @command_args_parser.quoted(0, 1, defaults=[])
-    def command_invite(self, args):
+    def command_invite(self, args: list[str]) -> None:
         server = self.core.xmpp.boundjid.domain
         if len(args) > 0:
             try:

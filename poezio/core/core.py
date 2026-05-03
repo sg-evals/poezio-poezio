@@ -1367,9 +1367,9 @@ class Core:
                 return tab
         # create the new tab
         muc_tab = self.tabs.by_name_and_class(room_name, MucTab)
-        if not muc_tab:
+        if muc_tab is None:
             return None
-        tab = PrivateTab(self, JID(complete_jid), muc_tab.own_nick)
+        tab = PrivateTab(self, JID(complete_jid), muc_tab.own_nick, muc_tab)
         if hasattr(tab, 'directed_presence'):
             tab.directed_presence = tab.directed_presence
         if not focus:
@@ -1819,6 +1819,8 @@ class Core:
         something can be read on stdin, this function must be called only if
         there is something to read. No timeout ever occurs.
         """
+        if self.stdscr is None:
+            return []
         return self.keyboard.get_user_input(self.stdscr)
 
     def escape_next_key(self) -> None:

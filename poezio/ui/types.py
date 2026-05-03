@@ -145,7 +145,7 @@ class StatusMessage(BaseMessage):
         self.format_args = format_args
         self.rebuild()
 
-    def rebuild(self):
+    def rebuild(self) -> None:
         """Rebuild the text from available data."""
         real_args = {}
         for key, func in self.format_args.items():

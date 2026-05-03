@@ -23,7 +23,7 @@ def find_first_format_char(text: str,
     return pos
 
 
-def truncate_nick(nick: Optional[str], size=10) -> str:
+def truncate_nick(nick: Optional[str], size: int = 10) -> str:
     """Cut up a nick up to ``size``."""
     if size < 1:
         size = 1

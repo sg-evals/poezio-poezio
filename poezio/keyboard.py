@@ -15,7 +15,7 @@ shortcut, like ^A, M-a or KEY_RESIZE)
 import curses
 import curses.ascii
 import logging
-from typing import Callable, List, Optional, Tuple
+from typing import Callable
 
 log = logging.getLogger(__name__)
 
@@ -26,27 +26,11 @@ log = logging.getLogger(__name__)
 # shortcuts or inserting text in the current output.  The callback
 # is always reset to None afterwards (to resume the normal
 # processing of keys)
-continuation_keys_callback: Optional[Callable] = None
+continuation_keys_callback: Callable | None = None
 
 
-def get_next_byte(s) -> Tuple[Optional[int], Optional[bytes]]:
-    """
-    Read the next byte of the utf-8 char
-    ncurses seems to return a string of the byte
-    encoded in latin-1. So what we get is NOT what we typed
-    unless we do the conversion…
-    """
-    try:
-        c = s.getkey()
-    except (Exception, KeyboardInterrupt):
-        return (None, None)
-    if len(c) >= 4:
-        return (None, c)
-    return (ord(c), c.encode('latin-1'))  # returns a number and a bytes object
-
-
-def get_char_list(s) -> List[str]:
-    ret_list: List[str] = []
+def get_char_list(s) -> list[str]:
+    ret_list: list[str] = []
     while True:
         try:
             key = s.get_wch()
@@ -99,10 +83,10 @@ def get_char_list(s) -> List[str]:
 
 
 class Keyboard:
-    def __init__(self):
+    def __init__(self) -> None:
         self.escape = False
 
-    def escape_next_key(self):
+    def escape_next_key(self) -> None:
         """
         The next key pressed by the user should be escaped. e.g. if the user
         presses ^N, keyboard.get_user_input() will return ["^", "N"] instead
@@ -111,7 +95,7 @@ class Keyboard:
         """
         self.escape = True
 
-    def get_user_input(self, s) -> List[str]:
+    def get_user_input(self, s: curses.window) -> list[str]:
         """
         Returns a list of all the available characters to read (for example it
         may contain a whole text if there’s some lag, or the user pasted text,

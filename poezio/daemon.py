@@ -25,6 +25,7 @@ import shlex
 import logging
 
 from subprocess import DEVNULL
+from typing import IO
 
 log = logging.getLogger(__name__)
 
@@ -38,7 +39,7 @@ class Executor(threading.Thread):
     shlex.quote for example.
     """
 
-    def __init__(self, command, remote=False):
+    def __init__(self, command: list[str], remote: bool = False) -> None:
         threading.Thread.__init__(self)
         self.command = command
         self.remote = remote
@@ -52,9 +53,9 @@ class Executor(threading.Thread):
                     self.redirection_mode = 'a'
                 command.pop(-1)
 
-    def run(self):
+    def run(self) -> None:
         log.debug('executing %s', self.command)
-        stdout = DEVNULL
+        stdout: IO[str] | int = DEVNULL
         if self.filename:
             try:
                 stdout = open(self.filename, self.redirection_mode)
@@ -74,7 +75,7 @@ class Executor(threading.Thread):
                 log.exception('Could not execute %s:', self.command)
 
 
-def main():
+def main() -> None:
     while True:
         line = sys.stdin.readline()
         if line == '':

@@ -71,7 +71,6 @@ from datetime import datetime
 from importlib import machinery
 from os import path
 from pathlib import Path
-from typing import Dict, List, Union, Tuple, Optional, cast
 
 from poezio import colors, xdg
 try:
@@ -82,6 +81,9 @@ except ImportError:
 
 finder = machinery.PathFinder()
 log = logging.getLogger(__name__)
+
+
+TextStyle = tuple[int, int] | tuple[int, int, str]
 
 
 class Theme:
@@ -96,7 +98,7 @@ class Theme:
     """
 
     @classmethod
-    def color_role(cls, role: str):
+    def color_role(cls, role: str) -> TextStyle:
         role_mapping = {
             'moderator': cls.COLOR_USER_MODERATOR,
             'participant': cls.COLOR_USER_PARTICIPANT,
@@ -107,7 +109,7 @@ class Theme:
         return role_mapping.get(role, cls.COLOR_USER_NONE)
 
     @classmethod
-    def char_affiliation(cls, affiliation: str):
+    def char_affiliation(cls, affiliation: str) -> str:
         affiliation_mapping = {
             'owner': cls.CHAR_AFFILIATION_OWNER,
             'admin': cls.CHAR_AFFILIATION_ADMIN,
@@ -117,7 +119,7 @@ class Theme:
         return affiliation_mapping.get(affiliation, cls.CHAR_AFFILIATION_NONE)
 
     @classmethod
-    def color_show(cls, show: str):
+    def color_show(cls, show: str) -> TextStyle:
         show_mapping = {
             'xa': cls.COLOR_STATUS_XA,
             'none': cls.COLOR_STATUS_NONE,
@@ -131,7 +133,7 @@ class Theme:
         return show_mapping.get(show, cls.COLOR_STATUS_NONE)
 
     @classmethod
-    def char_subscription(cls, sub: str, keep: str = 'incomplete'):
+    def char_subscription(cls, sub: str, keep: str = 'incomplete') -> str:
         sub_mapping = {
             'from': cls.CHAR_ROSTER_FROM,
             'both': cls.CHAR_ROSTER_BOTH,
@@ -164,7 +166,7 @@ class Theme:
     # "reverse" is a special value, available only for this option. It just
     # takes the nick colors and reverses it. A theme can still specify a
     # fixed color if need be.
-    COLOR_HIGHLIGHT_NICK = "reverse"
+    COLOR_HIGHLIGHT_NICK: str | TextStyle = "reverse"
 
     # Color of the participant JID in a MUC
     COLOR_MUC_JID = (4, -1)
@@ -301,7 +303,7 @@ class Theme:
             (224, -1), (225, -1), (226, -1), (227, -1)]
     # XEP-0392 consistent color generation palette placeholder
     # it’s generated on first use when accessing the ccg_palette property
-    CCG_PALETTE: Optional[Dict[float, int]] = None
+    CCG_PALETTE: dict[float, int] | None = None
     CCG_Y = 0.5**0.45
 
     # yapf: enable
@@ -393,7 +395,7 @@ class Theme:
     }
 
     @property
-    def ccg_palette(self) -> Optional[Dict[float, int]]:
+    def ccg_palette(self) -> dict[float, int] | None:
         prepare_ccolor_palette(self)
         return self.CCG_PALETTE
 
@@ -405,7 +407,7 @@ theme = Theme()
 # Each time we use a color tuple, we check if it has already been used.
 # If not we create a new color_pair and keep it in that dict, to use it
 # the next time.
-curses_colors_dict: Dict[Union[Tuple[int, int], Tuple[int, int, str]], int] = {}
+curses_colors_dict: dict[TextStyle, int] = {}
 
 # yapf: disable
 
@@ -429,23 +431,23 @@ table_256_to_16 = [
 ]
 # yapf: enable
 
-load_path: List[str] = []
+load_path: list[str] = []
 
 
-def color_256_to_16(color):
+def color_256_to_16(color: int) -> int:
     if color == -1:
         return color
     return table_256_to_16[color]
 
 
-def dump_tuple(tup: Union[Tuple[int, int], Tuple[int, int, str]]) -> str:
+def dump_tuple(tup: TextStyle) -> str:
     """
     Dump a tuple to a string of fg,bg,attr (optional)
     """
     return ','.join(str(i) for i in tup)
 
 
-def read_tuple(_str: str) -> Tuple[Tuple[int, int], str]:
+def read_tuple(_str: str) -> tuple[tuple[int, int], str]:
     """
     Read a tuple dumped with dump_tumple
     """
@@ -455,14 +457,13 @@ def read_tuple(_str: str) -> Tuple[Tuple[int, int], str]:
 
 
 @functools.lru_cache(maxsize=128)
-def to_curses_attr(
-        color_tuple: Union[Tuple[int, int], Tuple[int, int, str]]) -> int:
+def to_curses_attr(color_tuple: TextStyle) -> int:
     """
     Takes a color tuple (as defined at the top of this file) and
     returns a valid curses attr that can be passed directly to attron() or attroff()
     """
     # extract the color from that tuple
-    colors: Union[Tuple[int, int], Tuple[int, int, str]]
+    colors: TextStyle
     if len(color_tuple) == 3:
         colors = (color_tuple[0], color_tuple[1])
     else:
@@ -488,7 +489,7 @@ def to_curses_attr(
         curses_colors_dict[colors] = pair
     curses_pair = curses.color_pair(pair)
     if len(color_tuple) == 3:
-        _, _, additional_val = cast(Tuple[int, int, str], color_tuple)
+        _, _, additional_val = color_tuple
         if 'b' in additional_val or bold is True:
             curses_pair = curses_pair | curses.A_BOLD
         if 'u' in additional_val:
@@ -510,8 +511,8 @@ def get_theme() -> Theme:
     return theme
 
 
-def update_themes_dir(option: Optional[str] = None,
-                      value: Optional[str] = None):
+def update_themes_dir(option: str | None = None,
+                      value: str | None = None) -> None:
     global load_path
     load_path = []
 
@@ -567,7 +568,7 @@ def prepare_ccolor_palette(theme: Theme) -> None:
     return None
 
 
-def reload_theme() -> Optional[str]:
+def reload_theme() -> str | None:
     theme_name = config.getstr('theme')
     global theme
     if theme_name == 'default' or not theme_name.strip():
@@ -588,7 +589,7 @@ def reload_theme() -> Optional[str]:
         return 'Failed to load theme: %s' % exc
 
     if hasattr(new_theme, 'theme'):
-        theme = new_theme.theme  # type: ignore
+        theme = new_theme.theme
         prepare_ccolor_palette(theme)
         return None
     return 'No theme present in the theme file'

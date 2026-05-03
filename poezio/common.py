@@ -584,7 +584,7 @@ class DissectedPresence:
     show: str
     status: str
     role: str
-    jid: Optional[JID]
+    jid: JID | None
     typ: str
     occupant_id: str
 

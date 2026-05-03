@@ -50,9 +50,15 @@ For affiliations
 
 """
 
+from datetime import datetime
+from typing import TYPE_CHECKING, Callable
 from poezio.plugin import BasePlugin
 from poezio.tabs import MucTab
+from poezio.user import User
 from poezio.core.structs import Completion
+
+if TYPE_CHECKING:
+    from poezio.windows.inputs import Input
 
 
 class Plugin(BasePlugin):
@@ -67,7 +73,7 @@ class Plugin(BasePlugin):
         /noaffiliation
     """
 
-    def init(self):
+    def init(self) -> None:
         for role in ('visitor', 'participant', 'moderator'):
             self.api.add_tab_command(
                 MucTab,
@@ -121,20 +127,20 @@ class Plugin(BasePlugin):
             short='Set the role to visitor.',
             completion=self.complete_nick)
 
-    def role(self, role):
-        async def inner(args):
+    def role(self, role: str) -> Callable:
+        async def inner(args: str) -> None:
             await self.api.current_tab().command_role(args + ' ' + role)
         return inner
 
-    def affiliation(self, affiliation):
-        async def inner(args):
+    def affiliation(self, affiliation: str) -> Callable:
+        async def inner(args: str) -> None:
             await self.api.current_tab().command_affiliation(args + ' ' + affiliation)
         return inner
 
-    def complete_nick(self, the_input):
+    def complete_nick(self, the_input: 'Input') -> Completion:
         tab = self.api.current_tab()
 
-        def compare_users(user):
+        def compare_users(user: User) -> datetime:
             return user.last_talked
         word_list = [
             user.nick for user in sorted(tab.users, key=compare_users, reverse=True)

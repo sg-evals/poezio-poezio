@@ -9,9 +9,6 @@ from datetime import (
 from functools import singledispatch
 from math import ceil, log10
 from typing import (
-    List,
-    Optional,
-    Tuple,
     TYPE_CHECKING,
 )
 
@@ -19,6 +16,7 @@ from poezio import poopt
 from poezio.theming import (
     get_theme,
     dump_tuple,
+    TextStyle,
 )
 from poezio.ui.consts import (
     FORMAT_CHAR,
@@ -51,7 +49,7 @@ class Line:
         self.end_pos = end_pos
         self.prepend = prepend
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return '(%s, %s)' % (self.start_pos, self.end_pos)
 
 
@@ -64,14 +62,14 @@ class ReactionLine(Line):
         self.txt = txt
 
 
-LinePos = Tuple[int, int]
+LinePos = tuple[int, int]
 
 
-def generate_lines(lines: List[LinePos], msg: BaseMessage,
-                   default_color: str = '') -> List[Line]:
+def generate_lines(lines: list[LinePos], msg: BaseMessage,
+                   default_color: str = '') -> list[Line]:
     """Generate a number of lines from a message text."""
     line_objects = []
-    attrs: List[str] = []
+    attrs: list[str] = []
     prepend = default_color if default_color else ''
     for line in lines:
         saved = Line(
@@ -93,7 +91,7 @@ def generate_lines(lines: List[LinePos], msg: BaseMessage,
 
 @singledispatch
 def build_lines(msg: BaseMessage, width: int, timestamp: bool, nick_size: int = 10,
-                reactions: bool = True) -> List[Line]:
+                reactions: bool = True) -> list[Line]:
     """Default build_lines dispatcher. Builds a list of lines from a message."""
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
@@ -140,7 +138,7 @@ def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int,
 
 @build_lines.register(Message)
 def build_message(msg: Message, width: int, timestamp: bool,
-                  nick_size: int = 10, reactions: bool = True) -> List[Line]:
+                  nick_size: int = 10, reactions: bool = True) -> list[Line]:
     """
     Build a list of lines from this message.
     """
@@ -158,7 +156,7 @@ def build_message(msg: Message, width: int, timestamp: bool,
 
 @build_lines.register(StatusMessage)
 def build_status(msg: StatusMessage, width: int, timestamp: bool,
-                 nick_size: int = 10, reactions: bool = True) -> List[Line]:
+                 nick_size: int = 10, reactions: bool = True) -> list[Line]:
     """Build a status message line list."""
     msg.rebuild()
     offset = msg.compute_offset(timestamp, nick_size)
@@ -168,7 +166,7 @@ def build_status(msg: StatusMessage, width: int, timestamp: bool,
 
 @build_lines.register(XMLLog)
 def build_xmllog(msg: XMLLog, width: int, timestamp: bool,
-                 nick_size: int = 10, reactions: bool = True) -> List[Line]:
+                 nick_size: int = 10, reactions: bool = True) -> list[Line]:
     """Build a list of lines for the XML log specific to XML Tab"""
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
@@ -190,7 +188,7 @@ def write_pre_uimessage(msg: UIMessage, win: Win, with_timestamps: bool, nick_si
         - timestamp (short or long)
         - level
     """
-    color: Optional[Tuple]
+    color: TextStyle | None
     offset = 0
     if with_timestamps:
         offset += PreMessageHelpers.write_time(win, False, msg.time)
@@ -215,7 +213,7 @@ def write_pre_message(msg: Message, win: Win, with_timestamps: bool, nick_size: 
         - nick (with a "* " for /me)
         - LMC number if present
     """
-    color: Optional[Tuple]
+    color: TextStyle | None
     offset = 0
     if with_timestamps:
         offset += PreMessageHelpers.write_time(win, msg.history, msg.time)
@@ -306,7 +304,7 @@ class PreMessageHelpers:
         return poopt.wcswidth(theme.CHAR_NACK) + 1
 
     @staticmethod
-    def write_nickname(buffer: Win, nickname: str, color, highlight=False) -> None:
+    def write_nickname(buffer: Win, nickname: str, color: TextStyle | None, highlight: bool = False) -> None:
         """
         Write the nickname, using the user's color
         and return the number of written characters
@@ -315,11 +313,13 @@ class PreMessageHelpers:
             return
         attr = None
         if highlight:
-            hl_color = get_theme().COLOR_HIGHLIGHT_NICK
-            if hl_color == "reverse":
+            theme_hl = get_theme().COLOR_HIGHLIGHT_NICK
+            if theme_hl == "reverse":
                 attr = curses.A_REVERSE
+            elif isinstance(theme_hl, str):
+                pass
             else:
-                color = hl_color
+                color = theme_hl
         with buffer.colored_text(color=color, attr=attr):
             buffer.addstr(nickname)
 

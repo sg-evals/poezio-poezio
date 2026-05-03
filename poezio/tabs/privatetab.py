@@ -36,6 +36,7 @@ from poezio.ui.types import (
 
 if TYPE_CHECKING:
     from poezio.core.core import Core
+    from poezio.user import User
 
 log = logging.getLogger(__name__)
 
@@ -47,10 +48,11 @@ class PrivateTab(OneToOneTab):
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
     message_type = 'chat'
-    additional_information: Dict[str, Callable[[str], str]] = {}
+    parent_muc: MucTab | None
+    additional_information: dict[str | None, Callable[[str], str]] = {}
 
     def __init__(self, core: 'Core', jid: JID, nick: str,
-                 initial:  SMessage | None = None) -> None:
+                 muctab: MucTab | None, initial:  SMessage | None = None) -> None:
         OneToOneTab.__init__(self, core, jid, initial)
         self.own_nick = nick
         self.info_header = windows.PrivateInfoWin()
@@ -74,7 +76,7 @@ class PrivateTab(OneToOneTab):
             ),
             shortdesc='Get the software version of a jid.')
         self.resize()
-        self.parent_muc = self.core.tabs.by_name_and_class(self.jid.bare, MucTab)
+        self.parent_muc = muctab
         self.on = True
         self.update_commands()
         self.update_keys()
@@ -84,10 +86,11 @@ class PrivateTab(OneToOneTab):
         """Overridden from ChatTab because this is a case where we want the full JID"""
         return self.jid.full
 
-    def remote_user_color(self):
-        user = self.parent_muc.get_user_by_name(self.jid.resource)
-        if user:
-            return dump_tuple(user.color)
+    def remote_user_color(self) -> str:
+        if self.parent_muc:
+            user = self.parent_muc.get_user_by_name(self.jid.resource)
+            if user:
+                return dump_tuple(user.color)
         return super().remote_user_color()
 
     @property
@@ -103,7 +106,7 @@ class PrivateTab(OneToOneTab):
 
     @staticmethod
     @refresh_wrapper.always
-    def add_information_element(plugin_name, callback):
+    def add_information_element(plugin_name: str | None, callback: Callable) -> None:
         """
         Lets a plugin add its own information to the PrivateInfoWin
         """
@@ -111,14 +114,15 @@ class PrivateTab(OneToOneTab):
 
     @staticmethod
     @refresh_wrapper.always
-    def remove_information_element(plugin_name):
+    def remove_information_element(plugin_name: str) -> None:
         del PrivateTab.additional_information[plugin_name]
 
-    def on_close(self):
+    def on_close(self) -> None:
         super().on_close()
-        self.parent_muc.privates.remove(self)
+        if self.parent_muc:
+            self.parent_muc.privates.remove(self)
 
-    def completion(self):
+    def completion(self) -> None:
         """
         Called when Tab is pressed, complete the nickname in the input
         """
@@ -126,8 +130,11 @@ class PrivateTab(OneToOneTab):
             return
 
         # If we are not completing a command or a command's argument, complete a nick
-        def compare_users(user):
+        def compare_users(user: User) -> datetime:
             return user.last_talked
+        # No parent MUC, unable to complete other user nickames
+        if not self.parent_muc:
+            return
         word_list = [
             user.nick for user in sorted(self.parent_muc.users, key=compare_users, reverse=True)
             if user.nick != self.own_nick
@@ -146,7 +153,7 @@ class PrivateTab(OneToOneTab):
             and not self.input.get_text().startswith('//'))
         self.send_composing_chat_state(empty_after)
 
-    async def handle_message(self, msg: SMessage, display: bool = True):
+    async def handle_message(self, msg: SMessage, display: bool = True) -> None:
         sent = msg['from'].bare == self.core.xmpp.boundjid.bare
         jid = msg['to'] if sent else msg['from']
         with_nick = jid.resource
@@ -252,28 +259,30 @@ class PrivateTab(OneToOneTab):
         self.cancel_paused_delay()
 
     @command_args_parser.quoted(0, 1)
-    async def command_version(self, args):
+    async def command_version(self, args: list[str]) -> None:
         """
         /version
         """
         if args:
-            return await self.core.command.version(args[0])
-        jid = self.jid.full
-        iq = await self.core.xmpp.plugin['xep_0092'].get_version(jid)
+            await self.core.command.version(args[0])
+            return
+        iq = await self.core.xmpp.plugin['xep_0092'].get_version(self.jid)
         self.core.handler.on_version_result(iq)
 
     @command_args_parser.quoted(0, 1)
-    def command_info(self, arg):
+    def command_info(self, arg: list[str]) -> None:
         """
         /info
         """
+        if not self.parent_muc:
+            return
         if arg and arg[0]:
             self.parent_muc.command_info(arg[0])
         else:
             user = self.jid.resource
             self.parent_muc.command_info(user)
 
-    def resize(self):
+    def resize(self) -> None:
         self.need_resize = False
 
         if self.size.tab_degrade_y:
@@ -292,7 +301,7 @@ class PrivateTab(OneToOneTab):
             0)
         self.input.resize(1, self.width, self.height - 1, 0)
 
-    def refresh(self):
+    def refresh(self) -> None:
         if self.need_resize:
             self.resize()
         log.debug('  TAB   Refresh: %s', self.__class__.__name__)
@@ -307,12 +316,12 @@ class PrivateTab(OneToOneTab):
         self.refresh_tab_win()
         self.input.refresh()
 
-    def refresh_info_header(self):
+    def refresh_info_header(self) -> None:
         self.info_header.refresh(self.jid.full, self.text_win, self.chatstate,
                                  PrivateTab.additional_information)
         self.input.refresh()
 
-    def get_nick(self):
+    def get_nick(self) -> str:
         return self.jid.resource
 
     def on_input(self, key: str, raw: bool) -> None:
@@ -329,7 +338,7 @@ class PrivateTab(OneToOneTab):
         if tab and tab.joined:
             self.send_composing_chat_state(empty_after)
 
-    def on_lose_focus(self):
+    def on_lose_focus(self) -> None:
         if self.input.text:
             self.state = 'nonempty'
         else:
@@ -343,7 +352,7 @@ class PrivateTab(OneToOneTab):
             self.send_chat_state('inactive')
         self.check_scrolled()
 
-    def on_gain_focus(self):
+    def on_gain_focus(self) -> None:
         self.state = 'current'
         curses.curs_set(1)
         tab = self.core.tabs.by_name_and_class(self.jid.bare, MucTab)
@@ -353,7 +362,7 @@ class PrivateTab(OneToOneTab):
         ) and not self.input.get_text() and self.on:
             self.send_chat_state('active')
 
-    def on_info_win_size_changed(self):
+    def on_info_win_size_changed(self) -> None:
         if self.core.information_win_size >= self.height - 3:
             return
         self.text_win.resize(
@@ -364,7 +373,7 @@ class PrivateTab(OneToOneTab):
             Tab.tab_win_height(), 0)
 
     @refresh_wrapper.conditional
-    def rename_user(self, old_nick, user):
+    def rename_user(self, old_nick: str, user: 'User') -> bool:
         """
         The user changed her nick in the corresponding muc: update the tab’s name and
         display a message.
@@ -385,7 +394,7 @@ class PrivateTab(OneToOneTab):
         return self.core.tabs.current_tab is self
 
     @refresh_wrapper.conditional
-    def user_left(self, status_message, user):
+    def user_left(self, status_message: str, user: 'User') -> bool:
         """
         The user left the associated MUC
         """
@@ -431,7 +440,7 @@ class PrivateTab(OneToOneTab):
         return self.core.tabs.current_tab is self
 
     @refresh_wrapper.conditional
-    def user_rejoined(self, nick):
+    def user_rejoined(self, nick: str) -> bool:
         """
         The user (or at least someone with the same nick) came back in the MUC
         """
@@ -439,12 +448,16 @@ class PrivateTab(OneToOneTab):
         hide = config.get_by_tabname('hide_exit_join', self.general_jid)
         if hide == 0:
             return self.core.tabs.current_tab is self
-        tab = self.parent_muc
+        muctab = self.parent_muc
+        # We do not have a muctab for this user, we should not receive
+        # presences from them;
+        if muctab is None:
+            return False
         theme = get_theme()
         color = dump_tuple(theme.COLOR_REMOTE_USER)
-        if tab and config.get_by_tabname('display_user_color_in_join_part',
-                                         self.general_jid):
-            user = tab.get_user_by_name(nick)
+        if muctab and config.get_by_tabname('display_user_color_in_join_part',
+                                            self.general_jid):
+            user = muctab.get_user_by_name(nick)
             if user:
                 color = dump_tuple(user.color)
         self.add_message(
@@ -461,20 +474,20 @@ class PrivateTab(OneToOneTab):
         )
         return self.core.tabs.current_tab is self
 
-    def activate(self, reason=None):
+    def activate(self, reason: str | None = None) -> None:
         self.on = True
         if reason:
             self.add_message(PersistentInfoMessage(reason))
 
-    def deactivate(self, reason=None):
+    def deactivate(self, reason: str | None = None) -> None:
         self.on = False
         if reason:
             self.add_message(PersistentInfoMessage(reason))
 
-    def matching_names(self):
+    def matching_names(self) -> list[tuple[int, str]]:
         return [(3, self.jid.resource), (4, self.name)]
 
-    def add_error(self, error_message):
+    def add_error(self, error_message: str) -> None:
         theme = get_theme()
         error = '\x19%s}%s\x19o' % (dump_tuple(theme.COLOR_CHAR_NACK),
                                     error_message)

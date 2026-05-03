@@ -599,20 +599,22 @@ class HandlerCore:
                 self.core.xmpp.send_message(
                     mto=jid.full, mbody=msg, mtype='chat')
             return
-        if 'reactions' in message:
+        if tab and 'reactions' in message:
             tab.handle_reactions(message)
 
         if tab is None:  # It's the first message we receive: create the tab
             if body and not ignore:
+                muctab = self.core.tabs.by_name_and_class(jid.bare, tabs.MucTab)
                 tab = tabs.PrivateTab(
                         self.core,
                         jid,
                         self.core.own_nick,
                         initial=message,
+                        muctab=muctab,
                 )
                 self.core.tabs.append(tab)
-                if tab.parent_muc is not None:
-                    tab.parent_muc.privates.append(tab)
+                if muctab is not None:
+                    muctab.privates.append(tab)
         else:
             await tab.handle_message(message)
 

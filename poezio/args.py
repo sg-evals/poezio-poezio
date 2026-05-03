@@ -17,7 +17,7 @@ except ImportError:
 from poezio import xdg
 
 
-def parse_args(CONFIG_PATH: Path):
+def parse_args(CONFIG_PATH: Path) -> Namespace:
     """
     Parse the arguments from the command line
     """

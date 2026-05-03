@@ -9,6 +9,7 @@ import curses
 import logging
 import os
 from xml.etree import ElementTree as ET
+from typing import TYPE_CHECKING, cast
 
 from slixmpp import JID, InvalidJID
 from slixmpp.xmlstream import matcher, StanzaBase
@@ -16,20 +17,27 @@ from slixmpp.xmlstream.stanzabase import ElementBase
 from slixmpp.xmlstream.tostring import tostring
 
 from poezio import text_buffer, windows
+from poezio.ui.types import XMLLog
 from poezio.decorators import command_args_parser
 from poezio.tabs import Tab, DefaultHelpTab
 from poezio.xhtml import clean_text
 
 
+if TYPE_CHECKING:
+    from poezio.core.core import Core
+
 log = logging.getLogger(__name__)
 
 
 class MatchJID:
-    def __init__(self, jid: JID, dest: str = ''):
+    jid: JID
+    dest: str
+
+    def __init__(self, jid: JID, dest: str = '') -> None:
         self.jid = jid
         self.dest = dest
 
-    def match(self, xml: StanzaBase):
+    def match(self, xml: StanzaBase) -> bool:
         from_ = JID(xml['from'])
         to_ = JID(xml['to'])
         if self.jid.full == self.jid.bare:
@@ -37,12 +45,12 @@ class MatchJID:
             to_ = JID(to_.bare)
 
         if self.dest == 'from':
-            return from_ == self.jid
+            return bool(from_ == self.jid)
         elif self.dest == 'to':
-            return to_ == self.jid
+            return bool(to_ == self.jid)
         return self.jid in (from_, to_)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return '%s%s%s' % (self.dest, ': ' if self.dest else '', self.jid)
 
 
@@ -55,12 +63,12 @@ MATCHERS_MAPPINGS = {
 
 
 class XMLTab(DefaultHelpTab):
-    def __init__(self, core):
+    def __init__(self, core: 'Core') -> None:
         self.default_help_message = windows.HelpText("/ to enter a command")
         DefaultHelpTab.__init__(self, core)
         self.state = 'normal'
         self._name = 'XMLTab'
-        self.filters = []
+        self.filters: list[MatchJID | matcher.base.MatcherBase] = []
 
         self.core_buffer = self.core.xml_buffer
         self.filtered_buffer = text_buffer.TextBuffer()
@@ -130,7 +138,7 @@ class XMLTab(DefaultHelpTab):
         self.filter_type = ''
         self.filter = ''
 
-    def gen_filter_repr(self):
+    def gen_filter_repr(self) -> None:
         if not self.filters:
             self.filter_type = ''
             self.filter = ''
@@ -142,7 +150,7 @@ class XMLTab(DefaultHelpTab):
         self.filter_type = ','.join(filter_types)
         self.filter = ','.join(filter_strings)
 
-    def update_filters(self, matcher):
+    def update_filters(self, matcher: MatchJID | matcher.base.MatcherBase) -> None:
         if not self.filters:
             messages = self.core_buffer.messages[:]
             self.filtered_buffer.messages = []
@@ -164,21 +172,23 @@ class XMLTab(DefaultHelpTab):
         self.text_win.rebuild_everything(self.filtered_buffer)
         self.gen_filter_repr()
 
-    def on_freeze(self):
+    def on_freeze(self) -> None:
         """
         Freeze the display.
         """
         self.text_win.toggle_lock()
         self.refresh()
 
-    def match_stanza(self, stanza) -> bool:
+    def match_stanza(self, stanza: ElementBase) -> bool:
         for matcher_ in self.filters:
-            if not matcher_.match(stanza):
+            # FIXME: fix the type of matchers in slixmpp, as they do not
+            # actually need StanzaBase
+            if not matcher_.match(cast(StanzaBase, stanza)):
                 return False
         return True
 
     @command_args_parser.raw
-    def command_filter_xmlmask(self, mask):
+    def command_filter_xmlmask(self, mask: str) -> None:
         """/filter_xmlmask <xml mask>"""
         try:
             self.update_filters(matcher.MatchXMLMask(mask))
@@ -188,40 +198,40 @@ class XMLTab(DefaultHelpTab):
             self.command_filter_reset()
 
     @command_args_parser.raw
-    def command_filter_to(self, jid_str: str):
+    def command_filter_to(self, jid_str: str) -> None:
         """/filter_jid_to <jid>"""
         try:
             jid = JID(jid_str)
         except InvalidJID:
-            return self.information('Invalid JID: %s' % jid_str, 'Error')
-
-        self.update_filters(MatchJID(jid, dest='to'))
-        self.refresh()
+            self.information('Invalid JID: %s' % jid_str, 'Error')
+        else:
+            self.update_filters(MatchJID(jid, dest='to'))
+            self.refresh()
 
     @command_args_parser.raw
-    def command_filter_from(self, jid_str: str):
+    def command_filter_from(self, jid_str: str) -> None:
         """/filter_jid_from <jid>"""
         try:
             jid = JID(jid_str)
         except InvalidJID:
-            return self.information('Invalid JID: %s' % jid_str, 'Error')
-
-        self.update_filters(MatchJID(jid, dest='from'))
-        self.refresh()
+            self.information('Invalid JID: %s' % jid_str, 'Error')
+        else:
+            self.update_filters(MatchJID(jid, dest='from'))
+            self.refresh()
 
     @command_args_parser.raw
-    def command_filter_jid(self, jid_str: str):
+    def command_filter_jid(self, jid_str: str) -> None:
         """/filter_jid <jid>"""
         try:
             jid = JID(jid_str)
         except InvalidJID:
-            return self.information('Invalid JID: %s' % jid_str, 'Error')
-
-        self.update_filters(MatchJID(jid))
-        self.refresh()
+            self.information('Invalid JID: %s' % jid_str, 'Error')
+        else:
+            self.update_filters(MatchJID(jid))
+            self.refresh()
 
     @command_args_parser.quoted(1)
-    def command_filter_id(self, args):
+    def command_filter_id(self, args: list[str]) -> None:
         """/filter_id <id>"""
         if not args:
             return self.core.command.help('filter_id')
@@ -230,7 +240,7 @@ class XMLTab(DefaultHelpTab):
         self.refresh()
 
     @command_args_parser.raw
-    def command_filter_xpath(self, xpath: str):
+    def command_filter_xpath(self, xpath: str) -> None:
         """/filter_xpath <xpath>"""
         try:
             self.update_filters(
@@ -242,7 +252,7 @@ class XMLTab(DefaultHelpTab):
             self.command_filter_reset()
 
     @command_args_parser.ignored
-    def command_filter_reset(self):
+    def command_filter_reset(self) -> None:
         """/filter_reset"""
         if self.filters:
             self.filters = []
@@ -254,7 +264,7 @@ class XMLTab(DefaultHelpTab):
         self.refresh()
 
     @command_args_parser.quoted(1)
-    def command_dump(self, args):
+    def command_dump(self, args: list[str]) -> None:
         """/dump <filename>"""
         if not args:
             return self.core.command.help('dump')
@@ -267,7 +277,7 @@ class XMLTab(DefaultHelpTab):
                 msg.time.strftime('%H:%M:%S'),
                 'IN' if msg.incoming else 'OUT',
                 clean_text(msg.txt))
-             for msg in xml))
+             for msg in xml if isinstance(msg, XMLLog)))
         filename = os.path.expandvars(os.path.expanduser(args[0]))
         try:
             with open(filename, 'w') as fd:
@@ -295,10 +305,10 @@ class XMLTab(DefaultHelpTab):
         self.refresh()
         self.core.doupdate()
 
-    def close(self, arg=None):
+    def close(self, arg: None = None) -> None:
         self.core.close_tab(self)
 
-    def resize(self):
+    def resize(self) -> None:
         self.need_resize = False
         if self.size.tab_degrade_y:
             info_win_size = 0
@@ -314,7 +324,7 @@ class XMLTab(DefaultHelpTab):
             1, self.width, self.height - 2 - info_win_size - tab_win_height, 0)
         self.input.resize(1, self.width, self.height - 1, 0)
 
-    def refresh(self):
+    def refresh(self) -> None:
         if self.need_resize:
             self.resize()
         log.debug('  TAB   Refresh: %s', self.__class__.__name__)
@@ -335,19 +345,19 @@ class XMLTab(DefaultHelpTab):
             self.info_win.refresh()
         self.input.refresh()
 
-    def on_lose_focus(self):
+    def on_lose_focus(self) -> None:
         self.state = 'normal'
 
-    def on_gain_focus(self):
+    def on_gain_focus(self) -> None:
         self.state = 'current'
         curses.curs_set(0)
 
-    def on_close(self):
+    def on_close(self) -> None:
         super().on_close()
         self.command_clear()
-        self.core.xml_tab = False
+        self.core.xml_tab = None
 
-    def on_info_win_size_changed(self):
+    def on_info_win_size_changed(self) -> None:
         if self.core.information_win_size >= self.height - 3:
             return
         self.text_win.resize(

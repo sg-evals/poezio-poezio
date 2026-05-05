@@ -5,6 +5,8 @@
 
 mod sticker;
 
+use gtk::gio;
+use gtk::glib;
 use gtk::prelude::*;
 use sticker::StickerType as Sticker;
 

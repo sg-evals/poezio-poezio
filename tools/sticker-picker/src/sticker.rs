@@ -3,6 +3,8 @@
 // Poezio is free software: you can redistribute it and/or modify
 // it under the terms of the GPL-3.0-or-later license. See the COPYING file.
 
+use gtk::gdk;
+use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use std::cell::RefCell;

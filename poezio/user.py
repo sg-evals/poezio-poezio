@@ -123,7 +123,7 @@ class User:
     def __repr__(self) -> str:
         return ">%s<" % (self.nick)
 
-    def __eq__(self, b: object | 'User') -> bool:
+    def __eq__(self, b: 'User | object') -> bool:
         if not isinstance(b, User):
             return False
         if self.occupant_id:

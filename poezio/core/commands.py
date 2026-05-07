@@ -836,8 +836,11 @@ class CommandCore:
                         plugin_name + '.cfg')
                     plugin_config = PluginConfig(file_name, plugin_name)
                 else:
-                    plugin_config = self.core.plugin_manager.plugins[
-                        plugin_name].config
+                    plugin = self.core.plugin_manager.plugins[plugin_name]
+                    if plugin:
+                        plugin_config = plugin.config
+                    else:
+                        return
                 value = plugin_config.get(option, default='', section=section)
                 info = ('%s=%s' % (option, value), 'Info')
             else:
@@ -865,8 +868,11 @@ class CommandCore:
                         plugin_name + '.cfg')
                     plugin_config = PluginConfig(file_name, plugin_name)
                 else:
-                    plugin_config = self.core.plugin_manager.plugins[
-                        plugin_name].config
+                    plugin = self.core.plugin_manager.plugins[plugin_name]
+                    if plugin is not None:
+                        plugin_config = plugin.config
+                    else:
+                        return
                 info = plugin_config.set_and_save(option, value, section)
             else:
                 current_tab = self.core.tabs.current_tab
@@ -1292,6 +1298,7 @@ class CommandCore:
         if not jid.user and not jid.domain and not jid.resource:
             self.core.information('Invalid JID.', 'Error')
             return
+        tab: tabs.ChatTab | None
         tab = self.core.get_conversation_by_jid(
             jid.full, False, fallback_barejid=False)
         muc = self.core.tabs.by_name_and_class(jid.bare, tabs.MucTab)

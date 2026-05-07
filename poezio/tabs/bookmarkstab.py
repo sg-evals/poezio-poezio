@@ -3,7 +3,7 @@ Defines the data-forms Tab
 """
 
 import logging
-from typing import Dict, Callable, List
+from typing import Dict, Callable, List, TYPE_CHECKING
 
 from slixmpp.exceptions import IqError, IqTimeout
 
@@ -13,6 +13,9 @@ from poezio.core.structs import Command
 from poezio.tabs import Tab, NoInputTab
 
 from slixmpp import JID, InvalidJID
+
+if TYPE_CHECKING:
+    from poezio.core.core import Core
 
 log = logging.getLogger(__name__)
 
@@ -25,7 +28,7 @@ class BookmarksTab(NoInputTab):
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
 
-    def __init__(self, core, bookmarks: BookmarkList):
+    def __init__(self, core: 'Core', bookmarks: BookmarkList) -> None:
         Tab.__init__(self, core)
         self._name = "Bookmarks"
         self.bookmarks = bookmarks
@@ -50,30 +53,30 @@ class BookmarksTab(NoInputTab):
         self.resize()
         self.update_commands()
 
-    def add_bookmark(self):
+    def add_bookmark(self) -> None:
         new_bookmark = Bookmark(
             JID('room@example.tld/nick'), method='local')
         self.new_bookmarks.append(new_bookmark)
         self.bookmarks_win.add_bookmark(new_bookmark)
 
-    def del_bookmark(self):
+    def del_bookmark(self) -> None:
         current = self.bookmarks_win.del_current_bookmark()
         if current in self.new_bookmarks:
             self.new_bookmarks.remove(current)
-        else:
+        elif current:
             self.removed_bookmarks.append(current)
 
-    def on_cancel(self):
+    def on_cancel(self) -> bool:
         self.core.close_tab(self)
         return True
 
-    def on_scroll_down(self):
+    def on_scroll_down(self) -> bool:
         return self.bookmarks_win.go_to_next_page()
 
-    def on_scroll_up(self):
+    def on_scroll_up(self) -> bool:
         return self.bookmarks_win.go_to_previous_page()
 
-    def on_save(self):
+    def on_save(self) -> None:
         self.bookmarks_win.save()
         if find_duplicates(self.new_bookmarks):
             self.information(
@@ -98,7 +101,7 @@ class BookmarksTab(NoInputTab):
             self.save_routine()
         )
 
-    async def save_routine(self):
+    async def save_routine(self) -> bool:
         try:
             await self.bookmarks.save(self.core.xmpp)
             self.information('Bookmarks saved', 'Info')
@@ -116,7 +119,7 @@ class BookmarksTab(NoInputTab):
         else:
             self.bookmarks_win.on_input(key, raw=raw)
 
-    def resize(self):
+    def resize(self) -> None:
         self.need_resize = False
         self.header_win.resize_columns({
             'name':
@@ -139,7 +142,7 @@ class BookmarksTab(NoInputTab):
         self.info_header.resize(1, self.width,
                                 self.height - 2 - tab_height - info_height, 0)
 
-    def on_info_win_size_changed(self):
+    def on_info_win_size_changed(self) -> None:
         if self.core.information_win_size >= self.height - 3:
             return
         info_height = self.core.information_win_size
@@ -149,7 +152,7 @@ class BookmarksTab(NoInputTab):
         self.info_header.resize(1, self.width,
                                 self.height - 2 - tab_height - info_height, 0)
 
-    def refresh(self):
+    def refresh(self) -> None:
         if self.need_resize:
             self.resize()
         self.header_win.refresh()
@@ -160,7 +163,7 @@ class BookmarksTab(NoInputTab):
         self.bookmarks_win.refresh()
 
 
-def find_duplicates(bm_list):
+def find_duplicates(bm_list: list[Bookmark]) -> bool:
     jids = set()
     for bookmark in bm_list:
         if bookmark.jid in jids:

@@ -535,7 +535,7 @@ DEPRECATED_ERRORS = {
 }
 
 
-def get_error_message(stanza: Message | Iq, deprecated: bool = False) -> str:
+def get_error_message(stanza: Message | Iq | Presence, deprecated: bool = False) -> str:
     """
     Takes a stanza of the form <message type='error'><error/></message>
     and return a well formed string containing error information

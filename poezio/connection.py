@@ -16,6 +16,7 @@ import base64
 import random
 import ssl
 from pathlib import Path
+from typing import Any, TYPE_CHECKING
 
 import slixmpp
 from slixmpp import JID, InvalidJID
@@ -30,6 +31,9 @@ from poezio import fixes
 from poezio import xdg
 from poezio.config import config
 
+if TYPE_CHECKING:
+    from poezio.core.core import Core
+
 
 log = logging.getLogger(__name__)
 
@@ -39,9 +43,9 @@ class Connection(slixmpp.ClientXMPP):
     Receives everything from Jabber and emits the
     appropriate signals
     """
-    __init = False
+    core: 'Core | None'
 
-    def __init__(self, custom_version=''):
+    def __init__(self, custom_version: str = '') -> None:
         keyfile = config.getstr('keyfile')
         certfile = config.getstr('certfile')
 
@@ -57,7 +61,7 @@ class Connection(slixmpp.ClientXMPP):
             # many features will be handled differently
             # depending on this setting
             self.anon = False
-            jid = config.getstr('jid')
+            jid_str = config.getstr('jid')
             password = config.getstr('password')
             eval_password = config.getstr('eval_password')
             if not password and not eval_password and not (keyfile
@@ -79,23 +83,25 @@ class Connection(slixmpp.ClientXMPP):
                         'nonzero status code: %s.\n' % (eval_password, code))
                     sys.stderr.write('Poezio will now exit\n')
                     sys.exit(code)
-                password = process.stdout.readline().decode('utf-8').strip(
-                    '\n')
+                if process.stdout:
+                    password = process.stdout.readline().decode('utf-8').strip('\n')
+                else:
+                    password = ''
         else:  # anonymous auth
             self.anon = True
-            jid = config.getstr('server')
-            password = None
+            jid_str = config.getstr('server')
+            password = ''
         try:
-            jid = JID(jid)
+            jid = JID(jid_str)
         except InvalidJID:
-            sys.stderr.write('Invalid jid option: "%s" is not a valid JID\n' % jid)
+            sys.stderr.write('Invalid jid option: "%s" is not a valid JID\n' % jid_str)
             sys.exit(1)
         jid.resource = '%s-%s' % (
             jid.resource,
             device_id) if jid.resource else 'poezio-%s' % device_id
         # TODO: use the system language
         slixmpp.ClientXMPP.__init__(
-            self, jid, password, lang=config.getstr('lang'))
+            self, jid, password or '', lang=config.getstr('lang'))
 
         force_encryption = config.getbool('force_encryption')
         if force_encryption:
@@ -133,7 +139,7 @@ class Connection(slixmpp.ClientXMPP):
         self.__register_slix_plugins(custom_version=custom_version)
         self.init_plugins()
 
-    def __register_slix_plugins(self, custom_version: str = ''):
+    def __register_slix_plugins(self, custom_version: str = '') -> None:
         """Register all slix plugins"""
         self.register_plugin('xep_0004')
         self.register_plugin('xep_0012')
@@ -228,7 +234,7 @@ class Connection(slixmpp.ClientXMPP):
         self.register_plugin('xep_0425')
         self.register_plugin('xep_0444')
 
-    def set_keepalive_values(self, option=None, value=None):
+    def set_keepalive_values(self, option: str | None = None, value: str | None = None) -> None:
         """
         Called after the XMPP session has been started, or triggered when one of
         "connection_timeout_delay" and "connection_check_interval" options
@@ -259,13 +265,13 @@ class Connection(slixmpp.ClientXMPP):
         (e.g. when testing on localhost)
         """
         ctx = super().get_ssl_context()
-        verify = config.getbool('tls_verify_cert', True)
+        verify = config.getbool('tls_verify_cert')
         if not verify:
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
         return ctx
 
-    def start(self):
+    def start(self) -> None:
         """
         Connect and process events.
         """
@@ -280,7 +286,7 @@ class Connection(slixmpp.ClientXMPP):
         else:
             self.connect()
 
-    def send_raw(self, data):
+    def send_raw(self, data: str | bytes) -> None:
         """
         Overrides XMLStream.send_raw, with an event added
         """
@@ -288,7 +294,7 @@ class Connection(slixmpp.ClientXMPP):
             self.core.handler.outgoing_stanza(data)  # pylint: disable=E1101
         slixmpp.ClientXMPP.send_raw(self, data)
 
-    def _handle_disconnected(self, event):
+    def _handle_disconnected(self, event: Any) -> None:
         """
         Override BaseXMPP disconnected to avoid resetting the roster whenever
         we get disconnected.
@@ -302,6 +308,6 @@ class MatchAll(slixmpp.xmlstream.matcher.base.MatcherBase):
     Callback to retrieve all the stanzas for the XML tab
     """
 
-    def match(self, xml):
+    def match(self, xml: Any) -> bool:
         "match everything"
         return True

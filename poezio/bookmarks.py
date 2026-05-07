@@ -127,7 +127,7 @@ class Bookmark:
             local += '/%s' % self.nick
         local += ':'
         if self.password:
-            config.set_and_save('password', self.password, section=self.jid)
+            config.set_and_save('password', self.password, section=str(self.jid))
         return local
 
     @functools.singledispatchmethod

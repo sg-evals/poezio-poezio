@@ -3,11 +3,15 @@ Defines the data-forms Tab
 """
 
 import logging
-from typing import Dict, Callable
+from typing import Dict, Callable, TYPE_CHECKING, Any
 
 from poezio import windows
 from poezio.tabs import Tab, NoInputTab
 from poezio.core.structs import Command
+from slixmpp.plugins.xep_0004 import Form
+
+if TYPE_CHECKING:
+    from poezio.core.core import Core
 
 log = logging.getLogger(__name__)
 
@@ -20,7 +24,7 @@ class DataFormsTab(NoInputTab):
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
 
-    def __init__(self, core, form, on_cancel, on_send, kwargs):
+    def __init__(self, core: 'Core', form: Form, on_cancel: Callable, on_send: Callable, kwargs: dict[str, Any]) -> None:
         NoInputTab.__init__(self, core)
         self._form = form
         self._on_cancel = on_cancel
@@ -41,11 +45,11 @@ class DataFormsTab(NoInputTab):
         self.resize()
         self.update_commands()
 
-    def on_cancel(self):
+    def on_cancel(self) -> bool:
         self._on_cancel(self._form, **self._kwargs)
         return True
 
-    def on_send(self):
+    def on_send(self) -> bool:
         self._form.reply()
         self.form_win.reply()
         self._on_send(self._form, **self._kwargs)
@@ -61,7 +65,7 @@ class DataFormsTab(NoInputTab):
         else:
             self.form_win.on_input(key, raw=raw)
 
-    def resize(self):
+    def resize(self) -> None:
         self.need_resize = False
         self.topic_win.resize(1, self.width, 0, 0)
         self.form_win.resize(self.height - 3 - Tab.tab_win_height(),
@@ -69,9 +73,8 @@ class DataFormsTab(NoInputTab):
         self.help_win.resize(1, self.width, self.height - 1, 0)
         self.help_win_dyn.resize(1, self.width,
                                  self.height - 2 - Tab.tab_win_height(), 0)
-        self.lines = []
 
-    def refresh(self):
+    def refresh(self) -> None:
         if self.need_resize:
             self.resize()
         self.topic_win.refresh(self._form['title'])

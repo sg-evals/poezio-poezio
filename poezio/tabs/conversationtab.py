@@ -49,6 +49,7 @@ class ConversationTab(OneToOneTab):
     plugin_keys: Dict[str, Callable] = {}
     additional_information: Dict[str, Callable[[str], str]] = {}
     message_type = 'chat'
+    nick: str | None
 
     def __init__(self, core: 'Core', jid: JID, initial: SMessage | None = None) -> None:
         OneToOneTab.__init__(self, core, jid, initial=initial)
@@ -113,7 +114,7 @@ class ConversationTab(OneToOneTab):
 
     @staticmethod
     @refresh_wrapper.always
-    def add_information_element(plugin_name, callback):
+    def add_information_element(plugin_name: str, callback: Callable) -> None:
         """
         Lets a plugin add its own information to the ConversationInfoWin
         """
@@ -388,7 +389,7 @@ class ConversationTab(OneToOneTab):
         self.input.refresh()
 
     def get_nick(self) -> str:
-        contact = roster[self.jid.bare]
+        contact = roster.contacts.get(self.jid.bare)
         if contact:
             return contact.name or self.jid.user
         else:
@@ -406,7 +407,7 @@ class ConversationTab(OneToOneTab):
             and not self.input.get_text().startswith('//'))
         self.send_composing_chat_state(empty_after)
 
-    def on_lose_focus(self):
+    def on_lose_focus(self) -> None:
         contact = roster[self.get_dest_jid()]
         try:
             jid = JID(self.get_dest_jid())
@@ -430,7 +431,7 @@ class ConversationTab(OneToOneTab):
                 self.send_chat_state('inactive')
         self.check_scrolled()
 
-    def on_gain_focus(self):
+    def on_gain_focus(self) -> None:
         contact = roster[self.get_dest_jid()]
         try:
             jid = JID(self.get_dest_jid())
@@ -452,7 +453,7 @@ class ConversationTab(OneToOneTab):
             if resource:
                 self.send_chat_state('active')
 
-    def on_info_win_size_changed(self):
+    def on_info_win_size_changed(self) -> None:
         if self.core.information_win_size >= self.height - 3:
             return
         self.text_win.resize(
@@ -462,12 +463,12 @@ class ConversationTab(OneToOneTab):
             1, self.width, self.height - 2 - self.core.information_win_size -
             Tab.tab_win_height(), 0)
 
-    def on_close(self):
+    def on_close(self) -> None:
         Tab.on_close(self)
         if config.get_by_tabname('send_chat_states', self.general_jid):
             self.send_chat_state('gone')
 
-    def matching_names(self):
+    def matching_names(self) -> list[tuple[int, str]]:
         res = []
         jid = self.jid
         res.append((2, jid.bare))
@@ -488,13 +489,11 @@ class DynamicConversationTab(ConversationTab):
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
 
-    def __init__(self, core, jid, initial=None):
+    def __init__(self, core: 'Core', jid: JID, initial: SMessage | None = None) -> None:
         self.locked_resource = None
         ConversationTab.__init__(self, core, jid, initial=initial)
         self.jid.resource = None
         self.info_header = windows.DynamicConversationInfoWin()
-        self.register_command(
-            'unlock', self.unlock_command, shortdesc='Deprecated, do nothing.')
         self.resize()
         self.update_commands()
         self.update_keys()
@@ -502,22 +501,13 @@ class DynamicConversationTab(ConversationTab):
     def get_info_header(self) -> windows.DynamicConversationInfoWin:
         return self.info_header
 
-    def lock(self, resource) -> None:
-        pass
-
-    def unlock_command(self, arg=None):
-        pass
-
-    def unlock(self, from_=None):
-        pass
-
-    def get_dest_jid(self):
+    def get_dest_jid(self) -> JID:
         """
         Returns the bare jid.
         """
-        return self.jid.bare
+        return JID(self.jid.bare)
 
-    def refresh(self):
+    def refresh(self) -> None:
         """
         Different from the parent class only for the info_header object.
         """
@@ -528,7 +518,7 @@ class DynamicConversationTab(ConversationTab):
 
         self.text_win.refresh()
         if display_bar:
-            self.upper_bar.refresh(self.jid.bare, roster[self.jid.bare])
+            self.upper_bar.refresh(self.jid.bare, roster.contacts[self.jid.bare])
         displayed_jid = self.jid.bare
         self.get_info_header().refresh(displayed_jid, roster[self.jid.bare],
                                        self.text_win, self.chatstate,
@@ -539,7 +529,7 @@ class DynamicConversationTab(ConversationTab):
         self.refresh_tab_win()
         self.input.refresh()
 
-    def refresh_info_header(self):
+    def refresh_info_header(self) -> None:
         """
         Different from the parent class only for the info_header object.
         """
@@ -558,7 +548,7 @@ class StaticConversationTab(ConversationTab):
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable] = {}
 
-    def __init__(self, core, jid, initial=None):
+    def __init__(self, core: 'Core', jid: JID, initial: SMessage | None = None) -> None:
         ConversationTab.__init__(self, core, jid, initial=initial)
         assert jid.resource
         self.info_header = windows.ConversationInfoWin()
@@ -566,7 +556,7 @@ class StaticConversationTab(ConversationTab):
         self.update_commands()
         self.update_keys()
 
-    async def init_logs(self, initial=None) -> None:
+    async def init_logs(self, initial: SMessage | None = None) -> None:
         # Disable local logs because…
         pass
 

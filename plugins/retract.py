@@ -38,29 +38,30 @@ class Plugin(BasePlugin):
                 completion=self.completion_retract,
             )
 
-    def completion_retract(self, the_input) -> bool | Completion:
+    def completion_retract(self, the_input) -> Completion | None:
         """Datetime completion"""
         if the_input.get_argument_position() != 1:
-            return False
+            return None
         tab = self.api.current_tab()
-        is_muc = isinstance(tab, tabs.MucTab)
+        if not isinstance(tab, tabs.ChatTab):
+            return None
 
         all_messages = self.api.get_conversation_messages()[:-100:-1]
         # We want our own messages only
-        if is_muc:
-            filtered_messages = filter(
-                lambda m: isinstance(m, Message) and m.user and m.user == tab.own_user,
-                all_messages,
-            )
+        if isinstance(tab, tabs.MucTab):
+            filtered_messages = [
+                m for m in all_messages
+                if isinstance(m, Message) and m.user and m.user == tab.own_user
+            ]
         else:
-            filtered_messages = filter(
-                lambda m: isinstance(m, Message) and m.jid and m.jid.bare == self.core.xmpp.boundjid.bare,
-                all_messages,
-            )
+            filtered_messages = [
+                m for m in all_messages
+                if isinstance(m, Message) and m.jid and m.jid.bare == self.core.xmpp.boundjid.bare
+            ]
         messages = list(map(lambda m: m.time.strftime(DATETIME_FORMAT), filtered_messages))
 
         if not messages:
-            return False
+            return None
 
         return Completion(the_input.auto_completion, messages, quotify=False)
 
@@ -72,11 +73,14 @@ class Plugin(BasePlugin):
         time = args.strip()
 
         tab = self.api.current_tab()
+        if not isinstance(tab, tabs.ChatTab):
+            return
         is_muc = isinstance(tab, tabs.MucTab)
 
         found_msg = self.api.find_message(time, DATETIME_FORMAT)
         # TODO: do better here
-        if is_muc and found_msg.user != tab.own_user:
+        # cannot re-use is_muc because mypy is not smart enough
+        if isinstance(tab, tabs.MucTab) and found_msg and found_msg.user != tab.own_user:
             self.api.information(
                 'Unable to retract message: duplicate timestamps',
                 'Error',
@@ -103,5 +107,5 @@ class Plugin(BasePlugin):
 
         jid = tab.jid
         self.core.xmpp['xep_0424'].send_retraction(jid, id_, mtype=mtype)
-        if not is_muc:
+        if isinstance(tab, tabs.OneToOneTab) and found_msg.jid:
             tab.handle_retract_values(id_, found_msg.jid)

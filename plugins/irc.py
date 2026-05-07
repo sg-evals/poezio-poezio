@@ -196,7 +196,7 @@ class Plugin(BasePlugin):
 
             already_opened = False
             for tab in self.core.tabs:
-                if tab.name.endswith(room_suffix) and tab.joined:
+                if isinstance(tab, tabs.MucTab) and tab.name.endswith(room_suffix) and tab.joined:
                     already_opened = True
                     break
 
@@ -243,9 +243,13 @@ class Plugin(BasePlugin):
             message = args[1]
         jid = '{}%{}@{}'.format(nickname, server, gateway)
         if message:
-            self.core.command.message('{} "{}"'.format(jid, message))
+            self.core.register_task(
+                self.core.command.message('{} "{}"'.format(jid, message))
+            )
         else:
-            self.core.command.message('{}'.format(jid))
+            self.core.register_task(
+                self.core.command.message('{}'.format(jid))
+            )
 
     async def join_server_rooms(self, section: JID) -> None:
         """
@@ -278,8 +282,8 @@ class Plugin(BasePlugin):
             return
 
         room = '{}%{}@{}'.format(name, server, gateway)
-        if self.config.get_by_tabname('nickname', server_jid.bare):
-            room += '/' + self.config.get_by_tabname('nickname', server_jid.bare)
+        if self.config.get_by_tabname('nickname', JID(server_jid.bare)):
+            room += '/' + self.config.get_by_tabname('nickname', JID(server_jid.bare))
 
         await self.core.command.join(room)
 
@@ -291,6 +295,8 @@ class Plugin(BasePlugin):
         """
         gateway: str = self.config.getstr('gateway')
         current = self.api.current_tab()
+        if not isinstance(current, tabs.ChatTab):
+            return None
         current_jid = current.jid
         if not current_jid.server == gateway:
             self.api.information(

@@ -8,96 +8,136 @@ from inspect import iscoroutinefunction
 from typing import (
     cast,
     Any,
+    Awaitable,
+    Concatenate,
     Callable,
-    Dict,
-    List,
-    Optional,
     Protocol,
+    ParamSpec,
     TypeVar,
     TYPE_CHECKING,
+    overload
 )
 
 from slixmpp import JID
 from poezio import common
+
 if TYPE_CHECKING:
     from poezio.core.core import Core
 
 
+P = ParamSpec('P')
 C = TypeVar('C', bound=Callable[..., Any])
 T = TypeVar('T')
 U = TypeVar('U')
+V = TypeVar('V')
 
 
-class IgnoredArgs(Protocol):
-    def __call__(self: Any, ignored: str | None = '') -> None: ...
+class HasCore(Protocol):
+    core: 'Core'
 
 
-BeforeFunc = Optional[Callable[[List[Any], Dict[str, Any]], Any]]
-AfterFunc = Optional[Callable[[Any, List[Any], Dict[str, Any]], Any]]
+CoreSelf = TypeVar('CoreSelf', bound=HasCore)
 
 
-def wrap_quoted(func: Callable[[T, list[str]], U], before: BeforeFunc = None, after: AfterFunc = None) -> Callable[[T, str | None], U]:
+def wrap_before_quoted(
+        func: Callable[Concatenate[T, list[str], P], U],
+        before: Callable[[str], list[str]]
+) -> Callable[Concatenate[T, str, P], U]:
     """
-    Generic wrapper which can both wrap coroutines and normal functions.
+    Wrapper for functions requiring "before" handlers.
     """
-    def wrap(*args, **kwargs):
-        args = list(args)
-        if before is not None:
-            result = before(args, kwargs)
-            if result is not None:
-                return result
-        result = func(*args, **kwargs)
-        if after is not None:
-            result = after(result, args, kwargs)
-        return result
 
-    async def awrap(*args, **kwargs):
-        args = list(args)
-        if before is not None:
-            result = before(args, kwargs)
-            if result is not None:
-                return result
-        result = await func(*args, **kwargs)
-        if after is not None:
-            result = after(result, args, kwargs)
-        return result
     if iscoroutinefunction(func):
+        def awrap(self: T, args: str, /, *list_args: P.args, **kwargs: P.kwargs) -> U:
+            new_args = before(args)
+            return cast(U, func(self, new_args, *list_args, **kwargs))
         return awrap
-    return wrap
+    else:
+        def wrap(self: T, args: str, /, *list_args: P.args, **kwargs: P.kwargs) -> U:
+            new_args = before(args)
+            return func(self, new_args, *list_args, **kwargs)
+        return wrap
 
 
-def wrap_generic(func: Callable, before: BeforeFunc = None, after: AfterFunc = None):
+def wrap_before_ignored(
+        func: Callable[Concatenate[T, P], U],
+) -> Callable[Concatenate[T, str, P], U]:
     """
-    Generic wrapper which can both wrap coroutines and normal functions.
+    Wrapper for functions requiring "before" handlers.
     """
-    def wrap(*args, **kwargs):
-        args = list(args)
-        if before is not None:
-            result = before(args, kwargs)
-            if result is not None:
-                return result
-        result = func(*args, **kwargs)
-        if after is not None:
-            result = after(result, args, kwargs)
-        return result
 
-    async def awrap(*args, **kwargs):
-        args = list(args)
-        if before is not None:
-            result = before(args, kwargs)
-            if result is not None:
-                return result
-        result = await func(*args, **kwargs)
-        if after is not None:
-            result = after(result, args, kwargs)
-        return result
     if iscoroutinefunction(func):
+        def awrap(self: T, args: str, /, *list_args: P.args, **kwargs: P.kwargs) -> U:
+            return cast(U, func(self, *list_args, **kwargs))
         return awrap
-    return wrap
+    else:
+        def wrap(self: T, args: str, /, *list_args: P.args, **kwargs: P.kwargs) -> U:
+            return func(self, *list_args, **kwargs)
+        return wrap
+
+
+def wrap_before_cancel_on_false(
+        func: Callable[P, U],
+        before: Callable[[list[Any], dict[str, Any]], bool],
+) -> Callable[P, U | bool]:
+    """
+    Wrapper for functions requiring "before" handlers.
+    """
+
+    if iscoroutinefunction(func):
+        def awrap(*list_args: P.args, **kwargs: P.kwargs) -> U | bool:
+            if before(cast(list[Any], list_args), cast(dict[str, Any], kwargs)):
+                return cast(U, func(*list_args, **kwargs))
+            return False
+        return awrap
+    else:
+        def wrap(*list_args: P.args, **kwargs: P.kwargs) -> U | bool:
+            if before(cast(list[Any], list_args), cast(dict[str, Any], kwargs)):
+                return func(*list_args, **kwargs)
+            return False
+        return wrap
+
+
+@overload
+def wrap_after(
+        func: Callable[P, Awaitable[V]],
+        after: Callable[[U, list[Any], dict[str, Any]], None],
+) -> Callable[P, Awaitable[V]]:
+    ...
+
+
+@overload
+def wrap_after(
+        func: Callable[P, U],
+        after: Callable[[U, list[Any], dict[str, Any]], None],
+) -> Callable[P, U]:
+    ...
+
+
+def wrap_after(
+        func: Callable[P, Awaitable[V]] | Callable[P, U],
+        after: Callable[[U, list[Any], dict[str, Any]], None],
+) -> Callable[P, Awaitable[V]] | Callable[P,  U]:
+    """
+    Wrapper for functions requiring "before" handlers.
+    """
+
+    if iscoroutinefunction(func):
+        async def awrap(*list_args: P.args, **kwargs: P.kwargs) -> V:
+            result = await func(*list_args, **kwargs)
+            after(result, cast(list[Any], list_args), cast(dict[str, Any], kwargs))
+            return cast(V, result)
+        return awrap
+    else:
+        def wrap(*list_args: P.args, **kwargs: P.kwargs) -> U:
+            result = cast(U, func(*list_args, **kwargs))
+            after(result, cast(list[Any], list_args), cast(dict[str, Any], kwargs))
+            return result
+        return wrap
 
 
 class RefreshWrapper:
-    core: Optional[Core]
+    core: 'Core | None'
 
     def __init__(self) -> None:
         self.core = None
@@ -107,12 +147,12 @@ class RefreshWrapper:
         Decorator to refresh the UI if the wrapped function
         returns True
         """
-        def after(result: Any, args, kwargs) -> Any:
+        def after(result: Any, args: list[Any], kwargs: dict[str, Any]) -> Any:
             if self.core is not None and result:
                 self.core.refresh_window()  # pylint: disable=no-member
             return result
 
-        wrap = wrap_generic(func, after=after)
+        wrap = wrap_after(func, after=after)
 
         return cast(C, wrap)
 
@@ -120,12 +160,12 @@ class RefreshWrapper:
         """
         Decorator that refreshes the UI no matter what after the function
         """
-        def after(result: Any, args, kwargs) -> Any:
+        def after(result: Any, args: list[Any], kwargs: dict[str, Any]) -> Any:
             if self.core is not None:
                 self.core.refresh_window()  # pylint: disable=no-member
             return result
 
-        wrap = wrap_generic(func, after=after)
+        wrap = wrap_after(func, after=after)
         return cast(C, wrap)
 
     def update(self, func: C) -> C:
@@ -133,11 +173,11 @@ class RefreshWrapper:
         Decorator that only updates the screen
         """
 
-        def after(result: Any, args, kwargs) -> Any:
+        def after(result: Any, args: list[Any], kwargs: dict[str, Any]) -> Any:
             if self.core is not None:
                 self.core.doupdate()  # pylint: disable=no-member
             return result
-        wrap = wrap_generic(func, after=after)
+        wrap = wrap_after(func, after=after)
         return cast(C, wrap)
 
 
@@ -158,21 +198,16 @@ class CommandArgParser:
         return func
 
     @staticmethod
-    def ignored(func: Callable[[T], U]) -> IgnoredArgs:
+    def ignored(func: Callable[Concatenate[T, P], U]) -> Callable[Concatenate[T, str, P], U]:
         """
         Call the function without textual arguments
         """
-        def before(args: List[Any], kwargs: Dict[Any, Any]) -> None:
-            if len(args) >= 2:
-                del args[1]
-
-        wrap = wrap_generic(func, before=before)
-        return cast(IgnoredArgs, wrap)
+        return wrap_before_ignored(func)
 
     @staticmethod
     def quoted(mandatory: int,
                optional: int = 0,
-               defaults: Optional[List[Any]] = None,
+               defaults: list[Any] | None = None,
                ignore_trailing_arguments: bool = False) -> Callable[[Callable[[T, list[str]], U]], Callable[[T, str | None], U]]:
         """The function receives a list with a number of arguments that is between
         the numbers `mandatory` and `optional`.
@@ -219,16 +254,15 @@ class CommandArgParser:
         default_args_outer = defaults or []
 
         def first(func: Callable[[T, list[str]], U]) -> Callable[[T, str | None], U]:
-            def before(args: List, kwargs: Dict[str, Any]) -> Any:
+            def before(params: str) -> list[str]:
                 default_args = default_args_outer
-                cmdargs = args[1]
+                cmdargs = params
                 if cmdargs and cmdargs.strip():
                     split_args = common.shell_split(cmdargs)
                 else:
                     split_args = []
                 if len(split_args) < mandatory:
-                    args[1] = []
-                    return
+                    return []
                 res, split_args = split_args[:mandatory], split_args[
                     mandatory:]
                 if optional == -1:
@@ -243,9 +277,8 @@ class CommandArgParser:
                 res += default_args
                 if split_args and res and not ignore_trailing_arguments:
                     res[-1] += " " + " ".join(split_args)
-                args[1] = res
-                return
-            wrap = wrap_quoted(func, before=before)
+                return res
+            wrap = wrap_before_quoted(func, before=before)
             return cast(Callable[[T, str | None], U], wrap)
         return first
 
@@ -256,7 +289,7 @@ command_args_parser = CommandArgParser()
 def deny_anonymous(func: C) -> C:
     """Decorator to disable commands when using an anonymous account."""
 
-    def before(args: Any, kwargs: Any) -> Any:
+    def before(args: list[Any], kwargs: dict[str, Any]) -> bool:
         core = args[0].core
         if core.xmpp.anon:
             core.information(
@@ -264,38 +297,41 @@ def deny_anonymous(func: C) -> C:
                 'Info'
             )
             return False
-    wrap = wrap_generic(func, before=before)
-    return cast(C, wrap)
+        return True
+    return cast(C, wrap_before_cancel_on_false(func, before=before))
 
 
-def command_jid_from_context(func: Callable[[T, JID | None], U]) -> Callable[[T, list[str]], U]:
+def command_jid_from_context(func: Callable[[CoreSelf, JID | None], U]) -> Callable[[CoreSelf, list[str]], U | None]:
     """Decorator to get the ConversationsTab's JID, unless specified."""
 
     from slixmpp import JID, InvalidJID
     from poezio import tabs
     from poezio.contact import Contact, Resource
 
-    def before(self, *args: Any) -> Any:
+    def before(self: CoreSelf, args: list[str]) -> JID | None:
+        if not hasattr(self, 'core'):
+            return None
         jid = None
         if args and args[0]:
             try:
                 jid = JID(args[0][0])
             except InvalidJID:
                 self.core.information(f'Invalid JID {args[0][0]}', 'Error')
-                return
+                return None
 
         current_tab = self.core.tabs.current_tab
         if jid is None:
             if isinstance(current_tab, tabs.RosterInfoTab):
-                roster_win = self.core.tabs.by_name_and_class(
+                roster_tab = self.core.tabs.by_name_and_class(
                     'Roster',
                     tabs.RosterInfoTab,
                 )
-                item = roster_win.selected_row
-                if isinstance(item, Contact):
-                    jid = item.bare_jid
-                elif isinstance(item, Resource):
-                    jid = JID(item.jid)
+                if roster_tab is not None:
+                    item = roster_tab.selected_row
+                    if isinstance(item, Contact):
+                        jid = item.bare_jid
+                    elif isinstance(item, Resource):
+                        jid = JID(item.jid)
 
             chattabs = (
                 tabs.ConversationTab,
@@ -307,21 +343,23 @@ def command_jid_from_context(func: Callable[[T, JID | None], U]) -> Callable[[T,
 
         return jid
 
-    def wrap(self, *args, **kwargs):
-        jid = before(self, *args, **kwargs)
+    def wrap(self: CoreSelf, args: list[str]) -> U | None:
+        jid = before(self, args)
         if jid is None:
             self.core.information(f'No specified JID to {func.__name__}', 'Error')
+            return None
         else:
-            func(self, jid)
+            return func(self, jid)
 
-    async def awrap(self, *args, **kwargs):
-        jid = before(self, *args, **kwargs)
+    def awrap(self: CoreSelf, args: list[str]) -> U | None:
+        jid = before(self, args)
         if jid is None:
             self.core.information(f'No specified JID to {func.__name__}', 'Error')
+            return None
         else:
-            await func(self, jid)
+            return func(self, jid)
 
     if iscoroutinefunction(func):
-        return cast(Callable[[T, list[str]], U], awrap)
+        return cast(Callable[[CoreSelf, list[str]], U], awrap)
     else:
-        return cast(Callable[[T, list[str]], U], wrap)
+        return cast(Callable[[CoreSelf, list[str]], U], wrap)

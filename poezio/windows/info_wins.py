@@ -5,7 +5,7 @@ info buffer in normal tabs
 
 from __future__ import annotations
 
-from typing import Optional, Dict, TYPE_CHECKING, Any
+from typing import Optional, Dict, TYPE_CHECKING, Any, Callable
 
 import logging
 
@@ -15,7 +15,7 @@ from poezio.config import config
 
 from poezio.windows.base_wins import Win
 from poezio.ui.funcs import truncate_nick
-from poezio.theming import get_theme, to_curses_attr
+from poezio.theming import get_theme, to_curses_attr, TextStyle
 from poezio.colors import ccg_text_to_color
 from poezio.contact import Contact, Resource
 
@@ -151,10 +151,12 @@ class ConversationInfoWin(InfoWin):
 
     __slots__ = ()
 
-    def __init__(self):
+    def __init__(self) -> None:
         InfoWin.__init__(self)
 
-    def refresh(self, jid, contact, window, chatstate, information):
+    def refresh(self, jid: JID | str, contact: Contact | None,
+                window: 'TextWin', chatstate: str | None,
+                information: dict[str, Callable]) -> None:
         # contact can be None, if we receive a message
         # from someone not in our roster. In this case, we display
         # only the maximum information from the message we can get.
@@ -186,7 +188,7 @@ class ConversationInfoWin(InfoWin):
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def write_additional_information(self, information, jid):
+    def write_additional_information(self, information: dict[str, Callable], jid: JID) -> None:
         """
         Write all information added by plugins by getting the
         value returned by the callbacks.
@@ -195,7 +197,7 @@ class ConversationInfoWin(InfoWin):
         for plugin in information.values():
             self.addstr(plugin(jid), color)
 
-    def write_resource_information(self, resource):
+    def write_resource_information(self, resource: "Resource | None") -> None:
         """
         Write the information about the resource
         """
@@ -215,12 +217,13 @@ class ConversationInfoWin(InfoWin):
                         to_curses_attr(theme.COLOR_INFORMATION_BAR))
         self.addstr(']', to_curses_attr(theme.COLOR_INFORMATION_BAR))
 
-    def write_contact_information(self, contact):
+    def write_contact_information(self, contact: Contact | None) -> None:
         """
         Write the information about the contact
         """
         theme = get_theme()
         color = to_curses_attr(theme.COLOR_INFORMATION_BAR)
+        name_color: int | TextStyle
         if config.get('autocolor_tab_names') and contact is not None:
             name_color = (
                 ccg_text_to_color(theme.ccg_palette, str(contact.bare_jid)),
@@ -237,12 +240,13 @@ class ConversationInfoWin(InfoWin):
         if display_name:
             self.addstr('%s ' % (display_name), name_color)
 
-    def write_contact_jid(self, jid):
+    def write_contact_jid(self, jid: JID) -> None:
         """
         Just write the jid that we are talking to
         """
         theme = get_theme()
-        color = to_curses_attr(theme.COLOR_INFORMATION_BAR)
+        color: int = to_curses_attr(theme.COLOR_INFORMATION_BAR)
+        name_color: TextStyle
         if config.get('autocolor_tab_names'):
             name_color = (
                 ccg_text_to_color(theme.ccg_palette, str(jid)),
@@ -265,7 +269,7 @@ class ConversationInfoWin(InfoWin):
 class DynamicConversationInfoWin(ConversationInfoWin):
     __slots__ = ()
 
-    def write_contact_jid(self, jid):
+    def write_contact_jid(self, jid: JID) -> None:
         """
         Just displays the resource in an other color
         """
@@ -412,14 +416,14 @@ class ConversationStatusMessageWin(InfoWin):
 class BookmarksInfoWin(InfoWin):
     __slots__ = ()
 
-    def refresh(self, preferred):
+    def refresh(self, preferred: str) -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
         self._win.erase()
         self.write_remote_status(preferred)
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def write_remote_status(self, preferred):
+    def write_remote_status(self, preferred: str) -> None:
         self.addstr('Remote storage: %s' % preferred,
                     to_curses_attr(get_theme().COLOR_INFORMATION_BAR))
 

@@ -36,6 +36,7 @@ from poezio.plugin import BasePlugin
 from poezio.core.structs import Completion
 from poezio.ui.types import Message
 from poezio import tabs
+from typing import Literal
 try:
     import emoji
 except ImportError:
@@ -143,12 +144,14 @@ class Plugin(BasePlugin):
         return False
 
     @command_args_parser.quoted(1, 1)
-    def command_react(self, args) -> None:
+    def command_react(self, args: list[str]) -> None:
         """React to a message"""
         if not args:
             return
         tab = self.api.current_tab()
         is_muc = isinstance(tab, tabs.MucTab)
+        if not isinstance(tab, tabs.ChatTab):
+            return
 
         emojis = ""
         time = args[0]
@@ -167,7 +170,7 @@ class Plugin(BasePlugin):
             )
             return
 
-        mtype = 'chat'
+        mtype: Literal['chat', 'groupchat'] = 'chat'
         id_ = found_msg.identifier
         # in MUCs, use stanza-ids and "groupchat" message type
         if is_muc:
@@ -193,5 +196,5 @@ class Plugin(BasePlugin):
             self.api.information(f'Failed setting reactions: {exc.args[0]}', 'Error')
         else:
             msg.send()
-            if not is_muc:
+            if isinstance(tab, tabs.OneToOneTab):
                 tab.handle_reactions(msg)

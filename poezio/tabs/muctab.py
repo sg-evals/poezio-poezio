@@ -1917,8 +1917,8 @@ class MucTab(ChatTab):
         nick, role, reason = args[0], args[1].lower(), args[2]
         try:
             await self.change_role(nick, role, reason)
-        except IqError as iq:
-            self.core.room_error(iq, self.jid.bare)
+        except IqError as error:
+            self.core.room_error(error.iq, self.jid.bare)
 
     @command_args_parser.quoted(0, 2)
     async def command_affiliation(self, args: List[str]) -> None:

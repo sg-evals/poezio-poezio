@@ -195,7 +195,7 @@ class XMLTab(DefaultHelpTab):
             self.refresh()
         except Exception as e:
             self.information('Invalid XML Mask: %s' % e, 'Error')
-            self.command_filter_reset()
+            self.command_filter_reset("")
 
     @command_args_parser.raw
     def command_filter_to(self, jid_str: str) -> None:
@@ -249,10 +249,10 @@ class XMLTab(DefaultHelpTab):
             self.refresh()
         except Exception:
             self.information('Invalid XML Path', 'Error')
-            self.command_filter_reset()
+            self.command_filter_reset("")
 
     @command_args_parser.ignored
-    def command_filter_reset(self) -> None:
+    def command_filter_reset(self, ignored: str = '') -> None:
         """/filter_reset"""
         if self.filters:
             self.filters = []
@@ -295,7 +295,7 @@ class XMLTab(DefaultHelpTab):
         return self.text_win.scroll_down(self.text_win.height - 1)
 
     @command_args_parser.ignored
-    def command_clear(self) -> None:
+    def command_clear(self, ignored: str = '') -> None:
         """
         /clear
         """
@@ -354,7 +354,7 @@ class XMLTab(DefaultHelpTab):
 
     def on_close(self) -> None:
         super().on_close()
-        self.command_clear()
+        self.command_clear("")
         self.core.xml_tab = None
 
     def on_info_win_size_changed(self) -> None:

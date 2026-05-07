@@ -19,22 +19,30 @@ from collections import defaultdict
 from typing import (
     Any,
     Callable,
+    Concatenate,
+    Coroutine,
     Dict,
     List,
     Optional,
+    ParamSpec,
     Set,
+    Unpack,
     Tuple,
     Type,
     TypeVar,
 )
 from xml.etree import ElementTree as ET
+from types import TracebackType
+from asyncio.events import AbstractEventLoop
 from pathlib import Path
 
-from slixmpp import Iq, JID, InvalidJID
+from slixmpp import Iq, JID, InvalidJID, Message, Presence
 from slixmpp.util import FileSystemPerJidCache
 from slixmpp.xmlstream.xmlstream import InvalidCABundle
 from slixmpp.xmlstream.handler import Callback
-from slixmpp.exceptions import IqError, IqTimeout, XMPPError
+from slixmpp.exceptions import IqError, IqTimeout
+from slixmpp.stanza import StreamError
+from slixmpp.plugins.xep_0004 import Form
 
 from poezio import connection
 from poezio import decorators
@@ -74,6 +82,7 @@ from poezio.core.command_defs import get_commands
 from poezio.core.handlers import HandlerCore
 from poezio.core.structs import (
     Command,
+    CommandKwargs,
     Status,
     POSSIBLE_SHOW,
 )
@@ -87,7 +96,10 @@ from poezio.ui.types import (
 
 log = logging.getLogger(__name__)
 
+P = ParamSpec('P')
+S = TypeVar('S')
 T = TypeVar('T', bound=Tab)
+U = TypeVar('U')
 
 
 class Core:
@@ -124,12 +136,12 @@ class Core:
     stdscr: Optional[curses.window]
     xml_buffer: TextBuffer
     xml_tab: Optional[XMLTab]
-    last_stream_error: Optional[Tuple[float, XMPPError]]
+    last_stream_error: Optional[Tuple[float, StreamError]]
     remote_fifo: Optional[Fifo]
     key_func: KeyDict
     tab_win: windows.GlobalInfoBar
     left_tab_win: Optional[windows.VerticalGlobalInfoBar]
-    _tasks: list[asyncio.Task]
+    _tasks: list[asyncio.Task[Any]]
 
     def __init__(self, custom_version: str, firstrun: bool):
         self.completion = CompletionCore(self)
@@ -584,12 +596,13 @@ class Core:
                     self.trigger_configuration_change(option, new_value)
         log.debug("Config reloaded.")
         for name, plugin in self.plugin_manager.plugins.items():
-            plugin.config.read_file()
-            log.debug("Config reloaded for plugin %s", name)
+            if plugin:
+                plugin.config.read_file()
+                log.debug("Config reloaded for plugin %s", name)
         # in case some roster options have changed
         roster.modified()
 
-    def sigusr_handler(self, num, stack):
+    def sigusr_handler(self, num: Any, stack: Any) -> None:
         """
         Handle SIGUSR1 (10)
         When caught, reload all the possible files.
@@ -597,7 +610,7 @@ class Core:
         log.debug("SIGUSR1 caught, reloading the files…")
         self.reload_config()
 
-    def exit_from_signal(self, *args, **kwargs) -> None:
+    def exit_from_signal(self, *args: Any, **kwargs: Any) -> None:
         """
         Quit when receiving SIGHUP or SIGTERM or SIGPIPE
 
@@ -665,7 +678,8 @@ class Core:
         log.debug("exit(%s)", event)
         asyncio.get_event_loop().stop()
 
-    def on_exception(self, typ, value, trace) -> None:
+    def on_exception(self, typ: Type[BaseException], value: BaseException,
+                     trace: TracebackType | None) -> None:
         """
         When an exception is raised, just reset curses and call
         the original exception handler (will nicely print the traceback)
@@ -676,7 +690,7 @@ class Core:
             log.debug('Unable to reset curses', exc_info=True)
         sys.__excepthook__(typ, value, trace)
 
-    def sigwinch_handler(self, *args) -> None:
+    def sigwinch_handler(self, *args: Any) -> None:
         """A work-around for ncurses resize stuff, which sucks. Normally, ncurses
         catches SIGWINCH itself. In its signal handler, it updates the
         windows structures (for example the size, etc) and it
@@ -733,7 +747,7 @@ class Core:
                 self.do_command(''.join(char_list), True)
         self.doupdate()
 
-    def loop_exception_handler(self, loop, context) -> None:
+    def loop_exception_handler(self, loop: AbstractEventLoop, context: dict[str, Any]) -> None:
         """Do not log unhandled iq errors and timeouts"""
         handled_exceptions = (IqError, IqTimeout, InvalidCABundle)
         # Can happen when the loop is being shut down
@@ -786,7 +800,7 @@ class Core:
                 self.focus_tab_named(roster_row.jid)
         self.refresh_window()
 
-    def get_conversation_messages(self) -> list[BaseMessage] | None:
+    def get_conversation_messages(self) -> list[BaseMessage]:
         """
         Returns a list of all the messages in the current chat.
         If the current tab is not a ChatTab, returns None.
@@ -795,7 +809,7 @@ class Core:
         ('txt nick_color time str_time nickname user')
         """
         if not isinstance(self.tabs.current_tab, ChatTab):
-            return None
+            return []
         return self.tabs.current_tab.get_conversation_messages()
 
     def insert_input_text(self, text: str) -> None:
@@ -1029,7 +1043,7 @@ class Core:
             )
         return True
 
-    def _impromptu_room_form(self, room) -> Iq:
+    def _impromptu_room_form(self, room: JID) -> Iq:
         fields = [
             ('hidden', 'FORM_TYPE', 'http://jabber.org/protocol/muc#roomconfig'),
             ('boolean', 'muc#roomconfig_changesubject', True),
@@ -1128,14 +1142,14 @@ class Core:
 
         self.open_new_room(room, self.own_nick).join()
 
-        async def configure_and_invite(_presence):
+        async def configure_and_invite(_presence: Presence) -> None:
             iq = self._impromptu_room_form(room)
             try:
                 await iq.send()
             except (IqError, IqTimeout):
                 self.information('Failed to configure impromptu room.', 'Info')
                 # TODO: destroy? leave room.
-                return None
+                return
 
             self.information(f'Room {room} created', 'Info')
 
@@ -1161,7 +1175,7 @@ class Core:
     def get_conversation_by_jid(self,
                                 jid: JID | str,
                                 create: bool = True,
-                                fallback_barejid: bool = True) -> Optional[ChatTab]:
+                                fallback_barejid: bool = True) -> ConversationTab | None:
         """
         From a JID, get the tab containing the conversation with it.
         If none already exist, and create is "True", we create it
@@ -1232,7 +1246,7 @@ class Core:
         with the given number
         """
 
-        def read_next_digit(digit) -> None:
+        def read_next_digit(digit: str) -> None:
             try:
                 int(digit)
             except ValueError:
@@ -1255,7 +1269,7 @@ class Core:
     def go_to_room_name(self) -> None:
         room_name_jump = []
 
-        def read_next_letter(s) -> None:
+        def read_next_letter(s: str) -> None:
             room_name_jump.append(s)
             any_matched, unique_tab = self.tabs.find_by_unique_prefix(
                 "".join(room_name_jump)
@@ -1394,7 +1408,7 @@ class Core:
         self.refresh_window()
         return new_tab
 
-    def open_new_form(self, form, on_cancel: Callable, on_send: Callable,
+    def open_new_form(self, form: Form, on_cancel: Callable, on_send: Callable,
                       **kwargs) -> None:
         """
         Open a new tab containing the form
@@ -1544,7 +1558,7 @@ class Core:
                 self.tabs.current_tab.refresh_input()
         return True
 
-    def _init_curses(self, stdscr) -> None:
+    def _init_curses(self, stdscr: curses.window) -> None:
         """
         ncurses initialization
         """
@@ -1552,8 +1566,8 @@ class Core:
         curses.noecho()
         curses.nonl()
         curses.raw()
-        stdscr.idlok(1)
-        stdscr.keypad(1)
+        stdscr.idlok(True)
+        stdscr.keypad(True)
         curses.start_color()
         curses.use_default_colors()
         theming.reload_theme()
@@ -1832,7 +1846,8 @@ class Core:
 
 ####################### Commands and completions ##############################
 
-    def register_command(self, name: str, func: Callable, **kwargs) -> None:
+    def register_command(self, name: str, func: Callable[Concatenate[str, P], Any],
+                         **kwargs: Unpack[CommandKwargs]) -> None:
         """
         Add a command
         """
@@ -1912,7 +1927,7 @@ class Core:
             remote_bookmarks = self.bookmarks.remote()
             self.join_initial_rooms(remote_bookmarks)
 
-    def room_error(self, error, room_name: str) -> None:
+    def room_error(self, error: Presence | Message | Iq, room_name: str) -> None:
         """
         Display the error in the tab
         """
@@ -1951,7 +1966,7 @@ class Core:
 
     ################# Task management
 
-    def register_task(self, coro, timeout: int | None = None) -> asyncio.Task:
+    def register_task(self, coro: Coroutine[Any, Any, U], timeout: int | None = None) -> asyncio.Task[U]:
         if timeout is not None:
             task = asyncio.create_task(_timeout_task(coro, timeout))
         else:
@@ -1965,7 +1980,7 @@ class Core:
         return task
 
 
-async def _timeout_task(coro, timeout: int) -> Any:
+async def _timeout_task(coro: Coroutine[Any, Any, U], timeout: int) -> U:
     async with asyncio.timeout(timeout):
         return await coro
 

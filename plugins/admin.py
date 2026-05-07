@@ -129,16 +129,22 @@ class Plugin(BasePlugin):
 
     def role(self, role: str) -> Callable:
         async def inner(args: str) -> None:
-            await self.api.current_tab().command_role(args + ' ' + role)
+            tab = self.api.current_tab()
+            if isinstance(tab, MucTab):
+                await tab.command_role(args + ' ' + role)
         return inner
 
     def affiliation(self, affiliation: str) -> Callable:
         async def inner(args: str) -> None:
-            await self.api.current_tab().command_affiliation(args + ' ' + affiliation)
+            tab = self.api.current_tab()
+            if isinstance(tab, MucTab):
+                await tab.command_affiliation(args + ' ' + affiliation)
         return inner
 
-    def complete_nick(self, the_input: 'Input') -> Completion:
+    def complete_nick(self, the_input: 'Input') -> Completion | None:
         tab = self.api.current_tab()
+        if not isinstance(tab, MucTab):
+            return None
 
         def compare_users(user: User) -> datetime:
             return user.last_talked

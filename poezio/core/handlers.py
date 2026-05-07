@@ -12,6 +12,7 @@ import ssl
 import sys
 import time
 from hashlib import sha1, sha256, sha512
+from typing import Any, TYPE_CHECKING
 
 import pyasn1.codec.der.decoder
 import pyasn1.codec.der.encoder
@@ -21,6 +22,7 @@ from slixmpp.exceptions import IqError, IqTimeout
 from slixmpp.stanza.stream_error import StreamError
 from slixmpp.xmlstream.stanzabase import StanzaBase, ElementBase
 from slixmpp.plugins.xep_0410 import PingStatus
+from slixmpp.plugins.xep_0004 import Form
 from xml.etree import ElementTree as ET
 
 from poezio import tabs
@@ -52,6 +54,10 @@ try:
 except ImportError:
     PYGMENTS = False
 
+
+if TYPE_CHECKING:
+    from poezio.core.core import Core
+
 log = logging.getLogger(__name__)
 
 CERT_WARNING_TEXT = """
@@ -77,29 +83,30 @@ And the XMPP address of the verification service is %s.
 
 
 class HandlerCore:
-    def __init__(self, core):
+    def __init__(self, core: 'Core') -> None:
         self.core = core
 
-    async def on_session_start_features(self, _) -> None:
+    async def on_session_start_features(self, _: Any) -> None:
         """
         Enable carbons & blocking on session start if wanted and possible
         """
         iq = await self.core.xmpp.plugin['xep_0030'].get_info(
-            jid=self.core.xmpp.boundjid.domain
+            jid=JID(self.core.xmpp.boundjid.domain),
         )
         features = iq['disco_info']['features']
 
         rostertab = self.core.tabs.by_name_and_class(
             'Roster', tabs.RosterInfoTab)
-        rostertab.check_saslexternal(features)
-        rostertab.check_blocking(features)
+        if rostertab is not None:
+            rostertab.check_saslexternal(features)
+            rostertab.check_blocking(features)
         self.core.check_blocking(features)
         if (config.getbool('enable_carbons')
                 and 'urn:xmpp:carbons:2' in features):
             self.core.xmpp.plugin['xep_0280'].enable()
         await self.core.check_bookmark_storage(features)
 
-    def find_identities(self, _) -> None:
+    def find_identities(self, _: Any) -> None:
         self.core.register_task(
             self.core.xmpp['xep_0030'].get_info_from_domain(),
         )
@@ -238,7 +245,7 @@ class HandlerCore:
         logger.log_roster_change(inviter.full, 'invited you to %s' % jid.full)
         self.core.pending_invites[jid.bare] = inviter.full
 
-    async def on_groupchat_decline(self, _) -> None:
+    async def on_groupchat_decline(self, _: Any) -> None:
         "Mediated invitation declined; skip for now"
         pass
 
@@ -305,8 +312,8 @@ class HandlerCore:
         When receiving any message with type="error"
         """
         jid_from = message['from']
-        for tab in self.core.get_tabs(tabs.MucTab):
-            if tab.jid.bare == jid_from.bare:
+        for muc_tab in self.core.get_tabs(tabs.MucTab):
+            if muc_tab.jid.bare == jid_from.bare:
                 if jid_from.full == jid_from.bare:
                     self.core.room_error(message, jid_from.bare)
                 else:
@@ -338,7 +345,8 @@ class HandlerCore:
                 jid_from.bare, tabs.ChatTab
             )
         )
-        tab.handle_retract(message)
+        if tab is not None:
+            tab.handle_retract(message)
 
     def on_reactions(self, message: Message, sent: bool = False) -> None:
         """
@@ -346,6 +354,7 @@ class HandlerCore:
         trigger the "message" or "groupchat_message" slixmpp events as there
         is usually no body alongside the reactions.
         """
+        tab: tabs.MucTab | tabs.ConversationTab | tabs.PrivateTab | None
         if message['type'] == 'groupchat':
             tab = self.core.tabs.by_name_and_class(message['from'].bare, tabs.MucTab)
         elif self.is_known_muc_pm(message, message['from']):
@@ -391,7 +400,7 @@ class HandlerCore:
 
         conversation = self.core.get_conversation_by_jid(conv_jid, create=False)
 
-        if 'reactions' in message:
+        if conversation and 'reactions' in message:
             conversation.handle_reactions(message)
 
         use_xhtml = config.get_by_tabname('enable_xhtml_im',
@@ -623,7 +632,7 @@ class HandlerCore:
                 curses.beep()
         if tab is self.core.tabs.current_tab:
             self.core.refresh_window()
-        else:
+        elif tab is not None:
             tab.state = 'normal' if sent else 'private'
             self.core.refresh_tab_win()
 
@@ -661,8 +670,6 @@ class HandlerCore:
             return False
         await self.core.events.trigger_async('normal_chatstate', message, tab)
         tab.chatstate = state
-        if state == 'gone' and isinstance(tab, tabs.DynamicConversationTab):
-            tab.unlock()
         if tab == self.core.tabs.current_tab:
             tab.refresh_info_header()
             self.core.doupdate()
@@ -697,18 +704,20 @@ class HandlerCore:
         tab = self.core.tabs.by_name_and_class(room_from, tabs.MucTab)
         if tab and tab.get_user_by_name(nick):
             await self.core.events.trigger_async('muc_chatstate', message, tab)
-            tab.get_user_by_name(nick).chatstate = state
+            user = tab.get_user_by_name(nick)
+            if user:
+                user.chatstate = state
         if tab == self.core.tabs.current_tab:
             if not self.core.size.tab_degrade_x:
                 tab.user_win.refresh(tab.users)
             tab.input.refresh()
             self.core.doupdate()
-        else:
+        elif tab is not None:
             _composing_tab_state(tab, state)
             self.core.refresh_tab_win()
 
     @staticmethod
-    def _format_error(error) -> str:
+    def _format_error(error: Iq) -> str:
         error_condition = error['condition']
         error_text = error['text']
         return '%s: %s' % (error_condition,
@@ -721,9 +730,10 @@ class HandlerCore:
         jid = iq['from']
         if iq['type'] == 'error':
             reply = self._format_error(iq['error'])
-            return self.core.information(
+            self.core.information(
                 'Could not get the software '
                 'version from %s: %s' % (jid, reply), 'Warning')
+            return
         res = iq['software_version']
         version = '%s is running %s version %s on %s' % (
             jid, res.get('name', 'an unknown software'),
@@ -743,7 +753,7 @@ class HandlerCore:
         elif isinstance(iq, (IqError, IqTimeout)):
             real_iq = iq.iq
             reply = self._format_error(real_iq['error'])
-            return self.core.information(
+            self.core.information(
                 'Could not set the remote bookmarks: %s' % reply, 'Warning')
         else:
             self.core.information('Bookmarks saved', 'Info')
@@ -843,17 +853,11 @@ class HandlerCore:
 
     ### Presence-related handlers ###
 
-    async def on_presence(self, presence: Presence):
+    async def on_presence(self, presence: Presence) -> None:
         if presence.match('presence/muc'):
             return
         jid = presence['from']
         contact = roster[jid.bare]
-        tab = self.core.get_conversation_by_jid(jid, create=False)
-        if isinstance(tab, tabs.DynamicConversationTab):
-            if tab.get_dest_jid() != jid.full:
-                tab.unlock(from_=jid.full)
-            elif presence['type'] == 'unavailable':
-                tab.unlock()
         if contact is None:
             return
         roster.modified()
@@ -861,7 +865,7 @@ class HandlerCore:
         await self.core.events.trigger_async('normal_presence', presence,
                                              contact[jid.full])
         tab = self.core.get_conversation_by_jid(jid, create=False)
-        if tab:
+        if isinstance(tab, tabs.OneToOneTab):
             tab.update_status(
                 Status(show=presence['show'], message=presence['status']))
         if isinstance(self.core.tabs.current_tab, tabs.RosterInfoTab):
@@ -978,7 +982,7 @@ class HandlerCore:
         self.core.information(
             "Connection to remote server failed: %s" % (error, ), 'Error')
 
-    async def on_session_end(self, _) -> None:
+    async def on_session_end(self, _: Any) -> None:
         """
         Called when a session is terminated (e.g. due to a manual disconnect or a 0198 resume fail)
         """
@@ -988,7 +992,7 @@ class HandlerCore:
         for tab in self.core.get_tabs(tabs.MucTab):
             tab.disconnect()
 
-    async def on_session_resumed(self, _) -> None:
+    async def on_session_resumed(self, _: Any) -> None:
         """
         Called when a session is successfully resumed by 0198
         """
@@ -1035,7 +1039,7 @@ class HandlerCore:
         if event:
             self.core.last_stream_error = (time.time(), event)
 
-    async def on_failed_all_auth(self, _) -> None:
+    async def on_failed_all_auth(self, _: Any) -> None:
         """
         Authentication failed
         """
@@ -1043,7 +1047,7 @@ class HandlerCore:
                               'Error')
         self.core.legitimate_disconnect = True
 
-    async def on_no_auth(self, _) -> None:
+    async def on_no_auth(self, _: Any) -> None:
         """
         Authentication failed (no mech)
         """
@@ -1051,14 +1055,14 @@ class HandlerCore:
             "Authentication failed, no login method available.", 'Error')
         self.core.legitimate_disconnect = True
 
-    async def on_connected(self, _) -> None:
+    async def on_connected(self, _: Any) -> None:
         """
         Remote host responded, but we are not yet authenticated
         """
         self.core.information("Connected to server.", 'Info')
         self.core.legitimate_disconnect = False
 
-    async def on_session_start(self, _) -> None:
+    async def on_session_start(self, _: Any) -> None:
         """
         Called when we are connected and authenticated
         """
@@ -1275,7 +1279,7 @@ class HandlerCore:
             tab.state = "attention"
             self.core.refresh_tab_win()
 
-    def outgoing_stanza(self, stanza: StanzaBase) -> None:
+    def outgoing_stanza(self, stanza: StanzaBase | str | bytes) -> None:
         """
         We are sending a new stanza, write it in the xml buffer if needed.
         """
@@ -1332,13 +1336,13 @@ class HandlerCore:
                 self.core.tabs.current_tab.refresh()
                 self.core.doupdate()
 
-    def ssl_invalid_chain(self, tb) -> None:
+    def ssl_invalid_chain(self, tb: Any) -> None:
         self.core.information('The certificate sent by the server is invalid.',
                               'Error')
         self.core.disconnect()
 
     def _ssl_pop_tab(self, old_cert: str, new_cert: str) -> None:
-        def cb(result):
+        def cb(result: bool) -> None:
             if result:
                 self.core.information(
                     'New certificate accepted:\nnew: %s\nold: %s' %
@@ -1422,7 +1426,7 @@ class HandlerCore:
     def http_confirm(self, stanza: StanzaBase) -> None:
         confirm = stanza['confirm']
 
-        def cb(result):
+        def cb(result: bool) -> None:
             if result:
                 reply = stanza.reply()
             else:
@@ -1449,7 +1453,7 @@ class HandlerCore:
 
     ### Ad-hoc commands
 
-    def next_adhoc_step(self, iq: Iq, adhoc_session: dict) -> None:
+    def next_adhoc_step(self, iq: Iq, adhoc_session: dict[str, Any]) -> None:
         status = iq['command']['status']
         xform = iq.xml.find(
             '{http://jabber.org/protocol/commands}command/{jabber:x:data}x')
@@ -1459,26 +1463,27 @@ class HandlerCore:
             form = None
 
         if status == 'error':
-            return self.core.information(
-                "An error occurred while executing the command")
+            self.core.information("An error occurred while executing the command")
+            return
 
-        def default_handler(*args, **kwargs):
-            return False
+        def default_handler(form: Form, session: dict[str, Any]) -> None:
+            return
         on_validate = on_cancel = default_handler
         if status == 'executing':
             if not form:
                 self.core.information(
                     "Adhoc command step does not contain a data-form. Aborting the execution.",
                     "Error")
-                return self.core.xmpp.plugin['xep_0050'].cancel_command(
+                self.core.xmpp.plugin['xep_0050'].cancel_command(
                     adhoc_session)
+                return
             on_validate = self._validate_adhoc_step
             on_cancel = self._cancel_adhoc_command
         if status == 'completed':
-            def validate_handler(form, session):
+            def validate_handler(form: Form, session: dict[str, Any]) -> None:
                 self.core.close_tab()
 
-            def cancel_handler(form, session):
+            def cancel_handler(form: Form, session: dict[str, Any]) -> None:
                 self.core.close_tab()
 
             on_validate = validate_handler
@@ -1497,23 +1502,23 @@ class HandlerCore:
             self.core.information("Adhoc command %s: %s" % (status, notes),
                                   "Info")
 
-    def adhoc_error(self, iq: Iq, adhoc_session) -> None:
+    def adhoc_error(self, iq: Iq, adhoc_session: dict[str, Any]) -> None:
         self.core.xmpp.plugin['xep_0050'].terminate_command(adhoc_session)
         error_message = get_error_message(iq)
         self.core.information(
             "An error occurred while executing the command: %s" %
             (error_message), 'Error')
 
-    def _cancel_adhoc_command(self, _, session) -> None:
+    def _cancel_adhoc_command(self,  form: Form, session: dict[str, Any]) -> None:
         self.core.xmpp.plugin['xep_0050'].cancel_command(session)
         self.core.close_tab()
 
-    def _validate_adhoc_step(self, form, session) -> None:
+    def _validate_adhoc_step(self, form: Form, session: dict[str, Any]) -> None:
         session['payload'] = form
         self.core.xmpp.plugin['xep_0050'].continue_command(session)
         self.core.close_tab()
 
-    def _terminate_adhoc_command(self, _, session) -> None:
+    def _terminate_adhoc_command(self, form: Form, session: dict[str, Any]) -> None:
         self.core.xmpp.plugin['xep_0050'].terminate_command(session)
         self.core.close_tab()
 

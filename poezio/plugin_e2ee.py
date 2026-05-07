@@ -30,6 +30,7 @@ from poezio.tabs import (
     ConversationTab,
     DynamicConversationTab,
     MucTab,
+    OneToOneTab,
     PrivateTab,
     RosterInfoTab,
     StaticConversationTab,
@@ -44,12 +45,20 @@ from inspect import iscoroutinefunction
 import logging
 log = logging.getLogger(__name__)
 
+ChatTabs_tuple = (
+    MucTab,
+    DynamicConversationTab,
+    StaticConversationTab,
+    PrivateTab,
+    ConversationTab,
+)
 
 ChatTabs = Union[
     MucTab,
     DynamicConversationTab,
     StaticConversationTab,
     PrivateTab,
+    ConversationTab,
 ]
 
 EME_NS = 'urn:xmpp:eme:0'
@@ -110,12 +119,12 @@ class E2EEPlugin(BasePlugin):
 
     #: Encryption name, used in command descriptions, and logs. At least one
     #: of `encryption_name` and `encryption_short_name` must be set.
-    encryption_name: Optional[str] = None
+    encryption_name: str = ''
 
     #: Encryption short name, used as command name, and also to display
     #: encryption status in a tab. At least one of `encryption_name` and
     #: `encryption_short_name` must be set.
-    encryption_short_name: Optional[str] = None
+    encryption_short_name: str = ''
 
     #: Required. https://xmpp.org/extensions/xep-0380.html.
     eme_ns: Optional[str] = None
@@ -141,15 +150,15 @@ class E2EEPlugin(BasePlugin):
         self._all_trust_states = self.trust_states['accepted'].union(
             self.trust_states['rejected']
         )
-        if self.encryption_name is None and self.encryption_short_name is None:
+        if not self.encryption_name and not self.encryption_short_name:
             raise NotImplementedError
 
         if self.eme_ns is None:
             raise NotImplementedError
 
-        if self.encryption_name is None:
+        if not self.encryption_name:
             self.encryption_name = self.encryption_short_name
-        if self.encryption_short_name is None:
+        if not self.encryption_short_name:
             self.encryption_short_name = self.encryption_name
 
         if not self.supported_tab_types:
@@ -240,7 +249,7 @@ class E2EEPlugin(BasePlugin):
                 section_jid = JID(section)
                 self._enabled_tabs[section_jid] = self.encrypt
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         ConversationTab.remove_information_element(self.encryption_short_name)
         MucTab.remove_information_element(self.encryption_short_name)
         PrivateTab.remove_information_element(self.encryption_short_name)
@@ -262,12 +271,14 @@ class E2EEPlugin(BasePlugin):
 
     def _toggle_tab(self, _input: str) -> None:
         tab = self.api.current_tab()
+        if not isinstance(tab, ChatTab):
+            return
         jid: JID = tab.jid
 
         if self._encryption_enabled(jid):
             del self._enabled_tabs[jid]
             tab.e2e_encryption = None
-            config.remove_and_save('encryption', section=jid)
+            config.remove_and_save('encryption', section=str(jid))
             self.api.information(
                 f'{self.encryption_name} encryption disabled for {jid}',
                 'Info',
@@ -275,7 +286,7 @@ class E2EEPlugin(BasePlugin):
         elif self.encryption_short_name:
             self._enabled_tabs[jid] = self.encrypt
             tab.e2e_encryption = self.encryption_name
-            config.set_and_save('encryption', self.encryption_short_name, section=jid)
+            config.set_and_save('encryption', self.encryption_short_name, section=str(jid))
             self.api.information(
                 f'{self.encryption_name} encryption enabled for {jid}',
                 'Info',
@@ -309,16 +320,16 @@ class E2EEPlugin(BasePlugin):
             )
 
     @command_args_parser.quoted(0, 1)
-    def _command_show_fingerprints(self, args: List[str]) -> None:
+    def _command_show_fingerprints(self, args: list[str]) -> None:
         tab = self.api.current_tab()
         shortname = self.encryption_short_name
         if not args and isinstance(tab, self.supported_tab_types):
             jid = tab.jid
             if isinstance(tab, MucTab):
-                jid = self.core.xmpp.boundjid.bare
+                jid = JID(self.core.xmpp.boundjid.bare)
         elif not args and isinstance(tab, RosterInfoTab):
             # Allow running the command without arguments in roster tab
-            jid = self.core.xmpp.boundjid.bare
+            jid = JID(self.core.xmpp.boundjid.bare)
         elif args:
             try:
                 jid = JID(args[0])
@@ -337,7 +348,7 @@ class E2EEPlugin(BasePlugin):
         self.core.register_task(self._show_fingerprints(JID(jid)))
 
     @command_args_parser.quoted(2)
-    def __command_set_state_global(self, args, state='') -> None:
+    def __command_set_state_global(self, args: list[str], state: str = '') -> None:
         if not args:
             self.api.information(
                 'No fingerprint provided to the command..',
@@ -352,17 +363,20 @@ class E2EEPlugin(BasePlugin):
                 'Error'
             )
             return
-        self.store_trust(jid, state, fpr)
+        self.store_trust(JID(jid), state, fpr)
 
     @command_args_parser.quoted(1)
-    def __command_set_state_local(self, args, state='') -> None:
-        if isinstance(self.api.current_tab(), MucTab):
+    def __command_set_state_local(self, args: list[str], state: str = '') -> None:
+        current_tab = self.api.current_tab()
+        if isinstance(current_tab, MucTab):
             self.api.information(
                 'You can only trust each participant of a MUC individually.',
                 'Info',
             )
             return
-        jid = self.api.current_tab().jid
+        if not isinstance(current_tab, ChatTab):
+            return
+        jid = current_tab.jid
         if not args:
             self.api.information(
                 'No fingerprint provided to the command..',
@@ -399,7 +413,7 @@ class E2EEPlugin(BasePlugin):
                 exc,
             )
             # XXX: check before commit. Do we not nack in MUCs?
-            if tab and not isinstance(tab, MucTab):
+            if tab and isinstance(tab, OneToOneTab):
                 tab.nack_message(msg, stanza['id'], stanza['to'])
             # TODO: display exceptions to the user properly
             log.exception('Exception in encrypt:')
@@ -415,7 +429,10 @@ class E2EEPlugin(BasePlugin):
             await self._decrypt(stanza, tab, passthrough=True)
         except Exception as exc:
             jid = stanza['to']
-            tab = self.core.tabs.by_name_and_class(jid, ChatTab)
+            chat_tab = self.core.tabs.by_name_and_class(jid, ChatTab)
+            if not isinstance(chat_tab, ChatTabs_tuple):
+                return
+            tab = chat_tab
             msg = ' \n\x19%s}Could not send message: %s' % (
                 dump_tuple(get_theme().COLOR_CHAR_NACK),
                 exc,
@@ -441,6 +458,7 @@ class E2EEPlugin(BasePlugin):
 
         mfrom = stanza['from']
 
+        tab: ChatTabs | None
         # Find what tab this message corresponds to.
         if stanza['type'] == 'groupchat':  # MUC
             tab = self.core.tabs.by_name_and_class(
@@ -456,6 +474,9 @@ class E2EEPlugin(BasePlugin):
                 create=False,
                 fallback_barejid=True,
             )
+        if tab is None:
+            log.debug('Unable to find encrypted tab for %s', mfrom)
+            return
         log.debug('Found tab %r for encrypted message', tab)
         await self._decrypt_wrapper(stanza, tab)
 
@@ -509,7 +530,7 @@ class E2EEPlugin(BasePlugin):
         log.debug('Decrypted %s message: %r', self.encryption_name, message['body'])
         return None
 
-    async def _encrypt(self, stanza: StanzaBase, passthrough: bool = True) -> Optional[StanzaBase]:
+    async def _encrypt(self, stanza: StanzaBase, passthrough: bool = True) -> StanzaBase | None:
         # TODO: Let through messages that contain elements that don't need to
         # be encrypted even in an encrypted context, such as MUC mediated
         # invites, etc.
@@ -545,6 +566,9 @@ class E2EEPlugin(BasePlugin):
         if tab is None and message['to'].resource:
             # Redo the search with the bare JID
             tab = self.core.tabs.by_jid(message['to'].bare)
+
+        if not isinstance(tab, ChatTab):
+            tab = None
 
         if tab is None:  # Possible message sent directly by the e2ee lib?
             log.debug(
@@ -592,7 +616,7 @@ class E2EEPlugin(BasePlugin):
 
         has_body = message.xml.find('{%s}%s' % (JCLIENT_NS, 'body')) is not None
 
-        if not self._encryption_enabled(tab.jid):
+        if tab and not self._encryption_enabled(tab.jid):
             raise NothingToEncrypt()
 
         # Drop all messages that don't contain a body if the plugin doesn't do
@@ -606,7 +630,11 @@ class E2EEPlugin(BasePlugin):
             return None
 
         # Call the enabled encrypt method
-        func = self._enabled_tabs[tab.jid]
+        if tab is not None:
+            tab_jid = tab.jid
+        else:
+            tab_jid = stanza['to']
+        func = self._enabled_tabs[tab_jid]
         if iscoroutinefunction(func):
             # pylint: disable=unexpected-keyword-arg
             await func(message, jids, tab, passthrough=True)
@@ -646,14 +674,14 @@ class E2EEPlugin(BasePlugin):
     def store_trust(self, jid: JID, state: str, fingerprint: str) -> None:
         """Store trust for a fingerprint and a jid."""
         option_name = f'{self.encryption_short_name}:{fingerprint}'
-        config.silent_set(option=option_name, value=state, section=jid)
+        config.silent_set(option=option_name, value=state, section=str(jid))
 
     def fetch_trust(self, jid: JID, fingerprint: str) -> str:
         """Fetch trust of a fingerprint and a jid."""
         option_name = f'{self.encryption_short_name}:{fingerprint}'
-        return config.getstr(option=option_name, section=jid)
+        return config.getstr(option=option_name, section=str(jid))
 
-    async def decrypt(self, message: Message, jid: Optional[JID], tab: Optional[ChatTab]):
+    async def decrypt(self, message: Message, jid: JID | None, tab: ChatTab | None) -> None:
         """Decryption method
 
         This is a method the plugin must implement.  It is expected that this
@@ -670,7 +698,7 @@ class E2EEPlugin(BasePlugin):
 
         raise NotImplementedError
 
-    async def encrypt(self, message: Message, jids: Optional[List[JID]], tab: ChatTabs):
+    async def encrypt(self, message: Message, jids: list[JID] | None, tab: ChatTabs) -> None:
         """Encryption method
 
         This is a method the plugin must implement.  It is expected that this

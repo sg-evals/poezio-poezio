@@ -546,7 +546,7 @@ class ChatTab(Tab):
         self._text_buffer = TextBuffer()
         self._text_buffer.add_window(self.text_win)
         self.mam_filler = None
-        self.chatstate = None  # can be "active", "composing", "paused", "gone", "inactive"
+        self.chatstate: str | None = None  # can be "active", "composing", "paused", "gone", "inactive"
         # We keep a reference of the event that will set our chatstate to "paused", so that
         # we can delete it or change it if we need to
         self.timed_event_paused = None
@@ -1085,6 +1085,9 @@ class OneToOneTab(ChatTab):
             await self.handle_message(initial)
 
     async def handle_message(self, msg: SMessage, display: bool = True) -> None:
+        pass
+
+    def refresh_info_header(self) -> None:
         pass
 
     @refresh_wrapper.conditional

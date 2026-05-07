@@ -25,7 +25,7 @@ class ConfirmTab(Tab):
                  text: str,
                  short_message: str,
                  callback: Callable[[bool], None],
-                 critical=False) -> None:
+                 critical: bool = False) -> None:
         """Parameters:
         name: The name of the tab
         text: the text shown in the tab
@@ -60,16 +60,16 @@ class ConfirmTab(Tab):
         return windows.HelpText(
             "Choose with arrow keys and press enter")
 
-    def toggle_choice(self):
+    def toggle_choice(self) -> None:
         self.dialog.toggle_choice()
         self.refresh()
         self.core.doupdate()
 
-    def validate(self):
+    def validate(self) -> None:
         self.completion_callback(self.dialog.accept)
         self.close()
 
-    def refresh(self):
+    def refresh(self) -> None:
         if self.need_resize:
             self.resize()
         log.debug('  TAB   Refresh: %s', self.__class__.__name__)
@@ -85,7 +85,7 @@ class ConfirmTab(Tab):
         self.dialog.refresh()
         self.input.refresh()
 
-    def resize(self):
+    def resize(self) -> None:
         if self.size.tab_degrade_y:
             info_win_height = 0
             tab_win_height = 0
@@ -101,7 +101,7 @@ class ConfirmTab(Tab):
                            self.width, 1, 0)
         self.input.resize(1, self.width, self.height - 1, 0)
 
-    def close(self, arg=None):
+    def close(self, arg: None = None) -> None:
         self.done = True
         self.core.close_tab(self)
 
@@ -112,7 +112,7 @@ class ConfirmTab(Tab):
         if not raw and key in self.key_func:
             self.key_func[key]()
 
-    def on_info_win_size_changed(self):
+    def on_info_win_size_changed(self) -> None:
         if self.core.information_win_size >= self.height - 3:
             return
         self.dialog.resize(

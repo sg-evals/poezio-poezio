@@ -17,7 +17,7 @@ import sys
 
 from configparser import RawConfigParser, NoOptionError, NoSectionError
 from pathlib import Path
-from typing import Dict, List, Optional, Union, Tuple, cast, Any, TypedDict
+from typing import Dict, List, Optional, Union, cast, Any, TypedDict
 
 from poezio import xdg
 from slixmpp import JID, InvalidJID
@@ -164,7 +164,7 @@ DEFAULT_CONFIG: ConfigDict = {
 
 
 class PoezioConfigParser(RawConfigParser):
-    def optionxform(self, value) -> str:
+    def optionxform(self, value: Any) -> str:
         return str(value)
 
 
@@ -178,17 +178,17 @@ class Config:
     default: ConfigDict
     default_section: str = 'Poezio'
 
-    def __init__(self, file_name: Path, default: Optional[ConfigDict] = None) -> None:
+    def __init__(self, file_name: Path, default: ConfigDict | None = None) -> None:
         self.configparser = PoezioConfigParser()
         # make the options case sensitive
         self.file_name = file_name
         self.read_file()
         self.default = default or {}
 
-    def optionxform(self, value):
+    def optionxform(self, value: int | float | str | None) -> str:
         return str(value)
 
-    def read_file(self):
+    def read_file(self) -> None:
         self.configparser.read(str(self.file_name), encoding='utf-8')
         # Check config integrity and fix it if it’s wrong
         # only when the object is the main config
@@ -229,36 +229,36 @@ class Config:
             return default
         return res
 
-    def _get_default(self, option, section):
+    def _get_default(self, option: str, section: str) -> Any:
         if self.default:
             return self.default.get(section, {}).get(option)
         else:
             return ''
 
-    def sections(self, *args, **kwargs) -> List[str]:
-        return self.configparser.sections(*args, **kwargs)
+    def sections(self) -> list[str]:
+        return self.configparser.sections()
 
-    def options(self, *args, **kwargs):
-        return self.configparser.options(*args, **kwargs)
+    def options(self, section: str = '') -> list[str]:
+        return self.configparser.options(section)
 
-    def has_option(self, *args, **kwargs) -> bool:
-        return self.configparser.has_option(*args, **kwargs)
+    def has_option(self, section: str, option: str) -> bool:
+        return self.configparser.has_option(section, option)
 
-    def has_section(self, *args, **kwargs) -> bool:
-        return self.configparser.has_section(*args, **kwargs)
+    def has_section(self, section: str) -> bool:
+        return self.configparser.has_section(section)
 
-    def add_section(self, *args, **kwargs):
-        return self.configparser.add_section(*args, **kwargs)
+    def add_section(self, section: str) -> None:
+        return self.configparser.add_section(section)
 
-    def remove_section(self, *args, **kwargs):
-        return self.configparser.remove_section(*args, **kwargs)
+    def remove_section(self, section: str) -> bool:
+        return self.configparser.remove_section(section)
 
     def get_by_tabname(self,
-                       option,
+                       option: str,
                        tabname: JID,
-                       fallback=True,
-                       fallback_server=True,
-                       default=''):
+                       fallback: bool = True,
+                       fallback_server: bool = True,
+                       default: str | int | float = ''):
         """
         Try to get the value for the option. First we look in
         a section named `tabname`, if the option is not present
@@ -268,7 +268,7 @@ class Config:
         if self.default and (not default) and fallback:
             default = self.default.get(self.default_section, {}).get(option, '')
         if tabname in self.sections():
-            if option in self.options(tabname):
+            if option in self.options(str(tabname)):
                 # We go the tab-specific option
                 return self.get(option, default, tabname.full)
         if fallback_server:
@@ -278,7 +278,8 @@ class Config:
             return self.get(option, default)
         return default
 
-    def get_by_servname(self, jid, option, default, fallback=True):
+    def get_by_servname(self, jid: str | JID, option: str, default: str | int | float,
+                        fallback: bool = True):
         """
         Try to get the value of an option for a server
         """
@@ -294,21 +295,7 @@ class Config:
             return self.get(option, default)
         return default
 
-    def __get(self, option, section=USE_DEFAULT_SECTION, **kwargs):
-        """
-        facility for RawConfigParser.get
-        """
-        if section == USE_DEFAULT_SECTION:
-            section = self.default_section
-        return self.configparser.get(section, option, **kwargs)
-
-    def _get(self, section, conv, option, **kwargs):
-        """
-        Redirects RawConfigParser._get
-        """
-        return conv(self.__get(option, section, **kwargs))
-
-    def getstr(self, option, section=USE_DEFAULT_SECTION) -> str:
+    def getstr(self, option: str, section: str = USE_DEFAULT_SECTION) -> str:
         """
         get a value and returns it as a string
         """
@@ -319,7 +306,7 @@ class Config:
         except (NoOptionError, NoSectionError, ValueError, AttributeError):
             return cast(str, self._get_default(option, section))
 
-    def getint(self, option, section=USE_DEFAULT_SECTION) -> int:
+    def getint(self, option: str, section: str = USE_DEFAULT_SECTION) -> int:
         """
         get a value and returns it as an int
         """
@@ -330,7 +317,7 @@ class Config:
         except (NoOptionError, NoSectionError, ValueError, AttributeError):
             return cast(int, self._get_default(option, section))
 
-    def getfloat(self, option, section=USE_DEFAULT_SECTION) -> float:
+    def getfloat(self, option: str, section: str = USE_DEFAULT_SECTION) -> float:
         """
         get a value and returns it as a float
         """
@@ -341,7 +328,7 @@ class Config:
         except (NoOptionError, NoSectionError, ValueError, AttributeError):
             return cast(float, self._get_default(option, section))
 
-    def getbool(self, option, section=USE_DEFAULT_SECTION) -> bool:
+    def getbool(self, option: str, section: str = USE_DEFAULT_SECTION) -> bool:
         """
         get a value and returns it as a boolean
         """
@@ -352,7 +339,7 @@ class Config:
         except (NoOptionError, NoSectionError, ValueError, AttributeError):
             return cast(bool, self._get_default(option, section))
 
-    def getlist(self, option, section=USE_DEFAULT_SECTION) -> List[str]:
+    def getlist(self, option: str, section: str = USE_DEFAULT_SECTION) -> list[str]:
         if section == USE_DEFAULT_SECTION:
             section = self.default_section
         return self.getstr(option, section).split(':')
@@ -413,7 +400,7 @@ class Config:
 
         return self._write_file(result_lines)
 
-    def _write_file(self, lines: List[str]) -> bool:
+    def _write_file(self, lines: list[str]) -> bool:
         """
         Write the config file, write to a temporary file
         before copying it to the final destination
@@ -439,7 +426,7 @@ class Config:
             success = True
         return success
 
-    def _parse_file(self) -> Optional[Tuple[Dict[str, List[int]], List[str]]]:
+    def _parse_file(self) -> tuple[dict[str, list[int]], list[str]] | None:
         """
         Parse the config file and return the list of sections with
         their start and end positions, and the lines in the file.
@@ -488,7 +475,7 @@ class Config:
         return (sections, lines_before)
 
     def set_and_save(self, option: str, value: ConfigValue,
-                     section=USE_DEFAULT_SECTION) -> Tuple[str, str]:
+                     section: str = USE_DEFAULT_SECTION) -> tuple[str, str]:
         """
         set the value in the configuration then save it
         to the file
@@ -525,7 +512,7 @@ class Config:
         return ("%s=%s" % (option, value), 'Info')
 
     def remove_and_save(self, option: str,
-                        section=USE_DEFAULT_SECTION) -> Tuple[str, str]:
+                        section: str = USE_DEFAULT_SECTION) -> tuple[str, str]:
         """
         Remove an option and then save it the config file
         """
@@ -537,7 +524,8 @@ class Config:
             return ('Unable to save the config file', 'Error')
         return ('Option %s deleted' % option, 'Info')
 
-    def silent_set(self, option: str, value: ConfigValue, section=USE_DEFAULT_SECTION) -> bool:
+    def silent_set(self, option: str, value: ConfigValue,
+                   section: str = USE_DEFAULT_SECTION) -> bool:
         """
         Set a value, save, and return True on success and False on failure
         """
@@ -550,7 +538,8 @@ class Config:
             self.configparser.set(section, option, str(value))
         return self.write_in_file(section, option, str(value))
 
-    def set(self, option: str, value: ConfigValue, section=USE_DEFAULT_SECTION):
+    def set(self, option: str, value: ConfigValue,
+            section: str = USE_DEFAULT_SECTION) -> None:
         """
         Set the value of an option temporarily
         """

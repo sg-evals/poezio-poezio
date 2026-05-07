@@ -3,7 +3,7 @@ Module defining structures useful to the core class and related methods
 """
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import Any, Callable, List, TYPE_CHECKING, Optional
+from typing import Any, Callable, List, TYPE_CHECKING, Optional, TypedDict
 
 if TYPE_CHECKING:
     from poezio import windows
@@ -55,6 +55,13 @@ class Completion:
         return self.func(self.comp_list, *self.args, **self.kwargs)
 
 
+GenericCompletion = (
+    Callable[['windows.Input'], Completion | None]
+    | Callable[['windows.Input'],  Completion]
+    | None
+)
+
+
 @dataclass
 class Command:
     __slots__ = ('func', 'desc', 'comp', 'short_desc', 'usage')
@@ -62,4 +69,11 @@ class Command:
     desc: str
     comp: Optional[Callable[['windows.Input'], Completion | None]]
     short_desc: str
+    usage: str
+
+
+class CommandKwargs(TypedDict, total=False):
+    desc: str
+    shortdesc: str
+    completion: Callable[['windows.Input'], Completion | None] | None
     usage: str

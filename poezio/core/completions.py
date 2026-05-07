@@ -379,6 +379,8 @@ class CompletionCore:
                     return Completion(
                         the_input.new_completion, [], n, quotify=True)
                 plugin = self.core.plugin_manager.plugins[plugin_name]
+                if plugin is None:
+                    return None
                 end_list = [
                     '%s|%s' % (plugin_name, section)
                     for section in plugin.config.sections()
@@ -395,6 +397,8 @@ class CompletionCore:
                     return Completion(
                         the_input.new_completion, [''], n, quotify=True)
                 plugin = self.core.plugin_manager.plugins[plugin_name]
+                if plugin is None:
+                    return None
                 end_set = set(plugin.config.options(section or plugin_name))
                 if plugin.config.default:
                     end_set.update(
@@ -416,6 +420,8 @@ class CompletionCore:
                     return Completion(
                         the_input.new_completion, [''], n, quotify=True)
                 plugin = self.core.plugin_manager.plugins[plugin_name]
+                if plugin is None:
+                    return None
                 end_list = [
                     str(
                         plugin.config.get(args[2], '', section

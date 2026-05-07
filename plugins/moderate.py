@@ -85,6 +85,8 @@ class Plugin(BasePlugin):
         namespace = self.core.xmpp['xep_0425'].namespace
 
         tab = self.api.current_tab()
+        if not isinstance(tab, MucTab):
+            return
         jid = tab.jid
         try:
             await self.core.xmpp['xep_0425'].moderate(jid, id_, reason)

@@ -5,7 +5,7 @@ Text inputs.
 import curses
 import logging
 import string
-from typing import List, Dict, Callable, Optional, ClassVar
+from typing import List, Dict, Callable, Optional, ClassVar, Any
 
 from poezio import keyboard
 from poezio import common
@@ -14,13 +14,13 @@ from poezio.windows.base_wins import Win
 from poezio.ui.consts import FORMAT_CHARS
 from poezio.ui.funcs import find_first_format_char
 from poezio.config import config
-from poezio.theming import to_curses_attr
+from poezio.theming import to_curses_attr, TextStyle
 
 log = logging.getLogger(__name__)
 
 
-def default_on_input(x):
-    return None
+def default_on_input(x: str) -> Any:
+    return
 
 
 class InputLike(Win):
@@ -31,7 +31,7 @@ class InputLike(Win):
 
     __slots__ = ('text', )
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.text = ''
 
     def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
@@ -67,6 +67,7 @@ class Input(InputLike):
 
     text_attributes = 'bou1234567ti'
     clipboard = ''  # A common clipboard for all the inputs, this makes
+    on_input: Callable[[str], Any]
 
     # it easy cut and paste text between various input
     def __init__(self) -> None:
@@ -114,7 +115,7 @@ class Input(InputLike):
         """
         del self.key_func
 
-    def set_color(self, color) -> None:
+    def set_color(self, color: TextStyle) -> None:
         self.color = color
         self.rewrite_text()
 
@@ -729,7 +730,7 @@ class MessageInput(HistoryInput):
         Read one more char (c), add the corresponding char from formats_char to the text string
         """
 
-        def cb(attr_char):
+        def cb(attr_char: str) -> None:
             if attr_char in self.text_attributes:
                 char = FORMAT_CHARS[self.text_attributes.index(attr_char)]
                 self.do_command(char, False)
@@ -737,7 +738,7 @@ class MessageInput(HistoryInput):
 
         keyboard.continuation_keys_callback = cb
 
-    def key_enter(self) -> Optional[str]:
+    def key_enter(self) -> str | None:
         if self.history_enter():
             return None
 
@@ -762,7 +763,8 @@ class CommandInput(HistoryInput):
     """
     global_history: ClassVar[List[str]] = []
 
-    def __init__(self, help_message: str, on_abort, on_success, on_input=None) -> None:
+    def __init__(self, help_message: str, on_abort: Callable[..., bool],
+                 on_success: Callable[..., bool], on_input: Callable[[str], Any] | None = None) -> None:
         HistoryInput.__init__(self)
         self.on_abort = on_abort
         self.on_success = on_success
@@ -779,7 +781,7 @@ class CommandInput(HistoryInput):
         self.key_func["KEY_DOWN"] = self.key_down
         self.key_func["M-B"] = self.key_down
 
-    def do_command(self, key, reset: bool = True, raw: bool = False) -> bool:
+    def do_command(self, key: str, reset: bool = True, raw: bool = False) -> bool:
         res = Input.do_command(self, key, reset=reset, raw=raw)
         if self.on_input is not default_on_input:
             self.on_input(self.get_text())
@@ -808,7 +810,7 @@ class CommandInput(HistoryInput):
         res = self.on_success(self.get_text())
         return res
 
-    def abort(self):
+    def abort(self) -> bool:
         """
         Call the abort callback, passing the text as argument
         """
@@ -826,8 +828,6 @@ class CommandInput(HistoryInput):
         del self.key_func
         because that would raise an AttributeError exception. WTF.
         """
-        self.on_abort = None
-        self.on_success = None
         self.on_input = default_on_input
         self.key_func.clear()
 

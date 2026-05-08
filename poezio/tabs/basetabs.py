@@ -22,7 +22,7 @@ import curses
 from copy import copy
 from math import ceil, log10
 from datetime import datetime
-from inspect import iscoroutinefunction
+from inspect import iscoroutine
 from xml.etree import ElementTree as ET
 from xml.sax import SAXParseException
 from typing import (
@@ -360,10 +360,9 @@ class Tab:
             if func:
                 if hasattr(self.input, "reset_completion"):
                     self.input.reset_completion()
-                if iscoroutinefunction(func):
-                    self.core.register_task(func(arg))
-                else:
-                    func(arg)
+                result = func(arg)
+                if iscoroutine(result):
+                    self.core.register_task(result)
             return True
         else:
             return False

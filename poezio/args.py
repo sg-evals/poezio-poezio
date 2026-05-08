@@ -1,7 +1,7 @@
 """
 Module related to the argument parsing
 """
-import importlib
+import importlib.resources
 import stat
 import sys
 from argparse import ArgumentParser, SUPPRESS, Namespace
@@ -75,11 +75,21 @@ def run_cmdline_args() -> Tuple[Namespace, bool]:
         try:
             other = importlib.resources.files('poezio') / 'default_config.cfg'
         except Exception:
+            print(
+                'Unable to locate the default poezio config file for initial setup.',
+                file=sys.stderr,
+            )
             other = Path()
         if default.is_file():
             copy2(str(default), str(options.filename))
         elif other.is_file():
             copy2(str(other), str(options.filename))
+        else:
+            print(
+                'The poezio default config file does not seem to exist, there '
+                'may be an issue in packaging.',
+                file=sys.stderr,
+            )
 
         # Inside the nixstore and possibly other distributions, the reference
         # file is readonly, so is the copy.

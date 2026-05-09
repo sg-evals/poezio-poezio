@@ -92,7 +92,7 @@ def main() -> None:
         config.check_config()
         sys.exit(0)
 
-    from poezio.asyncio_fix import monkey_patch_asyncio_slixmpp
+    from poezio.asyncio_fix import monkey_patch_asyncio_slixmpp  # type: ignore
     monkey_patch_asyncio_slixmpp()
 
     from poezio import theming

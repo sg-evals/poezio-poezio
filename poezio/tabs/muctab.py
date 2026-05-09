@@ -81,7 +81,7 @@ log = logging.getLogger(__name__)
 NS_MUC_USER = 'http://jabber.org/protocol/muc#user'
 
 
-def compare_users_last_talked(user):
+def compare_users_last_talked(user: User) -> datetime:
     return user.last_talked
 
 
@@ -100,7 +100,7 @@ class MessageData:
 # This maxsize is kinda arbitrary, but most users won’t have that many
 # nicknames anyway.
 @functools.lru_cache(maxsize=8)
-def build_highlight_regex(nickname: str) -> Pattern:
+def build_highlight_regex(nickname: str) -> Pattern[str]:
     return re.compile(r"(^|\W)" + re.escape(nickname) + r"(\W|$)", re.I)
 
 
@@ -523,7 +523,7 @@ class MucTab(ChatTab):
                 self.general_jid) and not self.input.get_text():
             self.send_chat_state('active')
 
-    def handle_retract(self, msg: SMessage):
+    def handle_retract(self, msg: SMessage) -> None:
         """
         Handle a retraction in a groupchat.
 
@@ -1416,7 +1416,7 @@ class MucTab(ChatTab):
         old_jid.resource = old_nick
         new_jid = JID(old_jid)
         new_jid.resource = new_nick
-        self.core.xmpp.plugin['xep_0410'].update_nick(old_jid, new_jid)  # type: ignore
+        self.core.xmpp.plugin['xep_0410'].update_nick(old_jid, new_jid)
 
     def enable_self_ping_event(self) -> None:
         """
@@ -1432,7 +1432,7 @@ class MucTab(ChatTab):
         log.debug('Enabling self-ping for MUC %s', self.general_jid)
         jid = JID(self.general_jid)
         jid.resource = self.own_nick
-        self.core.xmpp.plugin['xep_0410'].enable_self_ping(  # type: ignore
+        self.core.xmpp.plugin['xep_0410'].enable_self_ping(
             jid,
             interval=interval,
             timeout=timeout,
@@ -1443,7 +1443,7 @@ class MucTab(ChatTab):
         jid = JID(self.general_jid)
         jid.resource = self.own_nick
         log.debug('Disabling self-ping for %s', jid)
-        self.core.xmpp.plugin['xep_0410'].disable_self_ping(jid)  # type: ignore
+        self.core.xmpp.plugin['xep_0410'].disable_self_ping(jid)
 
     def on_self_ping_result(self, status: PingStatus) -> None:
         """
@@ -1998,7 +1998,7 @@ class MucTab(ChatTab):
         return None
 
     @command_args_parser.raw
-    async def command_say(self, line: str, attention: bool = False, correct: bool = False):
+    async def command_say(self, line: str, attention: bool = False, correct: bool = False) -> None:
         """
         /say <message>
         Or normal input + enter

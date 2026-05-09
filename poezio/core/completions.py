@@ -264,7 +264,6 @@ class CompletionCore:
             return Completion(
                 the_input.auto_completion,
                 sorted(self.core.pending_invites.keys()),
-                1,
                 '',
                 quotify=True)
         return None

@@ -3,7 +3,7 @@ Global commands which are to be linked to the Core class
 """
 
 from urllib.parse import unquote
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, Any
 from xml.etree import ElementTree as ET
 import logging
 
@@ -1156,7 +1156,7 @@ class CommandCore:
         """
         /destroy_room [JID [reason [alternative room JID]]]
         """
-        async def do_destroy(room: JID, reason: str, altroom: JID | None):
+        async def do_destroy(room: JID, reason: str, altroom: JID | None) -> None:
             try:
                 await self.core.xmpp['xep_0045'].destroy(room, reason, altroom)
             except (IqError, IqTimeout) as e:
@@ -1229,7 +1229,7 @@ class CommandCore:
                     iq_id = self.core.xmpp.new_id()
                     stanza['id'] = iq_id
 
-                def iqfunc(iq):
+                def iqfunc(iq: StanzaBase) -> None:
                     "handler for an iq reply"
                     self.core.information(str(iq), 'Iq')
                     self.core.xmpp.remove_handler('Iq %s' % iq_id)
@@ -1381,5 +1381,5 @@ class CommandCore:
             self.core.information(f'Debug logging to {args} enabled!', 'Info')
 
 
-def dumb_callback(*args, **kwargs):
+def dumb_callback(*args: Any, **kwargs: Any) -> None:
     "mock callback"

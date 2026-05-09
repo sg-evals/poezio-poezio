@@ -11,7 +11,7 @@ conversations and roster changes
 
 import mmap
 import re
-from typing import List, Dict, Optional, IO, Union, Generator, TypedDict
+from typing import List, Optional, IO, Union, Generator, TypedDict
 from datetime import datetime
 from pathlib import Path
 
@@ -49,8 +49,7 @@ class LogItem:
 
 
 class LogInfo(LogItem):
-    def __init__(self, *args):
-        LogItem.__init__(self, *args)
+    pass
 
 
 class LogMessage(LogItem):
@@ -96,12 +95,13 @@ class Logger:
     Appends things to files. Error/information/warning logs
     and also log the conversations to logfiles
     """
-    _roster_logfile: Optional[IO[str]]
+    _roster_logfile: IO[str] | None
     log_dir: Path
-    _fds: Dict[str, IO[str]]
-    _busy_fds: Dict[str, bool]
+    _fds: dict[str, IO[str]]
+    _busy_fds: dict[str, bool]
+    _buffered_fds: dict[str, list[str]]
 
-    def __init__(self):
+    def __init__(self) -> None:
         self.log_dir = Path()
         self._roster_logfile = None
         # a dict of 'groupchatname': file-object (opened)
@@ -109,7 +109,7 @@ class Logger:
         self._busy_fds = {}
         self._buffered_fds = {}
 
-    def __del__(self):
+    def __del__(self) -> None:
         """Close all fds on exit"""
         for jid, opened_file in self._fds.items():
             if opened_file:
@@ -322,7 +322,7 @@ class Logger:
         return True
 
 
-def build_log_message(nick: str,
+def build_log_message(nick: str | None,
                       msg: str,
                       date: Optional[datetime] = None,
                       prefix: str = 'MI') -> str:

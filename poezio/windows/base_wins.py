@@ -14,9 +14,9 @@ import logging
 import string
 
 from contextlib import contextmanager
-from typing import Optional, Tuple, cast
+from typing import Optional, cast, Any, Generator
 
-from poezio.theming import to_curses_attr, read_tuple
+from poezio.theming import to_curses_attr, read_tuple, TextStyle
 
 from poezio.ui.consts import FORMAT_CHAR
 
@@ -59,7 +59,7 @@ class Win:
     def _refresh(self) -> None:
         self._win.noutrefresh()
 
-    def addnstr(self, *args) -> None:
+    def addnstr(self, *args: Any) -> None:
         """
         Safe call to addnstr
         """
@@ -75,7 +75,8 @@ class Win:
             pass
 
     @contextmanager
-    def colored_text(self, color: Optional[Tuple] = None, attr: Optional[int] = None):
+    def colored_text(self, color: TextStyle | None = None,
+                     attr: int | None = None) -> Generator[None, None, None]:
         """Context manager which sets up an attr/color when inside"""
         if color is None and attr is None:
             yield None
@@ -92,7 +93,7 @@ class Win:
         yield None
         self._win.attroff(mode)
 
-    def addstr(self, *args) -> None:
+    def addstr(self, *args: Any) -> None:
         """
         Safe call to addstr
         """
@@ -166,7 +167,7 @@ class Win:
             next_attr_char = text.find(FORMAT_CHAR)
         self.addstr(text)
 
-    def finish_line(self, color: Optional[Tuple] = None) -> None:
+    def finish_line(self, color: TextStyle | None = None) -> None:
         """
         Write colored spaces until the end of line
         """

@@ -270,7 +270,7 @@ class Tab:
                          desc: str = '',
                          shortdesc: str = '',
                          completion: Callable[[windows.Input], Completion | None] | None = None,
-                         usage: str = ''):
+                         usage: str = '') -> None:
         """
         Add a command
         """

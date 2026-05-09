@@ -9,11 +9,11 @@ import logging
 from datetime import datetime, timedelta, timezone
 from hashlib import md5
 from typing import (
-    Any,
     AsyncIterable,
-    Dict,
     List,
     Optional,
+    TYPE_CHECKING,
+    TypedDict,
 )
 
 from slixmpp import JID, Message as SMessage
@@ -23,9 +23,11 @@ from poezio import tabs
 from poezio import colors
 from poezio.common import to_utc
 from poezio.ui.types import (
-    BaseMessage,
     Message,
 )
+
+if TYPE_CHECKING:
+    from poezio.core.core import Core
 
 
 log = logging.getLogger(__name__)
@@ -36,7 +38,7 @@ class DiscoInfoException(Exception):
 
 
 class MAMQueryException(Exception):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__("Query interrupted")
 
 
@@ -92,8 +94,18 @@ def make_line(
     )
 
 
+class IterateArgs(TypedDict, total=False):
+    reverse: bool
+    rsm: dict[str, int]
+    total: int
+    start: str | None
+    end: str | None
+    jid: JID
+    with_jid: JID
+
+
 async def get_mam_iterator(
-        core,
+        core: 'Core',
         groupchat: bool,
         remote_jid: JID,
         amount: int,
@@ -111,7 +123,7 @@ async def get_mam_iterator(
     if 'urn:xmpp:mam:2' not in iq['disco_info'].get_features():
         raise NoMAMSupportException()
 
-    args: Dict[str, Any] = {
+    args: IterateArgs = {
         'reverse': reverse,
         'rsm': {
             'max': 30,
@@ -126,19 +138,27 @@ async def get_mam_iterator(
     args['total'] = amount
     args['start'] = start
     args['end'] = end
-    return core.xmpp['xep_0313'].iterate(**args)
+    return core.xmpp['xep_0313'].iterate(**args)  # type: ignore
 
 
-def _parse_message(msg: SMessage) -> Dict:
+class MessageDict(TypedDict):
+    time: datetime
+    jid: JID
+    text: str
+    identifier: str
+
+
+def _parse_message(msg: SMessage) -> MessageDict:
     """Parse info inside a MAM forwarded message"""
     forwarded = msg['mam_result']['forwarded']
     message = forwarded['stanza']
-    return {
+    result: MessageDict = {
         'time': forwarded['delay']['stamp'],
         'jid': message['from'],
         'text': message['body'],
         'identifier': message['id']
     }
+    return result
 
 
 def _ignore_private_message(stanza: SMessage, filter_jid: Optional[JID]) -> bool:
@@ -157,10 +177,10 @@ def _ignore_private_message(stanza: SMessage, filter_jid: Optional[JID]) -> bool
 
 async def retrieve_messages(tab: tabs.ChatTab,
                             results: AsyncIterable[SMessage],
-                            amount: int = 100) -> List[BaseMessage]:
+                            amount: int = 100) -> List[Message]:
     """Run the MAM query and put messages in order"""
     msg_count = 0
-    to_add: list[BaseMessage] = []
+    to_add: list[Message] = []
     tab_is_private = isinstance(tab, tabs.PrivateTab)
     filter_jid = None
     if tab_is_private:
@@ -187,7 +207,7 @@ async def retrieve_messages(tab: tabs.ChatTab,
 async def fetch_history(tab: tabs.ChatTab,
                         start: Optional[datetime] = None,
                         end: Optional[datetime] = None,
-                        amount: int = 100) -> List[BaseMessage]:
+                        amount: int = 100) -> List[Message]:
     remote_jid = tab.jid
     if not end:
         for msg in tab._text_buffer.messages:

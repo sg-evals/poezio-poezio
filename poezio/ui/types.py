@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from math import ceil, log10
-from typing import Optional, Tuple, Dict, Any, Callable
+from typing import Optional, Any, Callable
 
 from slixmpp import JID
 
@@ -10,6 +10,7 @@ from poezio import poopt
 from poezio.theming import dump_tuple, get_theme
 from poezio.ui.funcs import truncate_nick
 from poezio.user import User
+from poezio.theming import TextStyle
 
 
 class BaseMessage:
@@ -49,7 +50,7 @@ class UIMessage(BaseMessage):
     """Message displayed through poezio UI"""
     __slots__ = ('level', 'color')
     level: str
-    color: Optional[Tuple]
+    color: TextStyle | None
 
     def __init__(self, txt: str, level: str):
         BaseMessage.__init__(self, txt=txt)
@@ -134,9 +135,9 @@ class StatusMessage(BaseMessage):
     """A dynamically formatted status message"""
     __slots__ = ('format_string', 'format_args')
     format_string: str
-    format_args: Dict[str, Callable[[], Any]]
+    format_args: dict[str, Callable[[], Any]]
 
-    def __init__(self, format_string: str, format_args: dict):
+    def __init__(self, format_string: str, format_args: dict[str, Callable[[], Any]]) -> None:
         BaseMessage.__init__(
             self,
             txt='',
@@ -158,7 +159,7 @@ class Message(BaseMessage, LoggableTrait):
     __slots__ = ('nick_color', 'nickname', 'user', 'delayed', 'history',
                  'highlight', 'me', 'old_message', 'revisions',
                  'jid', 'stanza_id', 'ack', 'reactions')
-    nick_color: Optional[Tuple]
+    nick_color: TextStyle | None
     nickname: Optional[str]
     user: Optional[User]
     delayed: bool
@@ -176,7 +177,7 @@ class Message(BaseMessage, LoggableTrait):
                  txt: str,
                  nickname: Optional[str],
                  time: Optional[datetime] = None,
-                 nick_color: Optional[Tuple] = None,
+                 nick_color: TextStyle | None = None,
                  delayed: bool = False,
                  history: bool = False,
                  user: Optional[User] = None,
@@ -280,8 +281,10 @@ class Message(BaseMessage, LoggableTrait):
 
 class DeletedMessage(PersistentInfoMessage):
     """Placeholder for a deleted message"""
+    __slots__ = ('old_message',)
     old_message: Message | None
 
-    def __init__(self, *args, old_message: Message | None = None, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, txt: str, identifier: str = '', time: datetime | None = None,
+                 old_message: Message | None = None) -> None:
+        super().__init__(txt=txt, identifier=identifier, time=time)
         self.old_message = old_message

@@ -380,7 +380,7 @@ class Theme:
     COLOR_VERTICAL_TAB_NUMBER = (34, -1)
 
     # Info messages color (the part before the ">")
-    INFO_COLORS = {
+    INFO_COLORS: dict[str, TextStyle] = {
         'info': (5, -1),
         'error': (9, 7, 'b'),
         'warning': (1, -1),

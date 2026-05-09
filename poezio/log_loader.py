@@ -19,7 +19,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from typing import List, Optional, Sequence
 from poezio import tabs
 from poezio.logger import (
     build_log_message,
@@ -92,7 +92,7 @@ class LogLoader:
         """Called on a tab opening or a MUC join"""
         amount = 2 * self.tab.text_win.height
         gap = self.tab._text_buffer.find_last_gap_muc()
-        messages = []
+        messages: Sequence[BaseMessage]
         if gap is not None:
             if self.mam_only:
                 messages = await self.mam_fill_gap(gap, amount)
@@ -113,7 +113,7 @@ class LogLoader:
             self.tab.core.refresh_window()
         self._done()
 
-    async def mam_tab_open(self, nb: int) -> List[BaseMessage]:
+    async def mam_tab_open(self, nb: int) -> Sequence[BaseMessage]:
         """Fetch messages in MAM when opening a new tab.
 
         :param nb: number of max messages to fetch.
@@ -138,7 +138,7 @@ class LogLoader:
         """Get the date 10 weeks ago from now."""
         return datetime.now() - timedelta(weeks=10)
 
-    async def local_tab_open(self, nb: int) -> List[BaseMessage]:
+    async def local_tab_open(self, nb: int) -> Sequence[BaseMessage]:
         """Fetch messages locally when opening a new tab.
 
         :param nb: number of max messages to fetch.
@@ -163,7 +163,7 @@ class LogLoader:
         return results[::-1]
 
     async def mam_fill_gap(self, gap: HistoryGap,
-                           amount: Optional[int] = None) -> List[BaseMessage]:
+                           amount: Optional[int] = None) -> Sequence[BaseMessage]:
         """Fill a message gap in an existing tab using MAM.
 
         :param gap: Object describing the history gap
@@ -192,7 +192,7 @@ class LogLoader:
             tab.query_status = False
 
     async def local_fill_gap(self, gap: HistoryGap,
-                             amount: Optional[int] = None) -> List[BaseMessage]:
+                             amount: Optional[int] = None) -> Sequence[BaseMessage]:
         """Fill a message gap in an existing tab using the local logs.
         Mostly useless when not used with the MAMFiller.
 
@@ -224,7 +224,7 @@ class LogLoader:
                 await asyncio.sleep(0)
         return results[::-1]
 
-    async def scroll_requested(self):
+    async def scroll_requested(self) -> None:
         """When a scroll up is requested in a chat tab.
 
         Try to load more history if there are no more messages in the buffer.
@@ -239,8 +239,9 @@ class LogLoader:
         rest = (total - pos) // height
 
         if rest > 1:
-            return None
+            return
 
+        messages: Sequence[BaseMessage]
         if self.mam_only:
             messages = await self.mam_scroll_requested(height)
         else:
@@ -250,7 +251,7 @@ class LogLoader:
             tab.core.refresh_window()
         self._done()
 
-    async def local_scroll_requested(self, nb: int) -> List[BaseMessage]:
+    async def local_scroll_requested(self, nb: int) -> Sequence[BaseMessage]:
         """Fetch messages locally on scroll up.
 
         :param nb: Number of messages to fetch
@@ -279,7 +280,7 @@ class LogLoader:
                 await asyncio.sleep(0)
         return results[::-1]
 
-    async def mam_scroll_requested(self, nb: int) -> List[BaseMessage]:
+    async def mam_scroll_requested(self, nb: int) -> Sequence[BaseMessage]:
         """Fetch messages from MAM on scroll up.
 
         :param nb: Number of messages to fetch
@@ -287,7 +288,7 @@ class LogLoader:
         """
         tab = self.tab
         try:
-            messages = await fetch_history(tab, amount=nb)
+            messages: Sequence[BaseMessage] = await fetch_history(tab, amount=nb)
         except NoMAMSupportException:
             return []
         except (MAMQueryException, DiscoInfoException):
@@ -326,13 +327,13 @@ class MAMFiller:
     """
     tab: tabs.ChatTab
     logger: Logger
-    future: asyncio.Future
+    future: asyncio.Task[None]
     done: asyncio.Event
     limit: int
     end_date: datetime | None
 
     def __init__(self, logger: Logger, tab: tabs.ChatTab, limit: int = 2000,
-                 end: datetime | None = None):
+                 end: datetime | None = None) -> None:
         self.tab = tab
         self.end_date = end
         self.logger = logger
@@ -378,7 +379,7 @@ class MAMFiller:
                 )
                 return
 
-            def build_message(msg) -> str:
+            def build_message(msg: Message) -> str:
                 return build_log_message(
                     msg.nickname,
                     msg.txt,

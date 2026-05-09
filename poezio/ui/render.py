@@ -9,7 +9,9 @@ from datetime import (
 from functools import singledispatch
 from math import ceil, log10
 from typing import (
+    Any,
     TYPE_CHECKING,
+    Sequence,
 )
 
 from poezio import poopt
@@ -91,7 +93,7 @@ def generate_lines(lines: list[LinePos], msg: BaseMessage,
 
 @singledispatch
 def build_lines(msg: BaseMessage, width: int, timestamp: bool, nick_size: int = 10,
-                reactions: bool = True) -> list[Line]:
+                reactions: bool = True) -> Sequence[Line | None]:
     """Default build_lines dispatcher. Builds a list of lines from a message."""
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)
@@ -99,7 +101,7 @@ def build_lines(msg: BaseMessage, width: int, timestamp: bool, nick_size: int = 
 
 
 @build_lines.register(type(None))
-def build_separator(*args, **kwargs):
+def build_separator(*args: Any, **kwargs: Any) -> Sequence[Line | None]:
     """Return a None element for the separator"""
     return [None]
 
@@ -138,7 +140,7 @@ def build_reactions(msg: Message, reactions: dict[str, set[str]], width: int,
 
 @build_lines.register(Message)
 def build_message(msg: Message, width: int, timestamp: bool,
-                  nick_size: int = 10, reactions: bool = True) -> list[Line]:
+                  nick_size: int = 10, reactions: bool = True) -> Sequence[Line | None]:
     """
     Build a list of lines from this message.
     """
@@ -156,7 +158,7 @@ def build_message(msg: Message, width: int, timestamp: bool,
 
 @build_lines.register(StatusMessage)
 def build_status(msg: StatusMessage, width: int, timestamp: bool,
-                 nick_size: int = 10, reactions: bool = True) -> list[Line]:
+                 nick_size: int = 10, reactions: bool = True) -> Sequence[Line | None]:
     """Build a status message line list."""
     msg.rebuild()
     offset = msg.compute_offset(timestamp, nick_size)
@@ -166,7 +168,7 @@ def build_status(msg: StatusMessage, width: int, timestamp: bool,
 
 @build_lines.register(XMLLog)
 def build_xmllog(msg: XMLLog, width: int, timestamp: bool,
-                 nick_size: int = 10, reactions: bool = True) -> list[Line]:
+                 nick_size: int = 10, reactions: bool = True) -> Sequence[Line | None]:
     """Build a list of lines for the XML log specific to XML Tab"""
     offset = msg.compute_offset(timestamp, nick_size)
     lines = poopt.cut_text(msg.txt, width - offset - 1)

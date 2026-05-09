@@ -1,3 +1,5 @@
+# type: ignore
+# Typing for this file is better left untold
 """
 A module that monkey patches the standard asyncio module to add an
 idle_call() method to the main loop. This method is used to execute a
@@ -11,23 +13,24 @@ import functools
 import collections
 from asyncio import events
 from inspect import iscoroutinefunction
+from typing import Callable, Any
 
 import slixmpp
 
 
 class BadIdleCallParam(TypeError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__("coroutines cannot be used with idle_call()")
 
 
-def monkey_patch_asyncio_slixmpp():
-    def idle_call(self, callback):
+def monkey_patch_asyncio_slixmpp() -> None:
+    def idle_call(self: asyncio.AbstractEventLoop, callback: Callable[[], None]) -> None:
         if iscoroutinefunction(callback):
             raise BadIdleCallParam()
         handle = events.Handle(callback, [], self)
         self._idle.append(handle)
 
-    def my_run_once(self):
+    def my_run_once(self: asyncio.AbstractEventLoop) -> None:
         if self._idle:
             self._ready.append(events.Handle(lambda: None, (), self))
         real_run_once(self)
@@ -50,7 +53,7 @@ def monkey_patch_asyncio_slixmpp():
 
     spawn_event = slixmpp.xmlstream.XMLStream._spawn_event
 
-    def patchy(self, xml):
+    def patchy(self: slixmpp.xmlstream.XMLStream, xml: Any) -> None:
         self.loop.idle_call(functools.partial(spawn_event, self, xml))
 
     slixmpp.xmlstream.XMLStream._spawn_event = patchy

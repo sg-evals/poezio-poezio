@@ -14,7 +14,16 @@ Once created, they must be added to the list of checked events with
 
 from datetime import datetime
 from asyncio import Handle
-from typing import Callable, Union, Optional, Tuple, Any
+from typing import Callable, Union, Any, ParamSpec, TypeVar
+
+
+P = ParamSpec('P')
+U = TypeVar('U')
+
+
+class DelayedEventError(ValueError):
+    def __init__(self) -> None:
+        super().__init__("No kwargs are allowed for delayed events.")
 
 
 class DelayedEvent:
@@ -23,8 +32,8 @@ class DelayedEvent:
     Use it if you want an event to happen in, e.g. 6 seconds.
     """
 
-    def __init__(self, delay: Union[int, float], callback: Callable,
-                 *args) -> None:
+    def __init__(self, delay: Union[int, float], callback: Callable[P, U],
+                 *args: P.args, **kwargs: P.kwargs) -> None:
         """
         Create a new DelayedEvent.
 
@@ -33,10 +42,13 @@ class DelayedEvent:
         :param args: Optional arguments passed to the handler.
         """
         self.callback: Callable = callback
-        self.args: Tuple[Any, ...] = args
-        self.delay: Union[int, float] = delay
+        self.args: tuple[Any, ...] = args
+        self.delay: int | float = delay
         # An asyncio handler, as returned by call_later() or call_at()
-        self.handler: Optional[Handle] = None
+        self.handler: Handle | None = None
+        if kwargs:
+            # asyncio’s call_later does not take kwargs
+            raise DelayedEventError()
 
 
 class TimedEvent(DelayedEvent):
@@ -46,7 +58,8 @@ class TimedEvent(DelayedEvent):
     The callback and its arguments should be passed as the lasts arguments.
     """
 
-    def __init__(self, date: datetime, callback: Callable, *args) -> None:
+    def __init__(self, date: datetime, callback: Callable[P, U], *args: P.args,
+                 **kwargs: P.kwargs) -> None:
         """
         Create a new timed event.
 
@@ -56,4 +69,4 @@ class TimedEvent(DelayedEvent):
         """
         delta = date - datetime.now()
         delay = delta.total_seconds()
-        DelayedEvent.__init__(self, delay, callback, *args)
+        DelayedEvent.__init__(self, delay, callback, *args, **kwargs)

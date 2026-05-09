@@ -20,6 +20,7 @@ from typing import (
     TYPE_CHECKING,
     Tuple,
     Union,
+    Sequence,
 )
 from dataclasses import dataclass
 from datetime import datetime
@@ -256,7 +257,7 @@ class TextBuffer:
                 return i + 1
         return None
 
-    def add_history_messages(self, messages: List[BaseMessage],
+    def add_history_messages(self, messages: Sequence[BaseMessage],
                              gap: Optional[HistoryGap] = None) -> None:
         """Insert history messages at their correct place """
         index = 0

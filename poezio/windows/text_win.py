@@ -213,7 +213,7 @@ class TextWin(Win):
             if room and room.messages:
                 self.separator_after = room.messages[-1]
 
-    def write_line_separator(self, y) -> None:
+    def write_line_separator(self, y: int) -> None:
         theme = get_theme()
         char = theme.CHAR_NEW_TEXT_SEPARATOR
         self.addnstr(y, 0, char * (self.width // len(char) - 1), self.width,

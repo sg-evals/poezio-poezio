@@ -39,6 +39,8 @@ def render_svg(svg: bytes) -> Optional[Image.Image]:
         return None
     try:
         handle = Rsvg.Handle.new_from_data(svg)
+        if handle is None:
+            return None
         dimensions = handle.get_dimensions()
         biggest_dimension = max(dimensions.width, dimensions.height)
         scale = MAX_SIZE / biggest_dimension

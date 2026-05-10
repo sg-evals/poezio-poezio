@@ -21,16 +21,17 @@ import os
 import re
 
 from poezio.plugin import BasePlugin
-from typing import Dict
+from slixmpp import Message
+from typing import Any
 
 
 class Plugin(BasePlugin):
-    emoji_to_ascii: Dict[str, str] = {}
-    ascii_to_emoji: Dict[str, str] = {}
-    emoji_pattern = None
-    alias_pattern = None
+    emoji_to_ascii: dict[str, str] = {}
+    ascii_to_emoji: dict[str, str] = {}
+    emoji_pattern: re.Pattern[str]
+    alias_pattern: re.Pattern[str]
 
-    def init(self):
+    def init(self) -> None:
         emoji_map_file_name = os.path.abspath(os.path.dirname(__file__) + '/emojis.json.gz')
         emoji_map_data = gzip.open(emoji_map_file_name, 'r').read().decode('utf-8')
         emoji_map = json.loads(emoji_map_data)
@@ -52,8 +53,8 @@ class Plugin(BasePlugin):
         self.api.add_event_handler('private_say', self.alias2emoji)
         self.api.add_event_handler('conversation_say', self.alias2emoji)
 
-    def emoji2alias(self, msg, tab):
+    def emoji2alias(self, msg: Message, tab: Any) -> None:
         msg['body'] = self.emoji_pattern.sub(lambda m: self.emoji_to_ascii[m.group()], msg['body'])
 
-    def alias2emoji(self, msg, tab):
+    def alias2emoji(self, msg: Message, tab: Any) -> None:
         msg['body'] = self.alias_pattern.sub(lambda m: self.ascii_to_emoji[m.group()], msg['body'])

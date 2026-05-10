@@ -17,23 +17,22 @@ from poezio.decorators import command_args_parser
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'closeall',
             self.command_closeall,
             help='Close all non-chatroom tabs.')
 
     @command_args_parser.ignored
-    def command_closeall(self):
+    def command_closeall(self) -> None:
         """
         /closeall
         """
         current = self.api.current_tab()
         if not isinstance(current, (tabs.RosterInfoTab, tabs.MucTab)):
             self.core.go_to_roster()
-            current = self.api.current_tab()
 
-        def filter_func(x):
+        def filter_func(x: object) -> bool:
             return not isinstance(x, (tabs.RosterInfoTab, tabs.MucTab))
 
         matching_tabs = list(filter(filter_func, self.core.tabs.get_tabs()))

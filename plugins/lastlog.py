@@ -33,7 +33,7 @@ def add_line(
 class Plugin(BasePlugin):
     """Lastlog Plugin"""
 
-    def init(self):
+    def init(self) -> None:
         for tab in tabs.DynamicConversationTab, tabs.StaticConversationTab, tabs.PrivateTab, tabs.MucTab:
             self.api.add_tab_command(
                 tab,
@@ -46,10 +46,13 @@ class Plugin(BasePlugin):
                 ),
             )
 
-    def command_lastlog(self, input_):
+    def command_lastlog(self, input_: str) -> None:
         """Define lastlog command"""
 
-        text_buffer = self.api.current_tab()._text_buffer
+        current_tab = self.api.current_tab()
+        if not isinstance(current_tab, tabs.ChatTab):
+            return
+        text_buffer = current_tab._text_buffer
         search_re = re.compile(input_, re.I)
 
         res = []
@@ -60,5 +63,5 @@ class Plugin(BasePlugin):
                 res.append(message)
                 add_line(text_buffer, "%s> %s" % (message.nickname, message.txt), message.time)
         add_line(text_buffer, "End of Lastlog")
-        self.api.current_tab().text_win.pos = 0
-        self.api.current_tab().core.refresh_window()
+        current_tab.text_win.pos = 0
+        current_tab.core.refresh_window()

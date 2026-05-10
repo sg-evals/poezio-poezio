@@ -50,6 +50,8 @@ This variant is useful if you don’t want to care about regular expressions
 """
 
 from poezio.plugin import BasePlugin
+from poezio import tabs
+from slixmpp import Message
 import re
 
 allowed_separators = '/#!:;'
@@ -59,12 +61,12 @@ sed_re = re.compile(
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_event_handler('muc_say', self.sed_fix)
         self.api.add_event_handler('conversation_say', self.sed_fix)
         self.api.add_event_handler('private_say', self.sed_fix)
 
-    def sed_fix(self, msg, tab):
+    def sed_fix(self, msg: Message, tab: tabs.ChatTab) -> None:
         if not tab.last_sent_message:
             return
         if 'correct' not in tab.commands:

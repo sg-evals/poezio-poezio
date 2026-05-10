@@ -18,7 +18,9 @@ Configuration options
 """
 
 from poezio.plugin import BasePlugin
+from poezio import tabs
 from random import choice, randint
+from slixmpp import Message
 import re
 
 DEFAULT_CONFIG = {'cyber': {'frequency': 10}}
@@ -28,10 +30,10 @@ class Plugin(BasePlugin):
 
     default_config = DEFAULT_CONFIG
 
-    def init(self):
+    def init(self) -> None:
         self.api.add_event_handler('muc_say', self.cyberize)
 
-    def cyberize(self, msg, tab):
+    def cyberize(self, msg: Message, tab: tabs.ChatTab) -> None:
         if randint(1, 100) > self.config.get('frequency'):
             return
         words = [

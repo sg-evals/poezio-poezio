@@ -20,7 +20,7 @@ from poezio.ui.types import Message
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         for tab_t in [tabs.MucTab, tabs.StaticConversationTab, tabs.DynamicConversationTab, tabs.PrivateTab]:
             self.api.add_tab_command(
                 tab_t,
@@ -29,8 +29,10 @@ class Plugin(BasePlugin):
                 help='Embed an image url into the contact\'s client',
                 usage='<image_url>')
 
-    def embed_image_url(self, url, tab=None):
-        tab = tab or self.api.current_tab()
+    def embed_image_url(self, url: str) -> None:
+        tab = self.api.current_tab()
+        if not isinstance(tab, tabs.ChatTab):
+            return
         message = self.core.xmpp.make_message(tab.jid)
         message['body'] = url
         message['oob']['url'] = url

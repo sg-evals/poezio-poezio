@@ -13,20 +13,23 @@ from poezio.ui.types import InfoMessage
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    next_event: timed_events.TimedEvent | None = None
+
+    def init(self) -> None:
         self.schedule_event()
 
-    def cleanup(self):
-        self.api.remove_timed_event(self.next_event)
+    def cleanup(self) -> None:
+        if self.next_event is not None:
+            self.api.remove_timed_event(self.next_event)
 
-    def schedule_event(self):
+    def schedule_event(self) -> None:
         day_change = datetime.datetime.combine(datetime.date.today(),
                                                datetime.time())
         day_change += datetime.timedelta(1)
         self.next_event = timed_events.TimedEvent(day_change, self.day_change)
         self.api.add_timed_event(self.next_event)
 
-    def day_change(self):
+    def day_change(self) -> None:
         msg = _("Day changed to %s") % (datetime.date.today().isoformat())
 
         for tab in self.core.tabs:

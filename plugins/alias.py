@@ -64,13 +64,16 @@ Example of the syntax:
 
 """
 
+from typing import Callable, Any
+
 from poezio.plugin import BasePlugin
 from poezio.common import shell_split
 from poezio.core.structs import Completion
+from poezio.windows.inputs import Input
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'alias',
             self.command_alias,
@@ -84,10 +87,10 @@ class Plugin(BasePlugin):
             help='Remove a previously created alias',
             short='Remove an alias',
             completion=self.completion_unalias)
-        self.commands = {}
+        self.commands: dict[str, Callable[..., Any]] = {}
         self.load_conf()
 
-    def load_conf(self):
+    def load_conf(self) -> None:
         """
         load stored aliases on startup
         """
@@ -96,7 +99,7 @@ class Plugin(BasePlugin):
             if full:
                 self.command_alias(alias + ' ' + full, silent=True)
 
-    def command_alias(self, line, silent=False):
+    def command_alias(self, line: str, silent: bool = False) -> None:
         """
         /alias <alias> <command> [args]
         """
@@ -131,7 +134,7 @@ class Plugin(BasePlugin):
                 self.api.information('Alias /%s successfully created' % alias,
                                      'Info')
 
-    def command_unalias(self, alias):
+    def command_unalias(self, alias: str) -> None:
         """
         /unalias <existing alias>
         """
@@ -142,17 +145,17 @@ class Plugin(BasePlugin):
             self.api.information('Alias /%s successfully deleted' % alias,
                                  'Info')
 
-    def completion_unalias(self, the_input):
+    def completion_unalias(self, the_input: 'Input') -> Completion:
         "Completion for /unalias"
         aliases = [alias for alias in self.commands]
         aliases.sort()
         return Completion(
             the_input.auto_completion, aliases, '', quotify=False)
 
-    def get_command(self, name):
+    def get_command(self, name: str) -> Callable[[str], None]:
         """Returns the function associated with a command"""
 
-        def dummy(args):
+        def dummy(args: str) -> None:
             """Dummy function called if the command doesn’t exist"""
             pass
 
@@ -165,7 +168,7 @@ class Plugin(BasePlugin):
         return dummy
 
 
-def split_args(line):
+def split_args(line: str) -> tuple[str, str, str] | None:
     """
     Extract the relevant vars from the command line
     """
@@ -185,16 +188,16 @@ def split_args(line):
     return (alias, command, args)
 
 
-def generic_command(command, extra_args, args):
+def generic_command(command: Callable[[], Callable[[str], None]], extra_args: str, args: str) -> None:
     """
     Function that will execute the command and set the relevant
     parameters (format string, etc).
     """
-    args = shell_split(args)
-    new_extra_args = extra_args.format(*args)
+    list_args = shell_split(args)
+    new_extra_args = extra_args.format(*list_args)
     count = extra_args.count('{}')
-    args = args[count:]
-    new_extra_args += ' '.join(args)
+    list_args = list_args[count:]
+    new_extra_args += ' '.join(list_args)
     return command()(new_extra_args)
 
 

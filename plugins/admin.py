@@ -51,7 +51,7 @@ For affiliations
 """
 
 from datetime import datetime
-from typing import TYPE_CHECKING, Callable
+from typing import TYPE_CHECKING, Callable, Awaitable
 from poezio.plugin import BasePlugin
 from poezio.tabs import MucTab
 from poezio.user import User
@@ -127,14 +127,14 @@ class Plugin(BasePlugin):
             short='Set the role to visitor.',
             completion=self.complete_nick)
 
-    def role(self, role: str) -> Callable:
+    def role(self, role: str) -> Callable[[str], Awaitable[None]]:
         async def inner(args: str) -> None:
             tab = self.api.current_tab()
             if isinstance(tab, MucTab):
                 await tab.command_role(args + ' ' + role)
         return inner
 
-    def affiliation(self, affiliation: str) -> Callable:
+    def affiliation(self, affiliation: str) -> Callable[[str], Awaitable[None]]:
         async def inner(args: str) -> None:
             tab = self.api.current_tab()
             if isinstance(tab, MucTab):

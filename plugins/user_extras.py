@@ -92,7 +92,7 @@ Configuration
 
 """
 import asyncio
-from typing import Dict
+from typing import TYPE_CHECKING
 
 from slixmpp import Message
 from poezio.decorators import command_args_parser
@@ -100,6 +100,9 @@ from poezio.plugin import BasePlugin
 from poezio.roster import roster
 from poezio.core.structs import Completion
 from poezio import common
+
+if TYPE_CHECKING:
+    from poezio.windows.inputs import Input
 
 
 class Plugin(BasePlugin):
@@ -117,7 +120,7 @@ class Plugin(BasePlugin):
         }
     }
 
-    def init(self):
+    def init(self) -> None:
         for plugin in {'xep_0196', 'xep_0108', 'xep_0107', 'xep_0118'}:
             self.core.xmpp.register_plugin(plugin)
         self.api.add_command(
@@ -159,7 +162,7 @@ class Plugin(BasePlugin):
         for name, handler in handlers:
             self.core.xmpp.add_event_handler(name, handler)
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         handlers = [
             ('user_mood_publish', self.on_mood_event),
             ('user_tune_publish', self.on_tune_event),
@@ -170,7 +173,7 @@ class Plugin(BasePlugin):
             self.core.xmpp.del_event_handler(name, handler)
         self.core.register_task(self._stop())
 
-    async def _stop(self):
+    async def _stop(self) -> None:
         await asyncio.gather(
             self.core.xmpp.plugin['xep_0108'].stop(),
             self.core.xmpp.plugin['xep_0107'].stop(),
@@ -178,16 +181,18 @@ class Plugin(BasePlugin):
         )
 
     @command_args_parser.quoted(0, 2)
-    async def command_mood(self, args):
+    async def command_mood(self, args: list[str]) -> None:
         """
         /mood [<mood> [text]]
         """
         if not args:
-            return await self.core.xmpp.plugin['xep_0107'].stop()
+            await self.core.xmpp.plugin['xep_0107'].stop()
+            return
         mood = args[0]
         if mood not in MOODS:
-            return self.core.information(
+            self.core.information(
                 '%s is not a correct value for a mood.' % mood, 'Error')
+            return
         if len(args) == 2:
             text = args[1]
         else:
@@ -197,18 +202,20 @@ class Plugin(BasePlugin):
         )
 
     @command_args_parser.quoted(0, 3)
-    async def command_activity(self, args):
+    async def command_activity(self, args: list[str]) -> None:
         """
         /activity [<general> [specific] [text]]
         """
         length = len(args)
         if not length:
-            return await self.core.xmpp.plugin['xep_0108'].stop()
+            await self.core.xmpp.plugin['xep_0108'].stop()
+            return
 
         general = args[0]
         if general not in ACTIVITIES:
-            return self.api.information(
+            self.api.information(
                 '%s is not a correct value for an activity' % general, 'Error')
+            return
         specific = None
         text = None
         if length == 2:
@@ -220,31 +227,32 @@ class Plugin(BasePlugin):
             specific = args[1]
             text = args[2]
         if specific and specific not in ACTIVITIES[general]:
-            return self.core.information(
+            self.core.information(
                 '%s is not a correct value '
                 'for an activity' % specific, 'Error')
+            return
         await self.core.xmpp.plugin['xep_0108'].publish_activity(
             general, specific, text
         )
 
     @command_args_parser.quoted(0, 2)
-    async def command_gaming(self, args):
+    async def command_gaming(self, args: list[str]) -> None:
         """
         /gaming [<game name> [server address]]
         """
         if not args:
-            return await self.core.xmpp.plugin['xep_0196'].stop()
-
-        name = args[0]
-        if len(args) > 1:
-            address = args[1]
+            await self.core.xmpp.plugin['xep_0196'].stop()
         else:
-            address = None
-        return await self.core.xmpp.plugin['xep_0196'].publish_gaming(
-            name=name, server_address=address
-        )
+            name = args[0]
+            if len(args) > 1:
+                address = args[1]
+            else:
+                address = None
+            await self.core.xmpp.plugin['xep_0196'].publish_gaming(
+                name=name, server_address=address
+            )
 
-    def comp_activity(self, the_input):
+    def comp_activity(self, the_input: 'Input') -> Completion | None:
         """Completion for /activity"""
         n = the_input.get_argument_position(quoted=True)
         args = common.shell_split(the_input.text)
@@ -260,8 +268,9 @@ class Plugin(BasePlugin):
                 activities.remove('category')
                 activities.sort()
                 return Completion(the_input.new_completion, activities, n, quotify=True)
+        return None
 
-    def comp_mood(self, the_input):
+    def comp_mood(self, the_input: 'Input') -> Completion | None:
         """Completion for /mood"""
         n = the_input.get_argument_position(quoted=True)
         if n == 1:
@@ -270,8 +279,9 @@ class Plugin(BasePlugin):
                 sorted(MOODS.keys()),
                 1,
                 quotify=True)
+        return None
 
-    def on_gaming_event(self, message: Message):
+    def on_gaming_event(self, message: Message) -> None:
         """
         Called when a pep notification for user gaming
         is received
@@ -309,7 +319,7 @@ class Plugin(BasePlugin):
                 self.core.information(f'{contact.bare_jid} stopped playing.',
                                       'Gaming')
 
-    def on_mood_event(self, message: Message):
+    def on_mood_event(self, message: Message) -> None:
         """
         Called when a pep notification for a user mood
         is received.
@@ -343,7 +353,7 @@ class Plugin(BasePlugin):
                 self.core.information(
                     f'{contact.bare_jid} stopped having their mood.', 'Mood')
 
-    def on_activity_event(self, message: Message):
+    def on_activity_event(self, message: Message) -> None:
         """
         Called when a pep notification for a user activity
         is received.
@@ -387,7 +397,7 @@ class Plugin(BasePlugin):
                     f'{contact.bare_jid} stopped doing their activity.',
                     'Activity')
 
-    def on_tune_event(self, message: Message):
+    def on_tune_event(self, message: Message) -> None:
         """
         Called when a pep notification for a user tune
         is received
@@ -430,7 +440,7 @@ class Plugin(BasePlugin):
 # Collection of mappings for PEP moods/activities
 # extracted directly from the XEP
 
-MOODS: Dict[str, str] = {
+MOODS: dict[str, str] = {
     'afraid': 'Afraid',
     'amazed': 'Amazed',
     'angry': 'Angry',
@@ -513,7 +523,7 @@ MOODS: Dict[str, str] = {
     'worried': 'Worried'
 }
 
-ACTIVITIES: Dict[str, Dict[str, str]] = {
+ACTIVITIES: dict[str, dict[str, str]] = {
     'doing_chores': {
         'category': 'Doing_chores',
         'buying_groceries': 'Buying groceries',

@@ -42,7 +42,7 @@ import subprocess
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'exec',
             self.command_exec,
@@ -60,7 +60,7 @@ class Plugin(BasePlugin):
             ),
             short='Execute a command')
 
-    async def async_exec(self, command, arg):
+    async def async_exec(self, command: str, arg: str | None) -> None:
         create = asyncio.create_subprocess_exec(
             'sh',
             '-c',
@@ -73,9 +73,9 @@ class Plugin(BasePlugin):
             self.api.information('Failed to execute command: %s' % (e, ),
                                  'Error')
             return
-        stdout, stderr = await process.communicate()
-        result = stdout.decode('utf-8')
-        stderr = stderr.decode('utf-8')
+        raw_stdout, raw_stderr = await process.communicate()
+        result = raw_stdout.decode('utf-8')
+        stderr = raw_stderr.decode('utf-8')
         if arg == '-o':
             if not self.api.send_message('%s' % (result, )):
                 self.api.information(
@@ -93,13 +93,13 @@ class Plugin(BasePlugin):
                                  'Info')
         await process.wait()
 
-    def command_exec(self, args):
-        args = common.shell_split(args)
-        if len(args) == 1:
-            command = args[0]
+    def command_exec(self, args: str) -> None:
+        list_args = common.shell_split(args)
+        if len(list_args) == 1:
+            command = list_args[0]
             arg = None
-        elif len(args) == 2:
-            command = args[1]
+        elif len(list_args) == 2:
+            command = list_args[1]
             arg = args[0]
         else:
             self.api.run_command('/help exec')

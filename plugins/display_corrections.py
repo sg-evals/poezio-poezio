@@ -32,7 +32,7 @@ from poezio.theming import get_theme
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         for tab_type in (tabs.MucTab, tabs.PrivateTab, tabs.DynamicConversationTab, tabs.StaticConversationTab):
             self.api.add_tab_command(
                 tab_type,
@@ -64,14 +64,15 @@ class Plugin(BasePlugin):
                     nb -= 1
         return None
 
-    def command_display_corrections(self, args):
+    def command_display_corrections(self, args: str) -> None:
         theme = get_theme()
-        args = shell_split(args)
-        if len(args) == 1:
+        list_args = shell_split(args)
+        if len(list_args) == 1:
             try:
                 nb = int(args[0])
             except ValueError:
-                return self.api.run_command('/help display_corrections')
+                self.api.run_command('/help display_corrections')
+                return
         else:
             nb = 1
         message = self.find_corrected(nb)
@@ -89,5 +90,5 @@ class Plugin(BasePlugin):
         else:
             self.api.information('No corrected message found.', 'Warning')
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         del self.config

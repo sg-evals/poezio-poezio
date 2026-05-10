@@ -33,6 +33,7 @@ import random
 from poezio import tabs
 from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
+from slixmpp import JID
 
 DICE = '\u2680\u2681\u2682\u2683\u2684\u2685'
 
@@ -43,7 +44,8 @@ class DiceRoll:
         'msgid', 'increments'
     ]
 
-    def __init__(self, total_duration, dice_number, msgtype, jid, msgid, increments):
+    def __init__(self, total_duration: int, dice_number: int, msgtype: str,
+                 jid: JID, msgid: str, increments: int) -> None:
         self.duration = 0
         self.total_duration = total_duration
         self.dice_number = dice_number
@@ -52,10 +54,10 @@ class DiceRoll:
         self.msgid = msgid
         self.increments = increments
 
-    def reroll(self):
+    def reroll(self) -> None:
         self.duration += self.increments
 
-    def is_finished(self):
+    def is_finished(self) -> bool:
         return self.duration >= self.total_duration
 
 
@@ -66,7 +68,7 @@ def roll_dice(num_dice: int) -> str:
 class Plugin(BasePlugin):
     default_config = {"dice": {"refresh": 0.75, "default_duration": 7.5}}
 
-    def init(self):
+    def init(self) -> None:
         for tab_t in [tabs.MucTab, tabs.DynamicConversationTab, tabs.StaticConversationTab, tabs.PrivateTab]:
             self.api.add_tab_command(
                 tab_t,
@@ -76,8 +78,10 @@ class Plugin(BasePlugin):
                 usage='[number] [duration]')
 
     @command_args_parser.quoted(0, 2, ['', ''], True)
-    def command_dice(self, args):
+    def command_dice(self, args: list[str]) -> None:
         tab = self.api.current_tab()
+        if not isinstance(tab, tabs.ChatTab):
+            return
         duration = self.config.get('default_duration')
         num_dice = 1
         try:
@@ -108,7 +112,7 @@ class Plugin(BasePlugin):
                                               roll)
         self.api.add_timed_event(event)
 
-    def delayed_event(self, roll):
+    def delayed_event(self, roll: DiceRoll) -> None:
         if roll.is_finished():
             return
         roll.reroll()

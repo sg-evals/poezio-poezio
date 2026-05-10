@@ -24,7 +24,7 @@ from poezio.plugin import BasePlugin
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'csi_active',
             self.command_active,
@@ -36,14 +36,14 @@ class Plugin(BasePlugin):
             help='Set the client state indication to “inactive”',
             short='Manual set inactive')
 
-    def command_active(self, args):
+    def command_active(self, args: str) -> None:
         if not self.core.xmpp.plugin['xep_0352'].enabled:
             self.api.information('CSI is not enabled in this server',
                                  'Warning')
         else:
             self.core.xmpp.plugin['xep_0352'].send_active()
 
-    def command_inactive(self, args):
+    def command_inactive(self, args: str) -> None:
         if not self.core.xmpp.plugin['xep_0352'].enabled:
             self.api.information('CSI is not enabled in this server',
                                  'Warning')

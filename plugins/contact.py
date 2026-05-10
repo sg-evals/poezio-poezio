@@ -14,13 +14,13 @@ Usage
 
 from poezio.plugin import BasePlugin
 from slixmpp.exceptions import IqError, IqTimeout
-from slixmpp import InvalidJID
+from slixmpp import InvalidJID, Iq, JID
 
 CONTACT_TYPES = ['abuse', 'admin', 'feedback', 'sales', 'security', 'support']
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'contact',
             self.command_disco,
@@ -29,7 +29,7 @@ class Plugin(BasePlugin):
             help='Get the Contact Addresses of a JID',
         )
 
-    def on_disco(self, iq):
+    def on_disco(self, iq: Iq) -> None:
         contacts = []
         # iterate all data forms, in case there are multiple
         for form in iq['disco_info']:
@@ -49,9 +49,9 @@ class Plugin(BasePlugin):
         else:
             self.api.information(f'No Contact Addresses for {iq["from"]}', 'Error')
 
-    async def command_disco(self, jid):
+    async def command_disco(self, jid: str) -> None:
         try:
-            iq = await self.core.xmpp.plugin['xep_0030'].get_info(jid=jid, cached=False)
+            iq = await self.core.xmpp.plugin['xep_0030'].get_info(jid=JID(jid), cached=False)
             self.on_disco(iq)
         except InvalidJID as exn:
             self.api.information(f'Invalid JID “{jid}”: {exn}', 'Error')

@@ -17,12 +17,12 @@ Usage
 
 from poezio.plugin import BasePlugin
 from poezio.decorators import command_args_parser
-from slixmpp import InvalidJID
+from slixmpp import InvalidJID, Iq, JID
 from slixmpp.exceptions import IqError, IqTimeout
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'disco',
             self.command_disco,
@@ -30,7 +30,7 @@ class Plugin(BasePlugin):
             short='Get the disco#info of a JID',
             help='Get the disco#info of a JID')
 
-    def on_info(self, iq):
+    def on_info(self, iq: Iq) -> None:
         if iq['type'] == 'error':
             self.api.information(iq['error']['text'] or iq['error']['condition'], 'Error')
             return
@@ -55,7 +55,7 @@ class Plugin(BasePlugin):
         if server_info:
             self.api.information('\n'.join(server_info), title)
 
-    def on_items(self, iq):
+    def on_items(self, iq: Iq) -> None:
         if iq['type'] == 'error':
             self.api.information(iq['error']['text'] or iq['error']['condition'], 'Error')
             return
@@ -74,7 +74,7 @@ class Plugin(BasePlugin):
         self.api.information('\n'.join(describe(item) for item in items['items']), 'Items')
 
     @command_args_parser.quoted(1, 3)
-    async def command_disco(self, args):
+    async def command_disco(self, args: list[str]) -> None:
         if not args:
             self.core.command.help('disco')
             return
@@ -90,12 +90,12 @@ class Plugin(BasePlugin):
         try:
             if type_ == 'info':
                 iq = await self.core.xmpp.plugin['xep_0030'].get_info(
-                    jid=jid, node=node, cached=False
+                    jid=JID(jid), node=node, cached=False
                 )
                 self.on_info(iq)
             elif type_ == 'items':
                 iq = await self.core.xmpp.plugin['xep_0030'].get_items(
-                    jid=jid, node=node
+                    jid=JID(jid), node=node
                 )
                 self.on_items(iq)
         except InvalidJID as e:

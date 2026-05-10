@@ -14,6 +14,8 @@ Say something in a Chat tab.
 
 import subprocess
 from poezio.plugin import BasePlugin
+from slixmpp import Message
+from typing import Any
 
 
 def is_figlet() -> bool:
@@ -27,7 +29,7 @@ def is_figlet() -> bool:
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         if not is_figlet():
             self.api.information(
                 'Couldn\'t find the figlet program. '
@@ -41,7 +43,7 @@ class Plugin(BasePlugin):
         self.api.add_event_handler('private_say', self.figletize)
         return None
 
-    def figletize(self, msg, tab):
+    def figletize(self, msg: Message, tab: Any) -> None:
         process = subprocess.Popen(
             ['figlet', '--', msg['body']], stdout=subprocess.PIPE)
         result = process.communicate()[0].decode('utf-8')

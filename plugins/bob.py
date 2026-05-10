@@ -24,6 +24,7 @@ Configuration options
 
 from poezio.core.structs import Completion
 from poezio.plugin import BasePlugin
+from poezio.windows.inputs import Input
 from poezio import tabs
 
 from pathlib import Path
@@ -36,7 +37,7 @@ class Plugin(BasePlugin):
 
     default_config = {'bob': {'max_size': 2048, 'max_age': 86400}}
 
-    def init(self):
+    def init(self) -> None:
         for tab in tabs.DynamicConversationTab, tabs.StaticConversationTab, tabs.PrivateTab, tabs.MucTab:
             self.api.add_tab_command(
                 tab,
@@ -47,7 +48,7 @@ class Plugin(BasePlugin):
                 short='Send a short image',
                 completion=self.completion_bob)
 
-    async def command_bob(self, filename):
+    async def command_bob(self, filename: str) -> None:
         path = Path(expanduser(filename))
         try:
             size = path.stat().st_size
@@ -73,7 +74,7 @@ class Plugin(BasePlugin):
             '/xhtml <img src="cid:%s" alt="%s"/>' % (cid, path.name))
 
     @staticmethod
-    def completion_bob(the_input):
+    def completion_bob(the_input: Input) -> Completion:
         txt = expanduser(the_input.get_text()[5:])
         images = []
         for filename in glob(txt + '*'):

@@ -5,7 +5,7 @@ It has no functionality except scrolling the list, and allowing the
 user to join the rooms.
 """
 import logging
-from typing import Dict, Callable, TYPE_CHECKING
+from typing import Any, Callable, TYPE_CHECKING
 from collections.abc import Iterator
 
 from poezio.tabs import ListTab
@@ -25,8 +25,8 @@ class MucListTab(ListTab):
     A tab listing rooms from a specific server, displaying various information,
     scrollable, and letting the user join them, etc
     """
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
     def __init__(self, core: 'Core', server: JID) -> None:
         ListTab.__init__(self, core, server.full, "“j”: join room.",

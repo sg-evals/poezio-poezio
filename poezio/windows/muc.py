@@ -153,5 +153,5 @@ class Topic(Win):
                          to_curses_attr(theme.COLOR_INFORMATION_BAR))
         self._refresh()
 
-    def set_message(self, message) -> None:
+    def set_message(self, message: str) -> None:
         self._message = message

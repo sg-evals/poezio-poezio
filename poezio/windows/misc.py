@@ -36,7 +36,7 @@ class VerticalSeparator(Win):
 class SimpleTextWin(Win):
     __slots__ = ('_text', 'built_lines')
 
-    def __init__(self, text) -> None:
+    def __init__(self, text: str) -> None:
         Win.__init__(self)
         self._text = text
         self.built_lines: List[str] = []

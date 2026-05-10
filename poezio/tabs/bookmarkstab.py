@@ -3,7 +3,7 @@ Defines the data-forms Tab
 """
 
 import logging
-from typing import Dict, Callable, List, TYPE_CHECKING
+from typing import Any, Callable, List, TYPE_CHECKING
 
 from slixmpp.exceptions import IqError, IqTimeout
 
@@ -25,8 +25,8 @@ class BookmarksTab(NoInputTab):
     A tab displaying lines of bookmarks, each bookmark having
     a 4 widgets to set the jid/password/autojoin/storage method
     """
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
     def __init__(self, core: 'Core', bookmarks: BookmarkList) -> None:
         Tab.__init__(self, core)

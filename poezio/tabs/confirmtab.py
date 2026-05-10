@@ -3,7 +3,7 @@ A generic tab that displays a text and a boolean choice
 """
 
 import logging
-from typing import Callable, TYPE_CHECKING
+from typing import Any, Callable, TYPE_CHECKING
 
 from poezio import windows
 from poezio.core.structs import Command
@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 class ConfirmTab(Tab):
     plugin_commands: dict[str, Command] = {}
-    plugin_keys: dict[str, Callable] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
     def __init__(self,
                  core: 'Core',

@@ -6,14 +6,18 @@ TODO: Check that they are fixed and remove those hacks
 """
 
 from slixmpp import Message
+from slixmpp.xmlstream import StanzaBase
 from slixmpp.plugins.xep_0184 import XEP_0184
+from typing import TypeVar
 
 import logging
 
 log = logging.getLogger(__name__)
 
+S = TypeVar('S', bound=StanzaBase)
 
-def _filter_add_receipt_request(self: XEP_0184, stanza):
+
+def _filter_add_receipt_request(self: XEP_0184, stanza: S) -> S:
     """
     Auto add receipt requests to outgoing messages, if:
 

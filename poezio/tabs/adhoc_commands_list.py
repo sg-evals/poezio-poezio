@@ -6,7 +6,7 @@ nothing.
 
 import logging
 from collections.abc import Iterator
-from typing import Dict, Callable, TYPE_CHECKING
+from typing import Any, Callable, TYPE_CHECKING
 
 from poezio.tabs import ListTab
 from poezio.core.structs import Command
@@ -21,8 +21,8 @@ log = logging.getLogger(__name__)
 
 
 class AdhocCommandsListTab(ListTab):
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
     def __init__(self, core: 'Core', jid: JID) -> None:
         ListTab.__init__(

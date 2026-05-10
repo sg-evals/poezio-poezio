@@ -3,7 +3,7 @@ Defines the data-forms Tab
 """
 
 import logging
-from typing import Dict, Callable, TYPE_CHECKING, Any
+from typing import Any, Callable, TYPE_CHECKING, Concatenate, ParamSpec
 
 from poezio import windows
 from poezio.tabs import Tab, NoInputTab
@@ -15,20 +15,23 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
+P = ParamSpec('P')
+
 
 class DataFormsTab(NoInputTab):
     """
     A tab containing various window type, displaying
     a form that the user needs to fill.
     """
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
-    def __init__(self, core: 'Core', form: Form, on_cancel: Callable, on_send: Callable, kwargs: dict[str, Any]) -> None:
+    def __init__(self, core: 'Core', form: Form, on_cancel: Callable[Concatenate[Form, P], None], on_send: Callable[Concatenate[Form, P], None], *args: P.args, **kwargs: P.kwargs) -> None:
         NoInputTab.__init__(self, core)
         self._form = form
         self._on_cancel = on_cancel
         self._on_send = on_send
+        self._args = args
         self._kwargs = kwargs
         self.fields = []
         for field in self._form:
@@ -46,13 +49,13 @@ class DataFormsTab(NoInputTab):
         self.update_commands()
 
     def on_cancel(self) -> bool:
-        self._on_cancel(self._form, **self._kwargs)
+        self._on_cancel(self._form, *self._args, **self._kwargs)
         return True
 
     def on_send(self) -> bool:
         self._form.reply()
         self.form_win.reply()
-        self._on_send(self._form, **self._kwargs)
+        self._on_send(self._form, *self._args, **self._kwargs)
         return True
 
     def on_input(self, key: str, raw: bool = False) -> None:

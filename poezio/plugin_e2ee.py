@@ -11,13 +11,10 @@
 """
 
 from typing import (
-    Callable,
-    Dict,
-    List,
+    Awaitable,
     Optional,
+    Protocol,
     Union,
-    Tuple,
-    Set,
     Type,
 )
 
@@ -40,7 +37,7 @@ from poezio.theming import Theme, get_theme, dump_tuple
 from poezio.config import config
 from poezio.decorators import command_args_parser
 
-from inspect import iscoroutinefunction
+from inspect import iscoroutine
 
 import logging
 log = logging.getLogger(__name__)
@@ -66,6 +63,12 @@ EME_TAG = 'encryption'
 
 JCLIENT_NS = 'jabber:client'
 HINTS_NS = 'urn:xmpp:hints'
+
+
+class EncryptProtocol(Protocol):
+    @staticmethod
+    def __call__(message: Message, jids: list[JID] | None, tab: ChatTabs) -> None | Awaitable[None]:
+        pass
 
 
 class NothingToEncrypt(Exception):
@@ -134,19 +137,19 @@ class E2EEPlugin(BasePlugin):
     #: before sending. If multiple tags are present, a handler will be
     #: registered for each individual tag/ns pair under <message/>, as opposed
     #: to a single handler for all tags combined.
-    encrypted_tags: Optional[List[Tuple[str, str]]] = None
+    encrypted_tags: Optional[list[tuple[str, str]]] = None
 
     # Static map, to be able to limit to one encryption mechanism per tab at a
     # time
-    _enabled_tabs: Dict[JID, Callable] = {}
+    _enabled_tabs: dict[JID, EncryptProtocol] = {}
 
     # Tabs that support this encryption mechanism
-    supported_tab_types: Tuple[Type[ChatTab], ...] = tuple()
+    supported_tab_types: tuple[Type[ChatTab], ...] = tuple()
 
     # States for each remote entity
-    trust_states: Dict[str, Set[str]] = {'accepted': set(), 'rejected': set()}
+    trust_states: dict[str, set[str]] = {'accepted': set(), 'rejected': set()}
 
-    def init(self):
+    def init(self) -> None:
         self._all_trust_states = self.trust_states['accepted'].union(
             self.trust_states['rejected']
         )
@@ -187,7 +190,7 @@ class E2EEPlugin(BasePlugin):
         # encrypted is encrypted, and no plain element slips in.
         # Using a stream filter might be a bit too much, but at least we're
         # sure poezio is not sneaking anything past us.
-        self.core.xmpp.add_filter('out', self._encrypt_wrapper)
+        self.core.xmpp.add_filter('out', self._encrypt_wrapper)  # type: ignore
 
         for tab_t in self.supported_tab_types:
             self.api.add_tab_command(
@@ -202,17 +205,22 @@ class E2EEPlugin(BasePlugin):
         trust_msg = 'Set {name} state to {state} for this fingerprint on this JID.'
         for state in self._all_trust_states:
             for tab_t in self.supported_tab_types:
+                def local_state(args: str, state: str = state) -> None:
+                    self.__command_set_state_local(args, state=state)
                 self.api.add_tab_command(
                     tab_t,
                     self.encryption_short_name + '_' + state,
-                    lambda args, state=state: self.__command_set_state_local(args, state),
+                    local_state,
                     usage='<fingerprint>',
                     short=trust_msg.format(name=self.encryption_short_name, state=state),
                     help=trust_msg.format(name=self.encryption_short_name, state=state),
                 )
+
+            def global_state(args: str, state: str = state) -> None:
+                self.__command_set_state_local(args, state=state)
             self.api.add_command(
                 self.encryption_short_name + '_' + state,
-                lambda args, state=state: self.__command_set_state_global(args, state),
+                global_state,
                 usage='<JID> <fingerprint>',
                 short=trust_msg.format(name=self.encryption_short_name, state=state),
                 help=trust_msg.format(name=self.encryption_short_name, state=state),
@@ -226,16 +234,17 @@ class E2EEPlugin(BasePlugin):
             help=f'Show {self.encryption_short_name} fingerprint(s) for a JID.',
         )
 
+        short_name = self.encryption_short_name
         ConversationTab.add_information_element(
-            self.encryption_short_name,
+            short_name,
             self._display_encryption_status,
         )
         MucTab.add_information_element(
-            self.encryption_short_name,
+            short_name,
             self._display_encryption_status,
         )
         PrivateTab.add_information_element(
-            self.encryption_short_name,
+            short_name,
             self._display_encryption_status,
         )
 
@@ -445,16 +454,18 @@ class E2EEPlugin(BasePlugin):
             return None
         return None
 
-    async def _decrypt_encryptedtag(self, stanza: Message) -> None:
+    async def _decrypt_encryptedtag(self, stanza: StanzaBase) -> None:
         """
         Handler to decrypt encrypted_tags elements that are matched separately
         from other messages because the default 'message' handler that we use
         only matches messages containing a <body/>.
         """
+        if not isinstance(stanza, Message):
+            return
         # If the message contains a body, it will already be handled by the
         # other handler. If not, pass it to the handler.
         if stanza.xml.find(f'{{{self.core.xmpp.default_ns}}}body') is not None:
-            return None
+            return
 
         mfrom = stanza['from']
 
@@ -510,22 +521,22 @@ class E2EEPlugin(BasePlugin):
             muctab = tab.parent_muc
             jid = None
 
-        if muctab is not None or isinstance(tab, MucTab):
-            if muctab is None:
-                muctab = tab  # type: ignore
+        if muctab is None and isinstance(tab, MucTab):
+            muctab = tab
+        if muctab is not None:
             nick = message['from'].resource
-            user = muctab.get_user_by_name(nick)  # type: ignore
+            user = muctab.get_user_by_name(nick)
             if user is not None:
                 jid = user.jid or None
 
-        # Call the enabled encrypt method
+        # Call the enabled decrypt method
         func = self.decrypt
-        if iscoroutinefunction(func):
-            # pylint: disable=unexpected-keyword-arg
-            await func(message, jid, tab, passthrough=True)  # type: ignore
-        else:
-            # pylint: disable=unexpected-keyword-arg
-            func(message, jid, tab)  # type: ignore
+        # Note: the passthrough argument works through the Plugin metaclass,
+        # it is not defined on the functions themselves.
+        # pylint: disable=unexpected-keyword-arg
+        func_result = func(message, jid, tab, passthrough=True)  # type: ignore
+        if func_result and iscoroutine(func_result):
+            await func_result
 
         log.debug('Decrypted %s message: %r', self.encryption_name, message['body'])
         return None
@@ -561,7 +572,7 @@ class E2EEPlugin(BasePlugin):
         # Find who to encrypt to. If in a groupchat this can be multiple JIDs.
         # It is possible that we are not able to find a jid (e.g., semi-anon
         # MUCs). Let the plugin decide what to do with this information.
-        jids: Optional[List[JID]] = [message['to']]
+        jids: Optional[list[JID]] = [message['to']]
         tab = self.core.tabs.by_jid(message['to'])
         if tab is None and message['to'].resource:
             # Redo the search with the bare JID
@@ -635,12 +646,11 @@ class E2EEPlugin(BasePlugin):
         else:
             tab_jid = stanza['to']
         func = self._enabled_tabs[tab_jid]
-        if iscoroutinefunction(func):
-            # pylint: disable=unexpected-keyword-arg
-            await func(message, jids, tab, passthrough=True)
-        else:
-            # pylint: disable=unexpected-keyword-arg
-            func(message, jids, tab, passthrough=True)
+        # Note: the passthrough argument works through the Plugin metaclass,
+        # it is not defined on the functions themselves.
+        func_result = func(message, jids, tab, passthrough=True)  # type: ignore
+        if func_result and iscoroutine(func_result):
+            await func_result
 
         if has_body:
             # Only add EME tag if the message has a body.
@@ -713,7 +723,7 @@ class E2EEPlugin(BasePlugin):
 
         raise NotImplementedError
 
-    async def get_fingerprints(self, jid: JID) -> List[Tuple[str, bool]]:
+    async def get_fingerprints(self, jid: JID) -> list[tuple[str, bool]]:
         """Show fingerprint(s) for this encryption method and JID.
 
         To overload in plugins.

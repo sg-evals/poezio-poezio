@@ -14,7 +14,7 @@ Once created, they must be added to the list of checked events with
 
 from datetime import datetime
 from asyncio import Handle
-from typing import Callable, Union, Any, ParamSpec, TypeVar
+from typing import Callable, ParamSpec, TypeVar
 
 
 P = ParamSpec('P')
@@ -32,7 +32,7 @@ class DelayedEvent:
     Use it if you want an event to happen in, e.g. 6 seconds.
     """
 
-    def __init__(self, delay: Union[int, float], callback: Callable[P, U],
+    def __init__(self, delay: int | float, callback: Callable[P, U],
                  *args: P.args, **kwargs: P.kwargs) -> None:
         """
         Create a new DelayedEvent.
@@ -41,9 +41,9 @@ class DelayedEvent:
         :param function callback: The handler that will be executed.
         :param args: Optional arguments passed to the handler.
         """
-        self.callback: Callable = callback
-        self.args: tuple[Any, ...] = args
-        self.delay: int | float = delay
+        self.callback = callback
+        self.args = args
+        self.delay = delay
         # An asyncio handler, as returned by call_later() or call_at()
         self.handler: Handle | None = None
         if kwargs:

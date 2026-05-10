@@ -5,7 +5,7 @@ Text inputs.
 import curses
 import logging
 import string
-from typing import List, Dict, Callable, Optional, ClassVar, Any
+from typing import List, Callable, Optional, ClassVar, Any
 
 from poezio import keyboard
 from poezio import common
@@ -19,8 +19,8 @@ from poezio.theming import to_curses_attr, TextStyle
 log = logging.getLogger(__name__)
 
 
-def default_on_input(x: str) -> Any:
-    return
+def default_on_input(x: str) -> bool:
+    return False
 
 
 class InputLike(Win):
@@ -72,7 +72,7 @@ class Input(InputLike):
     # it easy cut and paste text between various input
     def __init__(self) -> None:
         super().__init__()
-        self.key_func: Dict[str, Callable] = {
+        self.key_func: dict[str, Callable[[], bool] | Callable[[], None]] = {
             "KEY_LEFT": self.key_left,
             "KEY_RIGHT": self.key_right,
             "KEY_END": self.key_end,
@@ -487,7 +487,7 @@ class Input(InputLike):
             res = self.key_func[key]()
             if not raw and self.on_input is not default_on_input:
                 self.on_input(self.get_text())
-            return res
+            return bool(res)
         if not raw and (not key or len(key) > 1):
             return False  # ignore non-handled keyboard shortcuts
         if reset:

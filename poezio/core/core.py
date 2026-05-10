@@ -223,7 +223,7 @@ class Core:
         self.key_func = KeyDict()
         # Key bindings associated with handlers
         # and pseudo-keys used to map actions below.
-        key_func = {
+        key_func: dict[str, Callable[..., Any]] = {
             "KEY_PPAGE": self.scroll_page_up,
             "KEY_NPAGE": self.scroll_page_down,
             "^B": self.scroll_line_up,
@@ -428,7 +428,7 @@ class Core:
         """
         roster.modified()
 
-    def add_configuration_handler(self, option: str, callback: Callable) -> None:
+    def add_configuration_handler(self, option: str, callback: Callable[[str, str], None]) -> None:
         """
         Add a callback, associated with the given option. It will be called
         each time the configuration option is changed using /set or by
@@ -436,7 +436,7 @@ class Core:
         """
         self.configuration_change_handlers[option].append(callback)
 
-    def add_tab_configuration_handler(self, option: str, callback: Callable) -> None:
+    def add_tab_configuration_handler(self, option: str, callback: Callable[[str, str, str], None]) -> None:
         """
         Add a callback, associated with the given option. It will be called
         each time the configuration option is changed using /set or by
@@ -738,7 +738,7 @@ class Core:
                         else:
                             self.command.win('%d' % nb)
                 # search for keyboard shortcut
-                func = self.key_func.get(char, None)
+                func = self.key_func.get_cb(char, None)
                 if func is not None:
                     func()
                 else:
@@ -1408,14 +1408,14 @@ class Core:
         self.refresh_window()
         return new_tab
 
-    def open_new_form(self, form: Form, on_cancel: Callable, on_send: Callable,
-                      **kwargs) -> None:
+    def open_new_form(self, form: Form, on_cancel: Callable[Concatenate[Form, P], None], on_send: Callable[Concatenate[Form, P], None],
+                      *args: P.args, **kwargs: P.kwargs) -> None:
         """
         Open a new tab containing the form
         The callback are called with the completed form as parameter in
         addition with kwargs
         """
-        form_tab = DataFormsTab(self, form, on_cancel, on_send, kwargs)
+        form_tab = DataFormsTab(self, form, on_cancel, on_send, *args, **kwargs)
         self.add_tab(form_tab, True)
 
     ### Modifying actions ###
@@ -1995,18 +1995,21 @@ class KeyDictNotSetup(ValueError):
         super().__init__("KeyDict not initialized")
 
 
-class KeyDict(dict):
+class KeyDict(dict[str, Callable[..., Any]]):
     """
     A dict, with a wrapper for get() that will return a custom value
     if the key starts with _exc_
     """
-    try_execute: Optional[Callable[[str], Any]]
+    try_execute: Optional[Callable[[str], None]]
 
-    def get(self, key: str, default=None) -> Callable:
+    def get_cb(self, key: str, default: Callable[..., Any] | None = None) -> Callable[..., Any] | None:
         if isinstance(key, str) and key.startswith('_exc_') and len(key) > 5:
             if self.try_execute is not None:
                 try_execute = self.try_execute
-                return lambda: try_execute(key[5:])
+
+                def partial_try(k: str = key[5:]) -> None:
+                    try_execute(k)
+                return partial_try
             raise KeyDictNotSetup()
         return dict.get(self, key, default)
 

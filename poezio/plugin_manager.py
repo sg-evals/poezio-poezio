@@ -37,12 +37,12 @@ class PluginManager:
     modules: dict[str, ModuleType]
     plugins: dict[str, BasePlugin | None]
     commands: dict[str, dict[str, Command]]
-    event_handlers: dict[str, list[tuple[str, Callable]]]
+    event_handlers: dict[str, list[tuple[str, Callable[..., Any]]]]
     tab_commands: dict[str, dict[str, list[tuple[
         str, Callable[[str], Any], str, GenericCompletion,
     ]]]]
-    keys: dict[str, dict[str, Callable]]
-    tab_keys: dict[str, dict[str, list[tuple[str, Callable]]]]
+    keys: dict[str, dict[str, Callable[..., Any]]]
+    tab_keys: dict[str, dict[str, list[tuple[str, Callable[..., Any]]]]]
 
     def __init__(self, core: 'Core') -> None:
         self.core = core
@@ -281,7 +281,8 @@ class PluginManager:
             if isinstance(tab, tab_type):
                 tab.update_commands()
 
-    def del_tab_command(self, module_name: str, tab_type: Type[tabs.Tab], name: str) -> None:
+    def del_tab_command(self, module_name: str, tab_type: Type[tabs.Tab],
+                        name: str) -> None:
         """
         Remove a command added through add_tab_command.
         """
@@ -297,7 +298,8 @@ class PluginManager:
                     if isinstance(tab, tab_type) and name in tab.commands:
                         del tab.commands[name]
 
-    def add_tab_key(self, module_name: str, tab_type: Type[tabs.Tab], key: str, handler: Callable[[], Any]) -> None:
+    def add_tab_key(self, module_name: str, tab_type: Type[tabs.Tab], key: str,
+                    handler: Callable[[], Any]) -> None:
         """
         Associate a key binding to a handler only for a type of Tab.
         """
@@ -329,7 +331,7 @@ class PluginManager:
                     if isinstance(tab, tab_type) and key in tab.key_func:
                         del tab.key_func[key]
 
-    def add_key(self, module_name: str, key: str, handler: Callable) -> None:
+    def add_key(self, module_name: str, key: str, handler: Callable[..., Any]) -> None:
         """
         Associate a global key binding to a handler, except if it
         already exists.
@@ -350,7 +352,7 @@ class PluginManager:
                 del self.core.commands[key]
 
     def add_event_handler(self, module_name: str, event_name: str,
-                          handler: Callable[[Any], Any],
+                          handler: Callable[..., Any],
                           priority: int = 50) -> None:
         """
         Add an event handler. If event_name isn’t in the event list, assume
@@ -365,7 +367,7 @@ class PluginManager:
             self.core.xmpp.add_event_handler(event_name, handler)
 
     def del_event_handler(self, module_name: str, event_name: str,
-                          handler: Callable) -> None:
+                          handler: Callable[..., Any]) -> None:
         """
         Remove an event handler if it exists.
         """
@@ -373,8 +375,11 @@ class PluginManager:
             self.core.events.del_event_handler(None, handler)
         else:
             self.core.xmpp.del_event_handler(event_name, handler)
-        eh = self.event_handlers[module_name]
-        self.event_handlers[module_name] = [e for e in eh if e != (event_name, handler)]
+        handlers = self.event_handlers[module_name]
+        self.event_handlers[module_name] = [
+            current_handler for current_handler in handlers
+            if current_handler != (event_name, handler)
+        ]
 
     def completion_load(self, the_input: 'Input') -> Completion:
         """

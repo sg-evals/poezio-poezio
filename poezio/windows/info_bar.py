@@ -9,13 +9,16 @@ import curses
 import itertools
 import logging
 
-from typing import List, Optional
+from typing import List, Optional, TYPE_CHECKING
 
 from poezio.config import config
 from poezio.windows.base_wins import Win
-from poezio.theming import get_theme, to_curses_attr
+from poezio.theming import get_theme, to_curses_attr, TextStyle
 from poezio.common import unique_prefix_of
 from poezio.colors import ccg_text_to_color
+
+if TYPE_CHECKING:
+    from poezio.core.core import Core
 
 log = logging.getLogger(__name__)
 
@@ -23,7 +26,7 @@ log = logging.getLogger(__name__)
 class GlobalInfoBar(Win):
     __slots__ = ('core')
 
-    def __init__(self, core) -> None:
+    def __init__(self, core: 'Core') -> None:
         Win.__init__(self)
         self.core = core
 
@@ -71,7 +74,7 @@ class GlobalInfoBar(Win):
         for nb, tab in enumerate(self.core.tabs):
             if not tab:
                 continue
-            color = tab.color
+            color: TextStyle = tab.color
             if not show_inactive and color is theme.COLOR_TAB_NORMAL and (
                     tab.priority < 0):
                 continue
@@ -79,7 +82,10 @@ class GlobalInfoBar(Win):
                 # TODO: in case of private MUC conversations, we should try to
                 # get hold of more information to make the colour the same as
                 # the nickname colour in the MUC.
-                fgcolor, bgcolor, *flags = color
+                fgcolor, bgcolor, *flags_list = color
+
+                flags = ''.join(flags_list)
+
                 # this is fugly, but I’m not sure how to improve it... since
                 # apparently the state is only kept in the color -.-
                 if (color == theme.COLOR_TAB_HIGHLIGHT or
@@ -92,7 +98,7 @@ class GlobalInfoBar(Win):
                     bgcolor = -1
                     flags = theme.MODE_TAB_NORMAL
 
-                color = (fgcolor, bgcolor) + tuple(flags)
+                color = (fgcolor, bgcolor, flags)
             try:
                 if show_nums or not show_names:
                     self.addstr("%s" % str(nb), to_curses_attr(color))
@@ -123,7 +129,7 @@ class GlobalInfoBar(Win):
 class VerticalGlobalInfoBar(Win):
     __slots__ = ('core')
 
-    def __init__(self, core, scr) -> None:
+    def __init__(self, core: 'Core', scr: curses.window) -> None:
         Win.__init__(self)
         self.core = core
         self._win = scr

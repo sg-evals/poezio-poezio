@@ -14,7 +14,7 @@ There are two different instances of a ConversationTab:
 import curses
 import logging
 from datetime import datetime
-from typing import Dict, Callable, Optional, TYPE_CHECKING
+from typing import Any, Callable, Optional, TYPE_CHECKING
 
 from slixmpp import JID, InvalidJID, Message as SMessage
 
@@ -45,9 +45,9 @@ class ConversationTab(OneToOneTab):
     The tab containing a normal conversation (not from a MUC)
     Must not be instantiated, use Static or Dynamic version only.
     """
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
-    additional_information: Dict[str, Callable[[str], str]] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
+    additional_information: dict[str, Callable[[str], str]] = {}
     message_type = 'chat'
     nick: str | None
 
@@ -114,7 +114,7 @@ class ConversationTab(OneToOneTab):
 
     @staticmethod
     @refresh_wrapper.always
-    def add_information_element(plugin_name: str, callback: Callable) -> None:
+    def add_information_element(plugin_name: str, callback: Callable[[str], str]) -> None:
         """
         Lets a plugin add its own information to the ConversationInfoWin
         """
@@ -486,8 +486,8 @@ class DynamicConversationTab(ConversationTab):
     bad idea so it has been removed.
     Only one DynamicConversationTab can be opened for a given jid.
     """
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
     def __init__(self, core: 'Core', jid: JID, initial: SMessage | None = None) -> None:
         self.locked_resource = None
@@ -545,8 +545,8 @@ class StaticConversationTab(ConversationTab):
     A conversation tab associated with one Full JID. It cannot be locked to
     an different resource or unlocked.
     """
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
     def __init__(self, core: 'Core', jid: JID, initial: SMessage | None = None) -> None:
         ConversationTab.__init__(self, core, jid, initial=initial)

@@ -5,7 +5,8 @@ info buffer in normal tabs
 
 from __future__ import annotations
 
-from typing import Optional, Dict, TYPE_CHECKING, Any, Callable
+from collections.abc import Mapping
+from typing import Optional, Dict, TYPE_CHECKING, Any, Callable, Protocol
 
 import logging
 
@@ -27,6 +28,16 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
+AdditionalCb = Callable[[str], str]
+
+
+class HasPos(Protocol):
+    """Protocol for a class that has a pos attribute or property"""
+    @property
+    def pos(self) -> int:
+        ...
+
+
 class InfoWin(Win):
     """
     Base class for all the *InfoWin, used in various tabs. For example
@@ -35,7 +46,7 @@ class InfoWin(Win):
 
     __slots__ = ()
 
-    def print_scroll_position(self, window: 'TextWin') -> None:
+    def print_scroll_position(self, window: 'HasPos') -> None:
         """
         Print, like in Weechat, a -MORE(n)- where n
         is the number of available lines to scroll
@@ -76,7 +87,8 @@ class PrivateInfoWin(InfoWin):
 
     __slots__ = ()
 
-    def refresh(self, name: str, window: 'TextWin', chatstate: str | None, information) -> None:
+    def refresh(self, name: str, window: 'TextWin', chatstate: str | None,
+                information: Mapping[str, AdditionalCb]) -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
         self._win.erase()
         self.write_room_name(name)
@@ -86,16 +98,16 @@ class PrivateInfoWin(InfoWin):
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def write_additional_information(self, information: dict, jid: JID | str):
+    def write_additional_information(self, information: Mapping[str, AdditionalCb], jid: JID | str) -> None:
         """
         Write all information added by plugins by getting the
         value returned by the callbacks.
         """
         for plugin in information.values():
-            self.addstr(plugin(jid),
+            self.addstr(plugin(str(jid)),
                         to_curses_attr(get_theme().COLOR_INFORMATION_BAR))
 
-    def write_room_name(self, name):
+    def write_room_name(self, name: str) -> None:
         # TODO: autocolour this too, but we need more info about the occupant
         # (whether we know its real jid) and the room (whether it is
         # anonymous) to provide correct colouring.
@@ -109,7 +121,7 @@ class PrivateInfoWin(InfoWin):
         txt = ' from room %s' % room_name
         self.addstr(txt, to_curses_attr(theme.COLOR_INFORMATION_BAR))
 
-    def write_chatstate(self, state):
+    def write_chatstate(self, state: str | None) -> None:
         if state:
             self.addstr(' %s' % (state, ),
                         to_curses_attr(get_theme().COLOR_INFORMATION_BAR))
@@ -127,7 +139,7 @@ class MucListInfoWin(InfoWin):
         InfoWin.__init__(self)
         self.message = message
 
-    def refresh(self, name=None, window=None):
+    def refresh(self, name: str | None = None, window: HasPos | None = None) -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
         self._win.erase()
         theme = get_theme()
@@ -156,7 +168,7 @@ class ConversationInfoWin(InfoWin):
 
     def refresh(self, jid: JID | str, contact: Contact | None,
                 window: 'TextWin', chatstate: str | None,
-                information: dict[str, Callable]) -> None:
+                information: Mapping[str, AdditionalCb]) -> None:
         # contact can be None, if we receive a message
         # from someone not in our roster. In this case, we display
         # only the maximum information from the message we can get.
@@ -188,14 +200,14 @@ class ConversationInfoWin(InfoWin):
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def write_additional_information(self, information: dict[str, Callable], jid: JID) -> None:
+    def write_additional_information(self, information: Mapping[str, AdditionalCb], jid: JID) -> None:
         """
         Write all information added by plugins by getting the
         value returned by the callbacks.
         """
         color = to_curses_attr(get_theme().COLOR_INFORMATION_BAR)
         for plugin in information.values():
-            self.addstr(plugin(jid), color)
+            self.addstr(plugin(str(jid)), color)
 
     def write_resource_information(self, resource: "Resource | None") -> None:
         """
@@ -260,10 +272,12 @@ class ConversationInfoWin(InfoWin):
         self.addstr(jid.full, to_curses_attr(name_color))
         self.addstr('] ', color)
 
-    def write_chatstate(self, state):
+    def write_chatstate(self, state: str | None) -> None:
         if state:
-            self.addstr(' %s' % (state, ),
-                        to_curses_attr(get_theme().COLOR_INFORMATION_BAR))
+            self.addstr(
+                ' %s' % (state, ),
+                to_curses_attr(get_theme().COLOR_INFORMATION_BAR),
+            )
 
 
 class DynamicConversationInfoWin(ConversationInfoWin):
@@ -316,14 +330,14 @@ class MucInfoWin(InfoWin):
         self.finish_line(get_theme().COLOR_INFORMATION_BAR)
         self._refresh()
 
-    def write_additional_information(self, information: dict, jid: JID | str) -> None:
+    def write_additional_information(self, information: dict[str, AdditionalCb], jid: JID | str) -> None:
         """
         Write all information added by plugins by getting the
         value returned by the callbacks.
         """
         color = to_curses_attr(get_theme().COLOR_INFORMATION_BAR)
         for plugin in information.values():
-            self.addstr(plugin(jid), color)
+            self.addstr(plugin(str(jid)), color)
 
     def write_room_name(self, room: 'MucTab') -> None:
         theme = get_theme()

@@ -112,9 +112,7 @@ class CommandCore:
         if func is not None:
             func()
         else:
-            res = self.core.do_command(replace_line_breaks(char), False)
-            if res:
-                self.core.refresh_window()
+            self.core.do_command(replace_line_breaks(char), False)
 
     @command_args_parser.quoted(1, 1, [None])
     def status(self, args: list[str]) -> None:

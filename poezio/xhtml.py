@@ -23,7 +23,7 @@ from xml import sax
 from xml.sax import saxutils
 from xml.sax.handler import ContentHandler
 from xml.sax.xmlreader import AttributesNSImpl
-from typing import List, Dict, Optional, Union, Tuple
+from typing import List, Dict, Optional, Union, Tuple, cast
 
 from slixmpp import Message
 from slixmpp.xmlstream import ET
@@ -35,7 +35,7 @@ digits = '0123456789'  # never trust the modules
 XHTML_NS = 'http://www.w3.org/1999/xhtml'
 
 # HTML named colors
-colors: Dict[str, int] = {
+colors: dict[str, int] = {
     'aliceblue': 231,
     'antiquewhite': 231,
     'aqua': 51,
@@ -206,13 +206,13 @@ def get_body_from_message_stanza(message: Message,
     the body (without any color) otherwise
     """
     if not use_xhtml:
-        return message['body']
+        return cast(str, message['body'])
     xhtml = message.xml.find('{http://jabber.org/protocol/xhtml-im}html')
     if xhtml is None:
-        return message['body']
+        return cast(str, message['body'])
     xhtml_body = xhtml.find('{http://www.w3.org/1999/xhtml}body')
     if xhtml_body is None:
-        return message['body']
+        return cast(str, message['body'])
     content = xhtml_to_poezio_colors(xhtml_body, tmp_dir=extract_images_to)
     content = content if content else message['body']
     return content or " "

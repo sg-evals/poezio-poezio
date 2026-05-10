@@ -208,7 +208,7 @@ class CommandArgParser:
     def quoted(mandatory: int,
                optional: int = 0,
                defaults: list[Any] | None = None,
-               ignore_trailing_arguments: bool = False) -> Callable[[Callable[[T, list[str]], U]], Callable[[T, str | None], U]]:
+               ignore_trailing_arguments: bool = False) -> Callable[[Callable[Concatenate[T, list[str], P], U]], Callable[Concatenate[T, str, P], U]]:
         """The function receives a list with a number of arguments that is between
         the numbers `mandatory` and `optional`.
 
@@ -253,7 +253,7 @@ class CommandArgParser:
         """
         default_args_outer = defaults or []
 
-        def first(func: Callable[[T, list[str]], U]) -> Callable[[T, str | None], U]:
+        def first(func: Callable[Concatenate[T, list[str], P], U]) -> Callable[Concatenate[T, str, P], U]:
             def before(params: str) -> list[str]:
                 default_args = default_args_outer
                 cmdargs = params
@@ -279,7 +279,7 @@ class CommandArgParser:
                     res[-1] += " " + " ".join(split_args)
                 return res
             wrap = wrap_before_quoted(func, before=before)
-            return cast(Callable[[T, str | None], U], wrap)
+            return wrap
         return first
 
 

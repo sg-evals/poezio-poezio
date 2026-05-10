@@ -12,7 +12,7 @@ import logging
 
 from collections import OrderedDict
 from inspect import iscoroutinefunction
-from typing import Callable, Dict, List
+from typing import Callable, List, Any
 
 log = logging.getLogger(__name__)
 
@@ -52,11 +52,11 @@ class EventHandler:
             'ignored_private',
             'tab_change',
         ]
-        self.events: Dict[str, OrderedDict[int, List[Callable]]] = {}
+        self.events: dict[str, OrderedDict[int, List[Callable[..., Any]]]] = {}
         for event in events:
             self.events[event] = OrderedDict()
 
-    def add_event_handler(self, name: str, callback: Callable,
+    def add_event_handler(self, name: str, callback: Callable[..., Any],
                           priority: int = 50) -> bool:
         """
         Add a callback to a given event.
@@ -79,7 +79,7 @@ class EventHandler:
 
         return True
 
-    async def trigger_async(self, name: str, *args, **kwargs):
+    async def trigger_async(self, name: str, *args: Any, **kwargs: Any) -> None:
         """
         Call all the callbacks associated to the given event name.
         """
@@ -93,7 +93,7 @@ class EventHandler:
                 else:
                     callback(*args, **kwargs)
 
-    def trigger(self, name: str, *args, **kwargs):
+    def trigger(self, name: str, *args: Any, **kwargs: Any) -> None:
         """
         Call all the callbacks associated to the given event name.
         """
@@ -110,7 +110,7 @@ class EventHandler:
                         'called in sync trigger!'
                     )
 
-    def del_event_handler(self, name: str | None, callback: Callable):
+    def del_event_handler(self, name: str | None, callback: Callable[..., Any]) -> None:
         """
         Remove the callback from the list of callbacks of the given event
         """

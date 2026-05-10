@@ -14,7 +14,7 @@ import ssl
 from functools import partial
 from os import getenv, path
 from pathlib import Path
-from typing import Any, Dict, Callable, TYPE_CHECKING
+from typing import Any, Callable, TYPE_CHECKING
 
 from slixmpp import JID, InvalidJID, Message
 from slixmpp.exceptions import IqError, IqTimeout
@@ -41,8 +41,8 @@ class RosterInfoTab(DefaultHelpTab):
     """
     A tab, split in two, containing the roster and infos
     """
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
     def __init__(self, core: 'Core') -> None:
         self.default_help_message = windows.HelpText(

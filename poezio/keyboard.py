@@ -26,10 +26,10 @@ log = logging.getLogger(__name__)
 # shortcuts or inserting text in the current output.  The callback
 # is always reset to None afterwards (to resume the normal
 # processing of keys)
-continuation_keys_callback: Callable | None = None
+continuation_keys_callback: Callable[[str], None] | None = None
 
 
-def get_char_list(s) -> list[str]:
+def get_char_list(s: curses.window) -> list[str]:
     ret_list: list[str] = []
     while True:
         try:
@@ -55,8 +55,7 @@ def get_char_list(s) -> list[str]:
                         part = s.get_wch()
                         if part == '[':
                             # CTRL+arrow and meta+arrow keys have a long format
-                            part += s.get_wch() + s.get_wch() + s.get_wch(
-                            ) + s.get_wch()
+                            part += s.get_wch() + s.get_wch() + s.get_wch() + s.get_wch()  # type: ignore
                     except curses.error:
                         pass
                     except ValueError:  # invalid input

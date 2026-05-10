@@ -13,7 +13,7 @@ the ConversationTab (such as tab-completion on nicks from the room).
 import curses
 import logging
 from datetime import datetime
-from typing import Dict, Callable, TYPE_CHECKING
+from typing import Any, Callable, TYPE_CHECKING
 
 from slixmpp import JID
 from slixmpp.stanza import Message as SMessage
@@ -45,11 +45,11 @@ class PrivateTab(OneToOneTab):
     """
     The tab containing a private conversation (someone from a MUC)
     """
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
     message_type = 'chat'
     parent_muc: MucTab | None
-    additional_information: dict[str | None, Callable[[str], str]] = {}
+    additional_information: dict[str, Callable[[str], str]] = {}
 
     def __init__(self, core: 'Core', jid: JID, nick: str,
                  muctab: MucTab | None, initial:  SMessage | None = None) -> None:
@@ -106,7 +106,7 @@ class PrivateTab(OneToOneTab):
 
     @staticmethod
     @refresh_wrapper.always
-    def add_information_element(plugin_name: str | None, callback: Callable) -> None:
+    def add_information_element(plugin_name: str, callback: Callable[[str], str]) -> None:
         """
         Lets a plugin add its own information to the PrivateInfoWin
         """

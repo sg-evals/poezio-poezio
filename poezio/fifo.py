@@ -45,6 +45,8 @@ class Fifo:
     function.
     """
 
+    fd: IO[str]
+
     def __init__(self, path: str | Path, mode: str) -> None:
         self.trick = None
         if not os.path.exists(path):

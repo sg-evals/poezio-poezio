@@ -1,6 +1,7 @@
-from typing import Callable, List, Optional, TypedDict
+from typing import Callable, TypedDict, Any
 
 from poezio.core.commands import CommandCore
+from poezio.core.structs import GenericCompletion
 from poezio.core.completions import CompletionCore
 from poezio.plugin_manager import PluginManager
 
@@ -9,18 +10,18 @@ CommandDict = TypedDict(
     "CommandDict",
     {
         "name": str,
-        "func": Callable,
+        "func": Callable[..., Any],
         "shortdesc": str,
         "desc": str,
         "usage": str,
-        "completion": Optional[Callable],
+        "completion": GenericCompletion,
     },
     total=False,
 )
 
 
 def get_commands(commands: CommandCore, completions: CompletionCore,
-                 plugin_manager: PluginManager) -> List[CommandDict]:
+                 plugin_manager: PluginManager) -> list[CommandDict]:
     """
     Get the set of default poezio commands.
     """

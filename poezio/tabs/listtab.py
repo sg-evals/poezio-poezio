@@ -7,7 +7,7 @@ insert items in the list, and that lets the user interact with them.
 import curses
 import collections
 import logging
-from typing import Dict, Callable, TYPE_CHECKING
+from typing import Any, Callable, TYPE_CHECKING
 
 from poezio import windows
 from poezio.core.structs import Command
@@ -20,8 +20,8 @@ log = logging.getLogger(__name__)
 
 
 class ListTab(DefaultHelpTab):
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
     def __init__(self, core: 'Core', name: str, help_message: str,
                  header_text: str, cols: list[tuple[str, int]]) -> None:

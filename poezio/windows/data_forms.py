@@ -13,7 +13,7 @@ from poezio.windows.inputs import Input
 from poezio.theming import to_curses_attr, get_theme
 from slixmpp.plugins.xep_0004.stanza import Form, FormField
 
-from typing import TypedDict
+from typing import TypedDict, Any
 
 
 class InputDict(TypedDict):
@@ -134,7 +134,7 @@ class DummyInput(DataFormFieldWin):
     def __init__(self, field: FormField) -> None:
         DataFormFieldWin.__init__(self, field)
 
-    def do_command(self, *args, **kwargs) -> bool:
+    def do_command(self, *args: Any, **kwargs: Any) -> bool:
         return False
 
     def refresh(self) -> None:

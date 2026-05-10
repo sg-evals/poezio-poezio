@@ -298,7 +298,7 @@ class PluginAPI:
         """
         return self.plugin_manager.del_command(self.module_name, name)
 
-    def add_key(self, key: str, handler: Callable) -> None:
+    def add_key(self, key: str, handler: Callable[..., Any]) -> None:
         """
         Associate a global binding to a handler.
 
@@ -317,7 +317,8 @@ class PluginAPI:
         """
         return self.plugin_manager.del_key(self.module_name, key)
 
-    def add_tab_key(self, tab_type: Type[tabs.Tab], key: str, handler: Callable) -> None:
+    def add_tab_key(self, tab_type: Type[tabs.Tab], key: str,
+                    handler: Callable[..., Any]) -> None:
         """
         Associate a binding to a handler, but only for a certain tab type.
 
@@ -377,7 +378,8 @@ class PluginAPI:
         """
         return self.plugin_manager.del_tab_command(self.module_name, tab_type, name)
 
-    def add_event_handler(self, event_name: str, handler: Callable, priority: int = 50) -> None:
+    def add_event_handler(self, event_name: str, handler: Callable[..., Any],
+                          priority: int = 50) -> None:
         """
         Add an event handler for a poezio event.
 
@@ -406,7 +408,7 @@ class PluginAPI:
             self.module_name, event_name, handler,
         )
 
-    def add_slix_event_handler(self, event_name, handler):
+    def add_slix_event_handler(self, event_name: str, handler: Callable[..., Any]) -> None:
         """
         Add an event handler for a slixmpp event.
 
@@ -418,7 +420,7 @@ class PluginAPI:
         """
         self.core.xmpp.add_event_handler(event_name, handler)
 
-    def del_slix_event_handler(self, event_name, handler):
+    def del_slix_event_handler(self, event_name: str, handler: Callable[..., Any]) -> None:
         """
         Remove a handler for a slixmpp event
 
@@ -467,7 +469,7 @@ class BasePlugin(object, metaclass=SafetyMetaclass):
     def api(self) -> 'PluginAPI':
         return self._api
 
-    def init(self):
+    def init(self) -> None:
         """
         Method called at the creation of the plugin.
 
@@ -521,7 +523,7 @@ class BasePlugin(object, metaclass=SafetyMetaclass):
         """
         return self.api.del_command(name)
 
-    def add_key(self, key: str, handler: Callable) -> None:
+    def add_key(self, key: str, handler: Callable[..., Any]) -> None:
         """
         Associate a global binding to a handler.
 
@@ -540,7 +542,7 @@ class BasePlugin(object, metaclass=SafetyMetaclass):
         """
         return self.api.del_key(key)
 
-    def add_tab_key(self, tab_type: Type[tabs.Tab], key: str, handler: Callable) -> None:
+    def add_tab_key(self, tab_type: Type[tabs.Tab], key: str, handler: Callable[..., Any]) -> None:
         """
         Associate a binding to a handler, but only for a certain tab type.
 
@@ -599,7 +601,8 @@ class BasePlugin(object, metaclass=SafetyMetaclass):
         """
         return self.api.del_tab_command(tab_type, name)
 
-    def add_event_handler(self, event_name: str, handler: Callable, priority: int = 50) -> None:
+    def add_event_handler(self, event_name: str, handler: Callable[..., Any],
+                          priority: int = 50) -> None:
         """
         Add an event handler for a poezio event.
 
@@ -617,7 +620,7 @@ class BasePlugin(object, metaclass=SafetyMetaclass):
             event_name, handler, priority,
         )
 
-    def del_event_handler(self, event_name: str, handler: Callable) -> None:
+    def del_event_handler(self, event_name: str, handler: Callable[..., Any]) -> None:
         """
         Remove a handler for a poezio event.
 

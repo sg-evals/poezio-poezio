@@ -64,6 +64,7 @@ from slixmpp import JID, InvalidJID, Message as SMessage
 if TYPE_CHECKING:
     from poezio.size_manager import SizeManager
     from poezio.core.core import Core
+    from poezio.windows import Input
 
 log = logging.getLogger(__name__)
 
@@ -122,7 +123,7 @@ SHOW_NAME = {
 
 class Tab:
     plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
+    plugin_keys: Dict[str, Callable[..., Any]] = {}
     # Placeholder values, set on resize
     height: int = 1
     width: int = 1
@@ -265,7 +266,7 @@ class Tab:
 
     def register_command(self,
                          name: str,
-                         func: Callable,
+                         func: Callable[..., Any],
                          *,
                          desc: str = '',
                          shortdesc: str = '',
@@ -490,7 +491,7 @@ class Tab:
         """
         return []
 
-    def __del__(self):
+    def __del__(self) -> None:
         log.debug('------ Closing tab %s', self.__class__.__name__)
 
 
@@ -520,14 +521,14 @@ class ChatTab(Tab):
     Also, ^M is already bound to on_enter
     And also, add the /say command
     """
-    plugin_commands: Dict[str, Command] = {}
-    plugin_keys: Dict[str, Callable] = {}
-    last_sent_message: Optional[SMessage]
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
+    last_sent_message: SMessage | None
     message_type = 'chat'
-    timed_event_paused: Optional[DelayedEvent]
-    timed_event_not_paused: Optional[DelayedEvent]
-    mam_filler: Optional[MAMFiller]
-    e2e_encryption: Optional[str] = None
+    timed_event_paused: DelayedEvent | None
+    timed_event_not_paused: DelayedEvent | None
+    mam_filler: MAMFiller | None
+    e2e_encryption: str | None = None
     input: windows.MessageInput
 
     def __init__(self, core: 'Core', jid: Union[JID, str]) -> None:
@@ -692,7 +693,7 @@ class ChatTab(Tab):
         self.cancel_paused_delay()
 
     @command_args_parser.raw
-    def command_xhtml(self, xhtml) -> None:
+    def command_xhtml(self, xhtml: str) -> None:
         """"
         /xhtml <custom xhtml>
         """
@@ -722,7 +723,8 @@ class ChatTab(Tab):
         return self.jid
 
     @refresh_wrapper.always
-    def command_clear(self, _) -> None:
+    @command_args_parser.ignored
+    def command_clear(self) -> None:
         """
         /clear
         """
@@ -769,7 +771,7 @@ class ChatTab(Tab):
             elif empty_after and self.chat_state != needed:
                 self.send_chat_state(needed, True)
 
-    def set_paused_delay(self, _) -> None:
+    def set_paused_delay(self, _: Any) -> None:
         """
         we create a timed event that will put us to paused
         in a few seconds
@@ -812,7 +814,7 @@ class ChatTab(Tab):
                 msg['id'] = self.last_sent_message['id']
         self.last_sent_message = msg
 
-    def handle_retract(self, msg: SMessage):
+    def handle_retract(self, msg: SMessage) -> None:
         """Handle retractions"""
         raise NotImplementedError()
 
@@ -829,13 +831,13 @@ class ChatTab(Tab):
             return
         await self.command_say(line, correct=True)
 
-    def completion_correct(self, the_input):
+    def completion_correct(self, the_input: 'Input') -> Completion | None:
         if self.last_sent_message and the_input.get_argument_position() == 1:
             return Completion(
                 the_input.auto_completion, [self.last_sent_message['body']],
                 '',
                 quotify=False)
-        return True
+        return None
 
     def correct_up(self) -> None:
         """Go one message up in the correct history"""
@@ -920,7 +922,7 @@ class ChatTab(Tab):
         self.core.refresh_window()
 
     @command_args_parser.quoted(0, 2)
-    def command_scrollback(self, args) -> None:
+    def command_scrollback(self, args: list[str]) -> None:
         """
         /sb clear
         /sb home
@@ -1153,7 +1155,7 @@ class OneToOneTab(ChatTab):
             log.exception('Failed to retract a message:')
         self.core.refresh_window()
 
-    def ack_message(self, msg_id: str, msg_jid: JID):
+    def ack_message(self, msg_id: str, msg_jid: JID) -> None:
         """
         Ack a message
         """
@@ -1161,7 +1163,7 @@ class OneToOneTab(ChatTab):
         if new_msg:
             self.core.refresh_window()
 
-    def nack_message(self, error: str, msg_id: str, msg_jid: JID):
+    def nack_message(self, error: str, msg_id: str, msg_jid: JID) -> bool:
         """
         Non-ack a message (e.g. timeout)
         """
@@ -1172,14 +1174,15 @@ class OneToOneTab(ChatTab):
         return False
 
     @command_args_parser.raw
-    def command_xhtml(self, xhtml):
-        message = self.generate_xhtml_message(xhtml)
+    def command_xhtml(self, xhtml_str: str) -> None:
+        message = self.generate_xhtml_message(xhtml_str)
         if message:
             message['type'] = 'chat'
-            message._add_receipt = True
+            # This is our own hack, which makes sense to type ignore
+            message._add_receipt = True  # type: ignore
             message['chat_sate'] = 'active'
             message.send()
-            body = xhtml.xhtml_to_poezio_colors(xhtml, force=True)
+            body = xhtml.xhtml_to_poezio_colors(xhtml_str, force=True)
             self._text_buffer.add_message(
                 Message(
                     body,
@@ -1192,7 +1195,7 @@ class OneToOneTab(ChatTab):
             self.refresh()
 
     @command_args_parser.raw
-    async def command_attention(self, message):
+    async def command_attention(self, message: str) -> None:
         """/attention [message]"""
         if message != '':
             await self.command_say(message, attention=True)
@@ -1214,7 +1217,7 @@ class OneToOneTab(ChatTab):
         self.send_chat_state('gone', always_send=True)
         self.core.close_tab(self)
 
-    def missing_command_callback(self, command_name):
+    def missing_command_callback(self, command_name: str) -> bool:
         if command_name not in ('correct', 'attention'):
             return False
 
@@ -1249,7 +1252,7 @@ class DefaultHelpTab(Tab):
         return self.reset_help_message()
 
     @refresh_wrapper.always
-    def reset_help_message(self, _=None) -> bool:
+    def reset_help_message(self, _: Any = None) -> bool:
         if self.closed:
             return True
         self.input = self.default_help_message

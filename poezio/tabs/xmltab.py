@@ -9,7 +9,7 @@ import curses
 import logging
 import os
 from xml.etree import ElementTree as ET
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, cast, Callable, Any
 
 from slixmpp import JID, InvalidJID
 from slixmpp.xmlstream import matcher, StanzaBase
@@ -21,6 +21,7 @@ from poezio.ui.types import XMLLog
 from poezio.decorators import command_args_parser
 from poezio.tabs import Tab, DefaultHelpTab
 from poezio.xhtml import clean_text
+from poezio.core.structs import Command
 
 
 if TYPE_CHECKING:
@@ -63,6 +64,9 @@ MATCHERS_MAPPINGS = {
 
 
 class XMLTab(DefaultHelpTab):
+    plugin_commands: dict[str, Command] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
+
     def __init__(self, core: 'Core') -> None:
         self.default_help_message = windows.HelpText("/ to enter a command")
         DefaultHelpTab.__init__(self, core)

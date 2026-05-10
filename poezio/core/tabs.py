@@ -24,7 +24,7 @@ have become [0|1|2|3], with the tab "4" renumbered to "3" if gap tabs are
 disabled.
 """
 
-from typing import Type, Optional, Union, TypeVar, cast
+from typing import Type, Optional, Union, TypeVar, cast, overload
 from collections import defaultdict
 from collections.abc import Iterator
 from slixmpp import JID
@@ -72,7 +72,15 @@ class Tabs:
     def __iter__(self) -> Iterator[tabs.Tab]:
         return iter(self._tabs)
 
-    def __getitem__(self, index: int | str | slice) -> tabs.Tab | list[tabs.Tab] | None:
+    @overload
+    def __getitem__(self, index: int | str) -> tabs.Tab | None:
+        ...
+
+    @overload
+    def __getitem__(self, index: slice) -> list[tabs.Tab]:
+        ...
+
+    def __getitem__(self, index: int | str | slice) -> tabs.Tab | None | list[tabs.Tab]:
         if isinstance(index, str):
             return self.by_name(index)
         return self._tabs[index]

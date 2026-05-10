@@ -28,6 +28,7 @@ from xml.sax import SAXParseException
 from typing import (
     Any,
     Callable,
+    ClassVar,
     Dict,
     List,
     Optional,
@@ -125,8 +126,8 @@ class Tab:
     plugin_commands: Dict[str, Command] = {}
     plugin_keys: Dict[str, Callable[..., Any]] = {}
     # Placeholder values, set on resize
-    height: int = 1
-    width: int = 1
+    height: ClassVar[int] = 1
+    width: ClassVar[int] = 1
     core: Core
     input: windows.InputLike
     key_func: Dict[str, Callable[[], Any]]

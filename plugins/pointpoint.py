@@ -38,12 +38,12 @@ from random import randrange
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'pointpoint',
             self.command_pointpoint,
             help='Insert a random number of dots in the input')
 
-    def command_pointpoint(self, args):
+    def command_pointpoint(self, args: str) -> None:
         for _ in range(randrange(8, 25)):
-            self.core.current_tab().input.do_command(".")
+            self.api.current_tab().input.do_command(".")

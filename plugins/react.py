@@ -35,6 +35,7 @@ from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
 from poezio.core.structs import Completion
 from poezio.ui.types import Message
+from poezio.windows.inputs import Input
 from poezio import tabs
 from typing import Literal
 try:
@@ -87,7 +88,7 @@ class Plugin(BasePlugin):
         },
     }
 
-    def init(self):
+    def init(self) -> None:
         # All chat tabs
         for _tabtype in (tabs.MucTab, tabs.DynamicConversationTab,
                          tabs.StaticConversationTab, tabs.PrivateTab):
@@ -101,7 +102,7 @@ class Plugin(BasePlugin):
                 completion=self.completion_react,
             )
 
-    def completion_react(self, the_input) -> bool | Completion:
+    def completion_react(self, the_input: Input) -> Completion | None:
         """Datetime and emoji completion"""
         is_muc = isinstance(self.api.current_tab(), tabs.MucTab)
         pos = the_input.get_argument_position()
@@ -140,8 +141,7 @@ class Plugin(BasePlugin):
                     to_complete,
                     quotify=False,
                 )
-            return False
-        return False
+        return None
 
     @command_args_parser.quoted(1, 1)
     def command_react(self, args: list[str]) -> None:

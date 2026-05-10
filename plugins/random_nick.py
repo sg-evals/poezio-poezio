@@ -12,15 +12,16 @@ automatically be changed to something random, for example: ::
 """
 
 from poezio.plugin import BasePlugin
+from slixmpp import Presence
 from random import choice
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_event_handler('joining_muc', self.change_nick_to_random)
         self.api.add_event_handler('changing_nick', self.change_nick_to_random)
 
-    def change_nick_to_random(self, presence):
+    def change_nick_to_random(self, presence: Presence) -> None:
         to = presence["to"]
         if to.resource == 'RANDOM':
             to.resource = gen_nick(3)
@@ -34,7 +35,7 @@ c = [
 ]
 
 
-def gen_nick(size):
+def gen_nick(size: int) -> str:
     res = ''
     for _ in range(size):
         res += '%s%s' % (choice(c), choice(s))

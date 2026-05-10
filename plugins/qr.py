@@ -24,7 +24,7 @@ import io
 import logging
 import qrcode
 
-from typing import Callable, TYPE_CHECKING
+from typing import Callable, TYPE_CHECKING, Any
 from slixmpp import JID, InvalidJID, Iq
 
 from poezio import windows
@@ -92,7 +92,7 @@ class QrWindow(Win):
 
 class QrTab(Tab):
     plugin_commands: dict[str, Command] = {}
-    plugin_keys: dict[str, Callable] = {}
+    plugin_keys: dict[str, Callable[..., Any]] = {}
 
     def __init__(self, core: 'Core', qr: str) -> None:
         Tab.__init__(self, core)
@@ -168,7 +168,7 @@ class Plugin(BasePlugin):
         self.core.add_tab(t, True)
         self.core.doupdate()
 
-    def on_next(self, iq: Iq, adhoc_session: dict) -> None:
+    def on_next(self, iq: Iq, adhoc_session: dict[str, Any]) -> None:
         status = iq['command']['status']
         xform = iq.xml.find(
             '{http://jabber.org/protocol/commands}command/{jabber:x:data}x')
@@ -193,7 +193,7 @@ class Plugin(BasePlugin):
 
     @command_args_parser.quoted(0, 1, defaults=[])
     def command_invite(self, args: list[str]) -> None:
-        server = self.core.xmpp.boundjid.domain
+        server = JID(self.core.xmpp.boundjid.domain)
         if len(args) > 0:
             try:
                 server = JID(args[0])

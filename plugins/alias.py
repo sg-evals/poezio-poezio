@@ -64,7 +64,7 @@ Example of the syntax:
 
 """
 
-from typing import Callable, Any
+from typing import Callable, Any, ParamSpec, TypeVar, Concatenate
 
 from poezio.plugin import BasePlugin
 from poezio.common import shell_split
@@ -121,7 +121,10 @@ class Plugin(BasePlugin):
 
         self.config.set(alias, command + ' ' + args)
         self.commands[alias] = command_wrapper(
-            generic_command, lambda: self.get_command(command), args)
+            generic_command,
+            lambda: self.get_command(command),
+            args,
+        )
         self.api.del_command(alias)
         self.api.add_command(
             alias, self.commands[alias],
@@ -188,7 +191,8 @@ def split_args(line: str) -> tuple[str, str, str] | None:
     return (alias, command, args)
 
 
-def generic_command(command: Callable[[], Callable[[str], None]], extra_args: str, args: str) -> None:
+def generic_command(command: Callable[[], Callable[[str], None]],
+                    extra_args: str, args: str, /) -> None:
     """
     Function that will execute the command and set the relevant
     parameters (format string, etc).
@@ -201,10 +205,19 @@ def generic_command(command: Callable[[], Callable[[str], None]], extra_args: st
     return command()(new_extra_args)
 
 
-def command_wrapper(func, command, extra_args):
+P = ParamSpec('P')
+T = TypeVar('T')
+U = TypeVar('U')
+
+
+def command_wrapper(
+        func: Callable[[Callable[[], Callable[Concatenate[str, P], T]], str, str], T],
+        command: Callable[[], Callable[Concatenate[str, P], T]],
+        extra_args: str
+) -> Callable[Concatenate[str, P], T]:
     "set the predefined arguments"
 
-    def wrapper(*args, **kwargs):
-        return func(command, extra_args, *args, **kwargs)
+    def wrapper(arg: str, /, *args: P.args, **kwargs: P.kwargs) -> T:
+        return func(command, extra_args, arg, **kwargs)
 
     return wrapper

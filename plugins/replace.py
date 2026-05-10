@@ -55,13 +55,15 @@ you want in that function, as long as it returns a string.
 
 from poezio.plugin import BasePlugin
 from poezio import tabs
+from slixmpp import Message
+from typing import Any, Callable
 import datetime
 import random
 import re
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.patterns = {}
         self.api.add_event_handler('conversation_say', self.replace_pattern)
         self.api.add_event_handler('muc_say', self.replace_pattern)
@@ -72,13 +74,13 @@ class Plugin(BasePlugin):
         self.patterns['random_nick'] = replace_random_user
         self.patterns['dice'] = replace_dice
 
-    def replace_pattern(self, message, tab):
+    def replace_pattern(self, message: Message, tab: tabs.ChatTab) -> None:
         """
         Look for a %*% pattern in the message and replace it by the result
         of the corresponding function.
         """
-        def pattern_handler(handler):
-            def inner(_):
+        def pattern_handler(handler: Callable[[Message, tabs.ChatTab], str]) -> Callable[[Any], str]:
+            def inner(_: Any) -> str:
                 return handler(message, tab)
             return inner
         body = message['body']
@@ -91,19 +93,19 @@ class Plugin(BasePlugin):
         message['body'] = body
 
 
-def replace_time(message, tab):
+def replace_time(message: Message, tab: tabs.ChatTab) -> str:
     return datetime.datetime.now().strftime("%X")
 
 
-def replace_date(message, tab):
+def replace_date(message: Message, tab: tabs.ChatTab) -> str:
     return datetime.datetime.now().strftime("%Y-%m-%d")
 
 
-def replace_datetime(message, tab):
+def replace_datetime(message: Message, tab: tabs.ChatTab) -> str:
     return datetime.datetime.now().strftime("%c")
 
 
-def replace_random_user(message, tab):
+def replace_random_user(message: Message, tab: tabs.ChatTab) -> str:
     if isinstance(tab, tabs.MucTab):
         return random.choice(tab.users).nick
     elif isinstance(tab, tabs.PrivateTab):
@@ -114,5 +116,5 @@ def replace_random_user(message, tab):
         return tab.jid.full
 
 
-def replace_dice(message, tab):
+def replace_dice(message: Message, tab: tabs.ChatTab) -> str:
     return str(random.randrange(1, 7))

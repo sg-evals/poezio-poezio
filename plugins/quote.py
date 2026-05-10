@@ -45,10 +45,11 @@ Options
 """
 
 from poezio.core.structs import Completion
-from poezio.ui.types import Message
+from poezio.ui.types import Message, BaseMessage
 from poezio.plugin import BasePlugin
 from poezio.xhtml import clean_text
 from poezio.theming import get_theme
+from poezio.windows.inputs import Input
 from poezio import common
 from poezio import tabs
 
@@ -57,7 +58,7 @@ log = logging.getLogger(__name__)
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         for _class in (tabs.MucTab, tabs.DynamicConversationTab, tabs.StaticConversationTab, tabs.PrivateTab):
             self.api.add_tab_command(
                 _class,
@@ -68,13 +69,14 @@ class Plugin(BasePlugin):
                 short='Quote a message.',
                 completion=self.completion_quote)
 
-    def command_quote(self, args):
-        args = common.shell_split(args)
+    def command_quote(self, str_args: str) -> None:
+        args = common.shell_split(str_args)
         if len(args) == 1:
-            message = args[-1]
+            message_time = args[-1]
         else:
-            return self.api.run_command('/help quote')
-        message = self.find_message(message)
+            self.api.run_command('/help quote')
+            return
+        message = self.find_message(message_time)
         if message:
             str_time = message.time.strftime(get_theme().SHORT_TIME_FORMAT)
             before = self.config.get('before_quote', '') % {
@@ -94,7 +96,7 @@ class Plugin(BasePlugin):
         else:
             self.api.information('No message found', 'Warning')
 
-    def find_message(self, txt):
+    def find_message(self, txt: str) -> Message | None:
         messages = self.api.get_conversation_messages()
         if not messages:
             return None
@@ -103,21 +105,21 @@ class Plugin(BasePlugin):
                 return message
         return None
 
-    def completion_quote(self, the_input):
+    def completion_quote(self, the_input: Input) -> Completion | None:
         messages = self.api.get_conversation_messages()
         if not messages:
-            return
+            return None
         text = the_input.get_text()
         args = common.shell_split(text)
         if not text.endswith(' '):
             input_message = args[-1]
 
-            def message_match(msg):
+            def message_match(msg: BaseMessage) -> bool:
                 return input_message.lower() in clean_text(msg.txt).lower()
 
             messages = list(filter(message_match, messages))
         elif len(args) > 1:
-            return False
+            return None
         return Completion(
             the_input.auto_completion,
             [clean_text(msg.txt) for msg in messages[::-1] if isinstance(msg, Message)],

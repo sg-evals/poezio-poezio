@@ -19,7 +19,7 @@ from slixmpp.exceptions import IqError, IqTimeout
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'uptime',
             self.command_uptime,
@@ -27,7 +27,7 @@ class Plugin(BasePlugin):
             help='Ask for the uptime of a server or component (see XEP-0012).',
             short='Get the uptime')
 
-    async def command_uptime(self, arg):
+    async def command_uptime(self, arg: str) -> None:
         try:
             jid = JID(arg)
         except InvalidJID:

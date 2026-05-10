@@ -30,14 +30,16 @@ from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
 from poezio.roster import roster
 from poezio.contact import Contact, Resource
+from poezio.windows.inputs import Input
 from poezio.core.structs import Completion
 from poezio import tabs
-from slixmpp import JID, InvalidJID
+from slixmpp import JID, InvalidJID, Iq
 from slixmpp.exceptions import IqTimeout
+from slixmpp.plugins.xep_0004 import Form
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'vcard',
             self.command_vcard,
@@ -74,7 +76,7 @@ class Plugin(BasePlugin):
                 short='Send a vcard request',
                 completion=self.completion_vcard)
 
-    def _handle_vcard(self, iq):
+    def _handle_vcard(self, iq: Iq) -> None:
         '''Retrieves a vCard from vcard-temp and present it as a DataFormsTab.
         '''
         jid = iq['from']
@@ -238,17 +240,18 @@ class Plugin(BasePlugin):
                 label='Description',
                 value=desc['DESC'])
 
-        def handler(form):
+        def handler(form: Form) -> None:
             self.core.close_tab()
 
         on_validate = on_cancel = handler
         self.core.open_new_form(form, on_cancel, on_validate)
 
-    async def _get_vcard(self, jid):
+    async def _get_vcard(self, jid: JID | str) -> None:
         '''Send an iq to ask the vCard.'''
+        real_jid = JID(jid)
         try:
             vcard = await self.core.xmpp.plugin['xep_0054'].get_vcard(
-                jid=jid,
+                jid=real_jid,
                 timeout=30,
             )
             self._handle_vcard(vcard)
@@ -257,7 +260,7 @@ class Plugin(BasePlugin):
                                  'Error')
 
     @command_args_parser.raw
-    def command_vcard(self, arg):
+    def command_vcard(self, arg: str) -> None:
         if not arg:
             self.core.command.help('vcard')
             return
@@ -273,35 +276,45 @@ class Plugin(BasePlugin):
         )
 
     @command_args_parser.raw
-    def command_private_vcard(self, arg):
+    def command_private_vcard(self, arg: str) -> None:
         if arg:
             self.command_vcard(arg)
             return
-        self.command_vcard(self.api.current_tab().jid.full)
+        tab = self.api.current_tab()
+        if not isinstance(tab, tabs.OneToOneTab):
+            return
+        self.command_vcard(tab.jid.full)
 
     @command_args_parser.raw
-    def command_muc_vcard(self, arg):
+    def command_muc_vcard(self, arg: str) -> None:
         if not arg:
             self.core.command.help('vcard')
             return
-        user = self.api.current_tab().get_user_by_name(arg)
+        tab = self.api.current_tab()
+        if not isinstance(tab, tabs.MucTab):
+            return
+        user = tab.get_user_by_name(arg)
         if user:
-            jid = self.api.current_tab().jid.bare + '/' + user.nick
+            jid = JID(tab.jid.bare + '/' + user.nick)
         else:
             try:
                 jid = JID(arg)
             except InvalidJID:
-                return self.api.information('Invalid JID: %s' % arg, 'Error')
+                self.api.information('Invalid JID: %s' % arg, 'Error')
+                return
         self.core.register_task(
             self._get_vcard(jid)
         )
 
     @command_args_parser.raw
-    def command_roster_vcard(self, arg):
+    def command_roster_vcard(self, arg: str) -> None:
         if arg:
             self.command_vcard(arg)
             return
-        current = self.api.current_tab().selected_row
+        tab = self.api.current_tab()
+        if not isinstance(tab, tabs.RosterInfoTab):
+            return
+        current = tab.selected_row
         if isinstance(current, Resource):
             self.core.register_task(
                 self._get_vcard(JID(current.jid).bare)
@@ -311,15 +324,18 @@ class Plugin(BasePlugin):
                 self._get_vcard(current.bare_jid)
             )
 
-    def completion_vcard(self, the_input):
-        contacts = [contact.bare_jid for contact in roster.get_contacts()]
+    def completion_vcard(self, the_input: Input) -> Completion:
+        contacts = [str(contact.bare_jid) for contact in roster.get_contacts()]
         return Completion(
             the_input.auto_completion, contacts, '', quotify=False)
 
-    def completion_muc_vcard(self, the_input):
-        users = [user.nick for user in self.api.current_tab().users]
+    def completion_muc_vcard(self, the_input: Input) -> Completion | None:
+        tab = self.api.current_tab()
+        if not isinstance(tab, tabs.MucTab):
+            return None
+        users = [user.nick for user in tab.users]
         users.extend([
-            resource.jid for contact in roster.get_contacts()
+            str(resource.jid) for contact in roster.get_contacts()
             for resource in contact.resources
         ])
         return Completion(the_input.auto_completion, users, '', quotify=False)

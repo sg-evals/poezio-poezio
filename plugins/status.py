@@ -33,11 +33,14 @@ class Plugin(BasePlugin):
     Adds several convenient aliases to /status command
     """
 
-    def init(self):
+    def init(self) -> None:
         for st in ('dnd', 'busy', 'afk', 'chat', 'xa', 'away', 'available'):
+            def command_status(line: str, st: str = st) -> None:
+                self.api.run_command('/status ' + st + ' "' + line + '"')
+
             self.api.add_command(
                 st,
-                lambda line, st=st: self.api.run_command('/status ' + st + ' "' + line + '"'),
+                command_status,
                 usage='[status message]',
                 short='Set your status as %s' % st,
                 help='Set your status as %s' % st)

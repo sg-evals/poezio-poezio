@@ -87,7 +87,7 @@ from poezio.xhtml import clean_text
 from poezio import common
 from poezio import tabs
 
-url_pattern = re.compile(
+url_pattern: re.Pattern[str] = re.compile(
     r'\b'
     r'(?:http[s]?://(?:\S+))|'
     r'(?:magnet:\?(?:\S+))|'
@@ -105,7 +105,7 @@ app_mapping = {
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         for _class in (tabs.MucTab, tabs.PrivateTab, tabs.DynamicConversationTab, tabs.StaticConversationTab):
             self.api.add_tab_command(
                 _class,
@@ -119,13 +119,14 @@ class Plugin(BasePlugin):
                 ),
                 short='Open links into a browser')
 
-    def find_link(self, nb):
+    def find_link(self, nb: int) -> str | None:
         messages = self.api.get_conversation_messages()
         if not messages:
             return None
         for message in messages[::-1]:
             matches = url_pattern.findall(clean_text(message.txt))
             if matches:
+                url: str
                 for url in matches[::-1]:
                     if nb == 1:
                         return url
@@ -133,8 +134,8 @@ class Plugin(BasePlugin):
                         nb -= 1
         return None
 
-    def command_link(self, args):
-        args = common.shell_split(args)
+    def command_link(self, str_args: str) -> None:
+        args = common.shell_split(str_args)
         start = 1
         end = 1
         # With two arguments, the first is the range, the second is the command
@@ -147,17 +148,18 @@ class Plugin(BasePlugin):
                     start = int(args[0])
                     end = start
                 except ValueError:
-                    return self.api.run_command('/help link')
+                    self.api.run_command('/help link')
+                    return
             else:
-                start, end = args[0].split(':', 1)
-                if start == '':
-                    start = 1
+                start_str, end_str = args[0].split(':', 1)
+                if start_str == '':
+                    start_str = "1"
                 try:
-                    start = int(start)
-                    end = int(end)
+                    start = int(start_str)
+                    end = int(end_str)
                 except ValueError:
-                    return self.api.information(
-                        'Invalid range: %s' % (args[0]), 'Error')
+                    self.api.information('Invalid range: %s' % (args[0]), 'Error')
+                    return
         command = None
         if len(args) == 2:
             command = args[1]
@@ -167,7 +169,8 @@ class Plugin(BasePlugin):
         for nb in range(start, end + 1):
             link = self.find_link(nb)
             if not link:
-                return self.api.information('No URL found.', 'Warning')
+                self.api.information('No URL found.', 'Warning')
+                return
             default = app_mapping.get(platform.system(), 'firefox')
             if command is None:
                 self.core.exec_command(
@@ -175,5 +178,5 @@ class Plugin(BasePlugin):
             else:
                 self.core.exec_command([command, link])
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         del self.config

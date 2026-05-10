@@ -30,10 +30,11 @@ Configuration options
 '''
 
 import asyncio
-from poezio import xdg
+from poezio import xdg, tabs
 from poezio.plugin import BasePlugin
 from poezio.config import config
 from poezio.core.structs import Completion
+from poezio.windows.inputs import Input
 from pathlib import Path
 from asyncio.subprocess import PIPE
 
@@ -41,7 +42,7 @@ from asyncio.subprocess import PIPE
 class Plugin(BasePlugin):
     dependencies = {'upload'}
 
-    def init(self):
+    def init(self) -> None:
         # The command to use as a picker helper.
         self.picker_command = config.getstr('sticker_picker') or 'poezio-sticker-picker'
 
@@ -63,7 +64,7 @@ class Plugin(BasePlugin):
             completion=self.completion_sticker,
         )
 
-    def command_sticker(self, pack):
+    def command_sticker(self, pack: str) -> None:
         '''
         Sends a sticker
         '''
@@ -71,7 +72,7 @@ class Plugin(BasePlugin):
             self.api.information('Missing sticker pack argument.', 'Error')
             return
 
-        async def run_command(tab, path: Path):
+        async def run_command(tab: tabs.ChatTab, path: Path) -> None:
             try:
                 process = await asyncio.create_subprocess_exec(
                     self.picker_command, path, stdout=PIPE, stderr=PIPE)
@@ -88,10 +89,12 @@ class Plugin(BasePlugin):
                 self.api.information('Sending sticker %s' % filename, 'Info')
                 await self.upload.send_upload(path / filename, tab)
         tab = self.api.current_tab()
+        if not isinstance(tab, tabs.ChatTab):
+            return
         path = self.directory / pack
         self.core.register_task(run_command(tab, path))
 
-    def completion_sticker(self, the_input):
+    def completion_sticker(self, the_input: Input) -> Completion:
         '''
         Completion for /sticker
         '''

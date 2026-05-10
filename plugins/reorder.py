@@ -63,8 +63,10 @@ from slixmpp import JID
 
 from poezio import tabs
 from poezio.decorators import command_args_parser
-from poezio.plugin import BasePlugin
+from poezio.plugin import BasePlugin, PluginConfig
 from poezio.config import config
+from poezio.core.tabs import Tabs
+from typing import Type
 
 TEXT_TO_TAB = {
     'muc': tabs.MucTab,
@@ -83,7 +85,7 @@ TAB_TO_TEXT = {
 }
 
 
-def parse_config(tab_config):
+def parse_config(tab_config: PluginConfig) -> dict[int, tuple[Type[tabs.Tab], str]] | None:
     result = {}
     for option in tab_config.options('reorder'):
         if not option.isdecimal():
@@ -104,18 +106,20 @@ def parse_config(tab_config):
     return result
 
 
-def check_tab(tab):
+def check_tab(tab: tabs.Tab) -> str:
     for cls, rep in TAB_TO_TEXT.items():
         if isinstance(tab, cls):
             return rep
     return ''
 
 
-def parse_runtime_tablist(tablist):
+def parse_runtime_tablist(tablist: Tabs) -> list[tuple[int, str]]:
     props = []
     i = 0
     for tab in tablist[1:]:
         i += 1
+        if not isinstance(tab, tabs.ChatTab):
+            continue
         result = check_tab(tab)
         # Don't serialize gap tabs as they're recreated automatically
         if result != 'empty' and isinstance(tab, tuple(TEXT_TO_TAB.values())):
@@ -126,7 +130,7 @@ def parse_runtime_tablist(tablist):
 class Plugin(BasePlugin):
     """reorder plugin"""
 
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'reorder',
             self.command_reorder,
@@ -144,7 +148,7 @@ class Plugin(BasePlugin):
         """
         conf = parse_runtime_tablist(self.core.tabs)
         for key, value in conf:
-            self.config.set(key, value)
+            self.config.set(str(key), value)
         self.api.information('Tab order saved', 'Info')
 
     @command_args_parser.ignored
@@ -169,9 +173,9 @@ class Plugin(BasePlugin):
                 new_tabs += [
                     tabs.GapTab() for i in range(pos - last - 1)
                 ]
-            cls, jid = tabs_spec[pos]
+            cls, jid_str = tabs_spec[pos]
             try:
-                jid = JID(jid)
+                jid = JID(jid_str)
                 tab = self.core.tabs.by_name_and_class(str(jid), cls=cls)
                 if tab and tab in old_tabs:
                     new_tabs.append(tab)
@@ -180,12 +184,12 @@ class Plugin(BasePlugin):
                     # TODO: Add support for MucTab. Requires nickname.
                     if cls in (tabs.DynamicConversationTab, tabs.StaticConversationTab):
                         self.api.information('Tab %s not found. Creating it' % jid, 'Warning')
-                        new_tab = cls(self.core, jid)
+                        new_tab = cls(self.core, JID(jid))
                         new_tabs.append(new_tab)
                     else:
                         new_tabs.append(tabs.GapTab())
             except Exception:
-                self.api.information('Failed to create tab \'%s\'.' % jid, 'Error')
+                self.api.information('Failed to create tab \'%s\'.' % jid_str, 'Error')
                 if create_gaps:
                     new_tabs.append(tabs.GapTab())
             finally:

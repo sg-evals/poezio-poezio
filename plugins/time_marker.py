@@ -30,21 +30,23 @@ Messages like “2 hours, 25 minutes passed…” are automatically displayed in
 """
 
 from poezio.plugin import BasePlugin
+from poezio import tabs
+from typing import Any
 from datetime import datetime, timedelta
 from poezio.ui.types import InfoMessage
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_event_handler("muc_msg", self.on_muc_msg)
         # Dict of MucTab.jid.bare: last_message date, so we don’t have to
         # retrieve the messages of the given muc to look for the last
         # message’s date each time.  Also, now that I think about it, the
         # date of the message is not event kept in the Message object, so…
-        self.last_messages = {}
+        self.last_messages: dict[str, datetime] = {}
 
-    def on_muc_msg(self, message, tab):
-        def format_timedelta(delta):
+    def on_muc_msg(self, message: Any, tab: tabs.MucTab) -> None:
+        def format_timedelta(delta: timedelta) -> str:
             """
             Return a string of the form D days, H hours, M minutes, S
             seconds.  If the number of total minutes is bigger than 10, we

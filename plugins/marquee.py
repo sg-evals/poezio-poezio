@@ -38,9 +38,10 @@ from poezio.plugin import BasePlugin
 from poezio import tabs
 from poezio import xhtml
 from poezio.decorators import command_args_parser
+from slixmpp import JID
 
 
-def move(text, step, spacing):
+def move(text: str, step: int, spacing: int) -> str:
     new_text = text + ("\u00A0" * spacing)
     return new_text[-(step % len(new_text)):] + new_text[:-(
         step % len(new_text))]
@@ -55,20 +56,24 @@ class Plugin(BasePlugin):
         }
     }
 
-    def init(self):
+    def init(self) -> None:
         for tab_t in [tabs.MucTab, tabs.DynamicConversationTab, tabs.StaticConversationTab, tabs.PrivateTab]:
             self.add_tab_command(
                 tab_t, 'marquee', self.command_marquee,
                 'Replicate the <marquee/> behavior in a message')
 
     @command_args_parser.raw
-    async def command_marquee(self, args):
+    async def command_marquee(self, args: str) -> None:
         if not args:
-            return None
+            return
         tab = self.api.current_tab()
+        if not isinstance(tab, tabs.ChatTab):
+            return
         args = xhtml.clean_text(xhtml.convert_simple_to_full_colors(args))
         await tab.command_say(args)
         is_muctab = isinstance(tab, tabs.MucTab)
+        if tab.last_sent_message is None:
+            return
         msg_id = tab.last_sent_message["id"]
         jid = tab.jid
 
@@ -77,7 +82,8 @@ class Plugin(BasePlugin):
             1, 0, is_muctab)
         self.api.add_timed_event(event)
 
-    def delayed_event(self, jid, body, msg_id, step, duration, is_muctab):
+    def delayed_event(self, jid: JID, body: str, msg_id: str,
+                      step: int, duration: int, is_muctab: bool) -> None:
         if duration >= self.config.get("total_duration"):
             return
         message = self.core.xmpp.make_message(jid)

@@ -30,7 +30,7 @@ PIPENAME = "/tmp/poezio.fifo"
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.stop = False
 
         self.pipename = self.config.get("pipename", PIPENAME)
@@ -46,7 +46,7 @@ class Plugin(BasePlugin):
         self.data = b""
         asyncio.get_event_loop().add_reader(self.fd, self.read_from_fifo)
 
-    def read_from_fifo(self):
+    def read_from_fifo(self) -> None:
         data = os.read(self.fd, 512)
         if not data:
             # EOF, close the fifo. And reopen it
@@ -63,6 +63,6 @@ class Plugin(BasePlugin):
             log.debug("run: %s" % (line.decode().strip()))
             self.api.run_command(line.decode().strip())
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         asyncio.get_event_loop().remove_reader(self.fd)
         os.close(self.fd)

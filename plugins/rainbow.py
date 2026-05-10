@@ -18,6 +18,9 @@ Usage
 """
 from poezio.plugin import BasePlugin
 from poezio import xhtml
+from slixmpp import Message
+from typing import Any
+
 import random
 
 possible_colors = list(range(256))
@@ -28,17 +31,17 @@ for col in [
     possible_colors.remove(col)
 
 
-def rand_color():
+def rand_color() -> str:
     return '\x19%s}' % (random.choice(possible_colors), )
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_event_handler('muc_say', self.rainbowize)
         self.api.add_event_handler('private_say', self.rainbowize)
         self.api.add_event_handler('conversation_say', self.rainbowize)
 
-    def rainbowize(self, msg, tab):
+    def rainbowize(self, msg: Message, tab: Any) -> None:
         msg['body'] = ''.join([
             '%s%s' % (
                 rand_color(),

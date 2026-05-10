@@ -55,16 +55,17 @@ SCREEN_DIR = '/var/run/screens/S-%s' % LOGIN
 TMUX_DIR = '/tmp/tmux-%s' % LOGIN_TMUX
 
 
-def find_screen(path):
+def find_screen(path: str) -> str | None:
     if not os.path.isdir(path):
-        return
+        return None
     for f in os.listdir(path):
         path = os.path.join(path, f)
         if screen_attached(path):
             return path
+    return None
 
 
-def screen_attached(socket):
+def screen_attached(socket: str) -> bool:
     return (os.stat(socket).st_mode & stat.S_IXUSR) != 0
 
 
@@ -72,7 +73,7 @@ class Plugin(BasePlugin, pyinotify.Notifier):
 
     default_config = DEFAULT_CONFIG
 
-    def init(self):
+    def init(self) -> None:
         sock_path = None
         if self.config.get('use_tmux'):
             sock_path = find_screen(TMUX_DIR)
@@ -93,14 +94,14 @@ class Plugin(BasePlugin, pyinotify.Notifier):
                 'screen_detach plugin: No tmux or screen found', 'Warning')
             self.attached = False
 
-    def process(self):
+    def process(self) -> None:
         self.read_events()
         self.process_events()
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         asyncio.get_event_loop().remove_reader(self._fd)
 
-    def update_screen_state(self, socket):
+    def update_screen_state(self, socket: str) -> None:
         attached = screen_attached(socket)
         if attached != self.attached:
             self.attached = attached
@@ -114,8 +115,8 @@ class Plugin(BasePlugin, pyinotify.Notifier):
 
 
 class HandleScreen(pyinotify.ProcessEvent):
-    def my_init(self, **kwargs):
+    def my_init(self, **kwargs) -> None:
         self.plugin = kwargs['plugin']
 
-    def process_IN_ATTRIB(self, event):
+    def process_IN_ATTRIB(self, event) -> None:
         self.plugin.update_screen_state(event.path)

@@ -3,15 +3,17 @@ Shuffle the words in every message you send in a :ref:`muctab`
 (may/should confuse the reader).
 """
 from poezio.plugin import BasePlugin
+from slixmpp import Message
+from typing import Any
 from random import shuffle
 from poezio import xhtml
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_event_handler('muc_say', self.shuffle)
 
-    def shuffle(self, msg, tab):
+    def shuffle(self, msg: Message, tab: Any) -> None:
         split = xhtml.clean_text(msg['body']).split()
         shuffle(split)
         msg['body'] = ' '.join(split)

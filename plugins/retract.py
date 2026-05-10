@@ -13,6 +13,7 @@ Command
 from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
 from poezio.core.structs import Completion
+from poezio.windows.inputs import Input
 from poezio.ui.types import Message
 from poezio import tabs
 
@@ -23,7 +24,7 @@ DATETIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
 class Plugin(BasePlugin):
     """Message Retraction (XEP-0424) plugin"""
 
-    def init(self):
+    def init(self) -> None:
         self.core.xmpp.register_plugin('xep_0424')
 
         for _tabtype in (tabs.MucTab, tabs.DynamicConversationTab,
@@ -38,7 +39,7 @@ class Plugin(BasePlugin):
                 completion=self.completion_retract,
             )
 
-    def completion_retract(self, the_input) -> Completion | None:
+    def completion_retract(self, the_input: Input) -> Completion | None:
         """Datetime completion"""
         if the_input.get_argument_position() != 1:
             return None
@@ -66,7 +67,7 @@ class Plugin(BasePlugin):
         return Completion(the_input.auto_completion, messages, quotify=False)
 
     @command_args_parser.raw
-    async def command_retract(self, args) -> None:
+    async def command_retract(self, args: str) -> None:
         """Moderate a message in a chatroom"""
         if not args:
             return

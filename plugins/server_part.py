@@ -21,10 +21,11 @@ from poezio.plugin import BasePlugin
 from poezio.tabs import MucTab
 from poezio.decorators import command_args_parser
 from poezio.core.structs import Completion
+from poezio.windows.inputs import Input
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'server_part',
             self.command_server_part,
@@ -34,31 +35,33 @@ class Plugin(BasePlugin):
             completion=self.completion_server_part)
 
     @command_args_parser.quoted(0, 2, defaults=[])
-    def command_server_part(self, args):
+    def command_server_part(self, args: list[str]) -> None:
         current_tab = self.api.current_tab()
-        if not args and not isinstance(current_tab, MucTab):
-            return self.core.command_help('server_part')
-        elif not args:
+        message = ''
+        if not args:
+            if not isinstance(current_tab, MucTab):
+                self.core.command.help('server_part')
+                return
             jid = current_tab.jid.bare
-            message = None
         elif len(args) == 1:
             try:
                 jid = JID(args[0]).domain
             except InvalidJID:
-                return self.core.command_help('server_part')
-            message = None
+                self.core.command.help('server_part')
+                return
         else:
             try:
                 jid = JID(args[0]).domain
             except InvalidJID:
-                return self.core.command_help('server_part')
+                self.core.command.help('server_part')
+                return
             message = args[1]
 
         for tab in self.core.get_tabs(MucTab):
             if tab.name.endswith(jid):
                 tab.command_part(message)
 
-    def completion_server_part(self, the_input):
+    def completion_server_part(self, the_input: Input) -> Completion:
         serv_list = set()
         for tab in self.core.get_tabs(MucTab):
             if tab.joined:

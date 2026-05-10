@@ -16,14 +16,16 @@ assuming everyone is using a white background.  Black backgrounds matter too!
 
 from poezio.plugin import BasePlugin
 from poezio import xhtml
+from slixmpp import Message
+from typing import Any
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_event_handler('muc_say', self.whiteify)
         self.api.add_event_handler('private_say', self.whiteify)
         self.api.add_event_handler('conversation_say', self.whiteify)
 
     @staticmethod
-    def whiteify(msg, _):
+    def whiteify(msg: Message, _: Any) -> None:
         msg['body'] = '\x197}' + xhtml.clean_text(msg['body'])

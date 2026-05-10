@@ -26,6 +26,7 @@ from slixmpp import InvalidJID, JID
 from slixmpp.exceptions import IqTimeout
 from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
+from poezio.windows.inputs import Input
 from poezio.roster import roster
 from poezio.contact import Contact, Resource
 from poezio.core.structs import Completion
@@ -34,7 +35,7 @@ import time
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'ping',
             self.command_ping,
@@ -69,13 +70,14 @@ class Plugin(BasePlugin):
                 completion=self.completion_ping)
 
     @command_args_parser.raw
-    async def command_ping(self, arg):
+    async def command_ping(self, arg: str) -> None:
         if not arg:
             return self.core.command.help('ping')
         try:
             jid = JID(arg)
         except InvalidJID:
-            return self.api.information('Invalid JID: %s' % arg, 'Error')
+            self.api.information('Invalid JID: %s' % arg, 'Error')
+            return
         start = time.time()
 
         try:
@@ -110,44 +112,57 @@ class Plugin(BasePlugin):
                 'Info'
             )
 
-    def completion_muc_ping(self, the_input):
-        users = [user.nick for user in self.api.current_tab().users]
+    def completion_muc_ping(self, the_input: Input) -> Completion | None:
+        tab = self.api.current_tab()
+        if not isinstance(tab, tabs.MucTab):
+            return None
+        users = [user.nick for user in tab.users]
         users.extend(self.resources())
         return Completion(the_input.auto_completion, users, '', quotify=False)
 
     @command_args_parser.raw
-    def command_private_ping(self, arg):
+    def command_private_ping(self, arg: str) -> None:
+        tab = self.api.current_tab()
+        if not isinstance(tab, tabs.OneToOneTab):
+            return
         jid = arg
         if not arg:
-            jid = self.api.current_tab().jid
+            jid = str(tab.jid)
         self.core.register_task(
             self.command_ping(jid)
         )
 
     @command_args_parser.raw
-    def command_muc_ping(self, arg):
+    def command_muc_ping(self, arg: str) -> None:
         if not arg:
             return
-        user = self.api.current_tab().get_user_by_name(arg)
+        tab = self.api.current_tab()
+        if not isinstance(tab, tabs.MucTab):
+            return
+        user = tab.get_user_by_name(arg)
         if user:
-            jid = self.api.current_tab().jid
+            jid = tab.jid
             jid.resource = user.nick
         else:
             try:
                 jid = JID(arg)
             except InvalidJID:
-                return self.api.information('Invalid JID: %s' % arg, 'Error')
+                self.api.information('Invalid JID: %s' % arg, 'Error')
+                return
         self.core.register_task(
             self.command_ping(jid.full)
         )
 
     @command_args_parser.raw
-    def command_roster_ping(self, arg):
+    def command_roster_ping(self, arg: str) -> None:
+        tab = self.api.current_tab()
+        if not isinstance(tab, tabs.RosterInfoTab):
+            return
         jid = None
         if arg:
             jid = arg
         else:
-            current = self.api.current_tab().selected_row
+            current = tab.selected_row
             if isinstance(current, Resource):
                 jid = current.jid
             elif isinstance(current, Contact):
@@ -159,13 +174,13 @@ class Plugin(BasePlugin):
                 self.command_ping(jid)
             )
 
-    def resources(self):
+    def resources(self) -> list[str]:
         resources = []
         for contact in roster.get_contacts():
             for resource in contact.resources:
-                resources.append(resource.jid)
+                resources.append(str(resource.jid))
         return resources
 
-    def completion_ping(self, the_input):
+    def completion_ping(self, the_input: Input) -> Completion:
         return Completion(
             the_input.auto_completion, self.resources(), '', quotify=False)

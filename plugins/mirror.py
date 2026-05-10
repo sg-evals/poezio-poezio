@@ -15,7 +15,7 @@ from poezio import tabs
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         for tab_type in (tabs.MucTab, tabs.PrivateTab, tabs.DynamicConversationTab, tabs.StaticConversationTab):
             self.api.add_tab_command(
                 tab_type,
@@ -24,7 +24,7 @@ class Plugin(BasePlugin):
                 help='Repeat the last message from the conversation.',
                 short='Repeat the last message from the conversation.')
 
-    def mirror(self, args):
+    def mirror(self, args: str) -> None:
         messages = self.api.get_conversation_messages()
         if not messages:
             # Do nothing if the conversation doesn’t contain any message

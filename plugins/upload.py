@@ -17,7 +17,7 @@ This plugin adds a command to the chat tabs.
 
 """
 
-from typing import Optional
+from typing import cast
 
 import traceback
 from os.path import expanduser
@@ -29,23 +29,24 @@ from slixmpp.plugins.xep_0363.http_upload import FileTooBig, HTTPError, UploadSe
 from poezio.plugin import BasePlugin
 from poezio.core.structs import Completion
 from poezio.decorators import command_args_parser
+from poezio.windows.inputs import Input
 from poezio import tabs
 
 
 class HTTPUploadNotFound(Exception):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__('slixmpp XEP-0363 plugin failed to load')
 
 
 class Plugin(BasePlugin):
     dependencies = {'embed'}
 
-    def init(self):
+    def init(self) -> None:
         self.embed = self.refs['embed']
 
         if not self.core.xmpp['xep_0363']:
             raise HTTPUploadNotFound()
-        if not self.core.xmpp['xep_0454']:
+        if not self.core.xmpp['xep_0453']:
             self.api.information(
                 'slixmpp XEP-0454 plugin failed to load. '
                 'Will not be able to encrypt uploaded files.',
@@ -61,12 +62,12 @@ class Plugin(BasePlugin):
                 short='Upload a file',
                 completion=self.completion_filename)
 
-    async def upload(self, filename, encrypted=False) -> Optional[str]:
+    async def upload(self, filename: Path, encrypted: bool = False) -> str | None:
         try:
             upload_file = self.core.xmpp['xep_0363'].upload_file
             if encrypted:
                 upload_file = self.core.xmpp['xep_0454'].upload_file
-            url = await upload_file(filename)
+            url = cast(str, await upload_file(filename))
         except UploadServiceNotFound:
             self.api.information('HTTP Upload service not found.', 'Error')
             return None
@@ -80,24 +81,27 @@ class Plugin(BasePlugin):
             return None
         return url
 
-    async def send_upload(self, filename, tab, encrypted=False):
+    async def send_upload(self, filename: Path, tab: tabs.ChatTab,
+                          encrypted: bool = False) -> None:
         url = await self.upload(filename, encrypted)
         if url is not None:
             self.embed.embed_image_url(url, tab)
 
     @command_args_parser.quoted(1)
-    def command_upload(self, args):
+    def command_upload(self, args: list[str]) -> None:
         if not args:
             self.core.command.help('upload')
             return
-        filename, = args
-        filename = Path(expanduser(filename))
         tab = self.api.current_tab()
+        if not isinstance(tab, tabs.ChatTab):
+            return
+        filename_str, = args
+        filename = Path(expanduser(filename_str))
         encrypted = self.core.xmpp['xep_0454'] and tab.e2e_encryption is not None
         self.core.register_task(self.send_upload(filename, tab, encrypted))
 
     @staticmethod
-    def completion_filename(the_input):
+    def completion_filename(the_input: Input) -> Completion:
         txt = expanduser(the_input.get_text()[8:])
         files = glob(txt + '*')
         return Completion(the_input.auto_completion, files, quotify=False)

@@ -29,11 +29,13 @@ import asyncio
 from poezio.plugin import BasePlugin
 from poezio.core.structs import Completion
 from poezio.decorators import command_args_parser
+from poezio.windows.inputs import Input
 from poezio import tabs
+from slixmpp import Presence
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_tab_command(
             tabs.MucTab,
             'tell',
@@ -58,9 +60,9 @@ class Plugin(BasePlugin):
         self.api.add_event_handler('muc_join', self.on_join)
         self.api.add_event_handler('muc_nickchange', self.on_join)
         # {tab -> {nick -> [messages]}
-        self.tabs = {}
+        self.tabs: dict[tabs.Tab, dict[str, list[str]]] = {}
 
-    def on_join(self, presence, tab):
+    def on_join(self, presence: Presence, tab: tabs.ChatTab) -> None:
         if tab not in self.tabs:
             return
         nick = presence['from'].resource
@@ -71,8 +73,10 @@ class Plugin(BasePlugin):
         del self.tabs[tab][nick]
 
     @command_args_parser.ignored
-    def command_list_tell(self):
+    def command_list_tell(self) -> None:
         tab = self.api.current_tab()
+        if not isinstance(tab, tabs.ChatTab):
+            return
         if not self.tabs.get(tab):
             self.api.information('No message queued.', 'Info')
             return
@@ -84,7 +88,7 @@ class Plugin(BasePlugin):
         self.api.information('\n'.join(build), 'Info')
 
     @command_args_parser.quoted(2)
-    def command_tell(self, args):
+    def command_tell(self, args: list[str]) -> None:
         """/tell <nick> <message>"""
         if not args:
             self.core.command.help('tell')
@@ -98,7 +102,7 @@ class Plugin(BasePlugin):
         self.tabs[tab][nick].append(msg)
         self.api.information('Message for %s queued' % nick, 'Info')
 
-    def command_untell(self, args):
+    def command_untell(self, args: str) -> None:
         """/untell <nick>"""
         tab = self.api.current_tab()
         if tab not in self.tabs:
@@ -109,7 +113,7 @@ class Plugin(BasePlugin):
         del self.tabs[tab][nick]
         self.api.information('Messages for %s unqueued' % nick, 'Info')
 
-    def completion_untell(self, the_input):
+    def completion_untell(self, the_input: Input) -> Completion:
         tab = self.api.current_tab()
         if tab not in self.tabs:
             return Completion(the_input.auto_completion, [], '')

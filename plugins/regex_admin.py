@@ -27,12 +27,13 @@ Those commands take a regular expression (as defined in the
 
 from poezio.plugin import BasePlugin
 from poezio.tabs import MucTab
+from poezio.user import User
 
 import re
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_tab_command(
             MucTab,
             'rkick',
@@ -49,10 +50,10 @@ class Plugin(BasePlugin):
             help='Ban occupants of a room according to a regex',
             short='Regex Ban')
 
-    def return_users(self, users, regex):
+    def return_users(self, users: list[User], regex: str) -> list[User]:
         try:
             reg = re.compile(regex)
-        except re.PatternError:
+        except Exception:  # no PatternError for python 3.11
             return []
 
         ret = []
@@ -62,14 +63,18 @@ class Plugin(BasePlugin):
 
         return ret
 
-    def command_rban(self, regex):
+    def command_rban(self, regex: str) -> None:
         tab = self.api.current_tab()
+        if not isinstance(tab, MucTab):
+            return
         users = self.return_users(tab.users, regex)
         for user in users:
-            tab.command_ban(user.nick)
+            self.core.register_task(tab.command_ban(user.nick))
 
-    def command_rkick(self, regex):
+    def command_rkick(self, regex: str) -> None:
         tab = self.api.current_tab()
+        if not isinstance(tab, MucTab):
+            return
         users = self.return_users(tab.users, regex)
         for user in users:
-            tab.command_kick(user.nick)
+            self.core.register_task(tab.command_kick(user.nick))

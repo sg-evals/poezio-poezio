@@ -88,11 +88,12 @@ from poezio.plugin import BasePlugin
 from poezio.xhtml import get_body_from_message_stanza
 from poezio.timed_events import DelayedEvent
 import shlex
-from poezio import common
+from poezio import common, tabs
+from slixmpp import Message
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_event_handler('private_msg', self.on_private_msg)
         self.api.add_event_handler('conversation_msg',
                                    self.on_conversation_msg)
@@ -100,11 +101,11 @@ class Plugin(BasePlugin):
             self.api.add_event_handler('muc_msg', self.on_muc_msg)
         self.api.add_event_handler('highlight', self.on_highlight)
 
-    def on_private_msg(self, message, tab):
+    def on_private_msg(self, message: Message, tab: tabs.PrivateTab) -> None:
         fro = message['from']
         self.do_notify(message, fro)
 
-    def on_highlight(self, message, tab):
+    def on_highlight(self, message: Message, tab: tabs.MucTab) -> None:
         whitelist = self.config.get('muc_list', '').split(':')
         # prevents double notifications
         if message['from'].bare in whitelist:
@@ -112,12 +113,12 @@ class Plugin(BasePlugin):
         fro = message['from'].resource
         self.do_notify(message, fro)
 
-    def on_conversation_msg(self, message, tab):
+    def on_conversation_msg(self, message: Message, tab: tabs.OneToOneTab) -> None:
         fro = message['from']
         if fro.bare != self.core.xmpp.boundjid.bare:
             self.do_notify(message, fro)
 
-    def on_muc_msg(self, message, tab):
+    def on_muc_msg(self, message: Message, tab: tabs.MucTab) -> None:
         # Don't notify if message is from yourself
         if message['from'].resource == tab.own_nick:
             return
@@ -134,7 +135,7 @@ class Plugin(BasePlugin):
             if whitelist == [''] or muc in whitelist:
                 self.do_notify(message, fro)
 
-    def do_notify(self, message, fro):
+    def do_notify(self, message: Message, fro: str) -> None:
         body = get_body_from_message_stanza(message, use_xhtml=False)
         if not body:
             return

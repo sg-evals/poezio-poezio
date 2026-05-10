@@ -2,18 +2,20 @@
 Remove GET trackers from URLs in sent messages.
 """
 from poezio.plugin import BasePlugin
+from slixmpp import Message
+from typing import Any
 import re
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.information('This plugin is deprecated and will be replaced by \'untrackme\'.', 'Warning')
 
         self.api.add_event_handler('muc_say', self.remove_get_trackers)
         self.api.add_event_handler('conversation_say', self.remove_get_trackers)
         self.api.add_event_handler('private_say', self.remove_get_trackers)
 
-    def remove_get_trackers(self, msg, tab):
+    def remove_get_trackers(self, msg: Message, tab: Any) -> None:
         # fbclid: used globally (Facebook)
         # utm_*: used globally https://en.wikipedia.org/wiki/UTM_parameters
         # ncid: DoubleClick (Google)

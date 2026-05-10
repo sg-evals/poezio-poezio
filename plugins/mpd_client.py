@@ -50,6 +50,7 @@ Usage
 from poezio.plugin import BasePlugin
 from poezio.common import shell_split
 from poezio.core.structs import Completion
+from poezio.windows.inputs import Input
 from os.path import basename as base
 from poezio import tabs
 try:
@@ -59,12 +60,12 @@ except ImportError:
 
 
 class MPDLibNotFound(ImportError):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__("musicpd library not found")
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         if mpd is None:
             raise MPDLibNotFound()
         for _class in (tabs.DynamicConversationTab, tabs.StaticConversationTab, tabs.MucTab, tabs.PrivateTab):
@@ -81,8 +82,8 @@ class Plugin(BasePlugin):
                 short='Send the MPD status',
                 completion=self.completion_mpd)
 
-    def command_mpd(self, args):
-        args = shell_split(args)
+    def command_mpd(self, str_args: str) -> None:
+        args = shell_split(str_args)
         c = mpd.MPDClient()
         c.connect(
             host=self.config.get('host', 'localhost'),
@@ -107,5 +108,5 @@ class Plugin(BasePlugin):
         if not self.api.send_message('%s' % (s, )):
             self.api.information('Cannot send result (%s)' % s, 'Error')
 
-    def completion_mpd(self, the_input):
+    def completion_mpd(self, the_input: Input) -> Completion:
         return Completion(the_input.auto_completion, ['full'], quotify=False)

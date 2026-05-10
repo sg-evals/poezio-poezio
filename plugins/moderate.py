@@ -15,6 +15,7 @@ from slixmpp.exceptions import IqError, IqTimeout
 from poezio.decorators import command_args_parser
 from poezio.plugin import BasePlugin
 from poezio.core.structs import Completion
+from poezio.windows.inputs import Input
 from poezio.ui.types import Message
 from poezio.tabs import MucTab
 
@@ -25,7 +26,7 @@ DATETIME_FORMAT = '%Y-%m-%dT%H:%M:%S'
 class Plugin(BasePlugin):
     """Message Moderation (XEP-0425) plugin"""
 
-    def init(self):
+    def init(self) -> None:
         self.core.xmpp.register_plugin('xep_0425')
 
         self.api.add_tab_command(
@@ -38,10 +39,10 @@ class Plugin(BasePlugin):
             completion=self.completion_moderate,
         )
 
-    def completion_moderate(self, the_input) -> bool | Completion:
+    def completion_moderate(self, the_input: Input) -> Completion | None:
         """Datetime completion"""
         if the_input.get_argument_position() != 1:
-            return False
+            return None
 
         all_messages = self.api.get_conversation_messages()[:-100:-1]
         filtered_messages = filter(
@@ -51,17 +52,17 @@ class Plugin(BasePlugin):
         messages = list(map(lambda m: m.time.strftime(DATETIME_FORMAT), filtered_messages))
 
         if not messages:
-            return False
+            return None
 
         return Completion(the_input.auto_completion, messages, '')
 
     @command_args_parser.quoted(1, 1)
-    async def command_moderate(self, args) -> None:
+    async def command_moderate(self, args: list[str]) -> None:
         """Moderate a message in a chatroom"""
         if not args:
             return
-        time, *reason = args
-        reason = ' '.join(reason)
+        time, *reason_list = args
+        reason = ' '.join(reason_list)
 
         found_msg = self.api.find_message(time, DATETIME_FORMAT)
         if not found_msg:

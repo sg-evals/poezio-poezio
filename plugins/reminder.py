@@ -49,13 +49,14 @@ Will remind you to get up every 1 hour 23 minutes.
 
 from poezio.core.structs import Completion
 from poezio.plugin import BasePlugin
+from poezio.windows import Input
 from poezio import timed_events
 from poezio import common
 import curses
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'remind',
             self.command_remind,
@@ -80,8 +81,8 @@ class Plugin(BasePlugin):
         self.count = 0
 
         for option in self.config.options(self.__module__):
-            id, secs = option.split(',')
-            id = int(id)
+            id_str, secs = option.split(',')
+            id = int(id_str)
             if id > self.count:
                 self.count = id
             value = self.config.get(option, '')
@@ -92,8 +93,8 @@ class Plugin(BasePlugin):
             self.count += 1
             self.command_tasks('', nocommand=True)
 
-    def command_remind(self, arg):
-        args = common.shell_split(arg)
+    def command_remind(self, str_arg: str) -> None:
+        args = common.shell_split(str_arg)
         if len(args) < 2:
             return
         time = common.parse_str_to_secs(args[0])
@@ -109,7 +110,7 @@ class Plugin(BasePlugin):
             'Info')
         self.count += 1
 
-    def completion_remind(self, the_input):
+    def completion_remind(self, the_input: Input) -> Completion | None:
         txt = the_input.get_text()
         args = common.shell_split(txt)
         n = len(args)
@@ -119,12 +120,13 @@ class Plugin(BasePlugin):
             return Completion(the_input.auto_completion,
                               ["60", "5m", "15m", "30m", "1h", "10h", "1d"],
                               '')
+        return None
 
-    def completion_done(self, the_input):
+    def completion_done(self, the_input: Input) -> Completion:
         return Completion(the_input.auto_completion,
                           ["%s" % key for key in self.tasks], '')
 
-    def command_done(self, arg="0"):
+    def command_done(self, arg: str = "0") -> None:
         try:
             id_ = int(arg)
         except ValueError:
@@ -136,7 +138,7 @@ class Plugin(BasePlugin):
                              'Info')
         del self.tasks[id_]
 
-    def command_tasks(self, arg, nocommand=None):
+    def command_tasks(self, arg: str, nocommand: bool = False) -> None:
         if nocommand:
             s = 'The following tasks were loaded:\n'
         else:
@@ -148,7 +150,7 @@ class Plugin(BasePlugin):
         if s:
             self.api.information(s, 'Info')
 
-    def remind(self, id_=0):
+    def remind(self, id_: int = 0) -> None:
         if id_ not in self.tasks:
             return
         self.api.information('Task %s: %s' % (id_, self.tasks[id_][1]), 'Info')
@@ -158,7 +160,7 @@ class Plugin(BasePlugin):
                                                 self.remind, id_)
         self.api.add_timed_event(timed_event)
 
-    def cleanup(self):
+    def cleanup(self) -> None:
         if self.tasks:
             self.config.remove_section(self.__module__)
             self.config.add_section(self.__module__)

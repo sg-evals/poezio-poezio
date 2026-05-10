@@ -19,7 +19,7 @@ from poezio.plugin import BasePlugin
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_command(
             'pacokick',
             self.command_kick,
@@ -27,16 +27,18 @@ class Plugin(BasePlugin):
             help='Kick a random user.',
             short='Kick a random user')
 
-    def command_kick(self, arg):
+    def command_kick(self, arg: str) -> None:
         tab = self.api.current_tab()
         if isinstance(tab, MucTab):
             kickable = list(
                 filter(lambda x: x.affiliation in ('none', 'member'),
                        tab.users))
             if kickable:
-                to_kick = choice(kickable)
-                if to_kick:
-                    to_kick = to_kick.nick
-                    tab.command_kick(to_kick + ' ' + arg)
+                to_kick_user = choice(kickable)
+                if to_kick_user:
+                    to_kick = to_kick_user.nick
+                    self.core.register_task(
+                        tab.command_kick(to_kick + ' ' + arg)
+                    )
             else:
                 self.api.information('No one to kick :(', 'Info')

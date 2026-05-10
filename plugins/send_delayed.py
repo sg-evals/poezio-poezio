@@ -23,6 +23,7 @@ import logging
 from poezio.plugin import BasePlugin
 from poezio.core.structs import Completion
 from poezio.decorators import command_args_parser
+from poezio.windows.inputs import Input
 from poezio import tabs
 from poezio import common
 from poezio import timed_events
@@ -31,7 +32,7 @@ log = logging.getLogger(__name__)
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         for _class in (tabs.PrivateTab, tabs.DynamicConversationTab, tabs.StaticConversationTab, tabs.MucTab):
             self.api.add_tab_command(
                 _class,
@@ -43,7 +44,7 @@ class Plugin(BasePlugin):
                 completion=self.completion_delay)
 
     @command_args_parser.quoted(2)
-    def command_delayed(self, args):
+    def command_delayed(self, args: list[str]) -> None:
         if not args:
             self.core.command.help('send_delayed')
             return
@@ -54,13 +55,15 @@ class Plugin(BasePlugin):
             return
 
         tab = self.api.current_tab()
+        if not isinstance(tab, tabs.ChatTab):
+            return
         timed_event = timed_events.DelayedEvent(delay, self.say, (tab, txt))
         self.api.add_timed_event(timed_event)
         self.api.information(
             'Delayed message will be sent in %ds (%s).' % (delay, delay_str),
             'Info')
 
-    def completion_delay(self, the_input):
+    def completion_delay(self, the_input: Input) -> Completion | None:
         txt = the_input.get_text()
         args = common.shell_split(txt)
         n = len(args)
@@ -70,8 +73,9 @@ class Plugin(BasePlugin):
             return Completion(the_input.auto_completion,
                               ["60", "5m", "15m", "30m", "1h", "10h", "1d"],
                               '')
+        return None
 
-    def say(self, args=None):
+    def say(self, args: tuple[tabs.ChatTab, str] | None = None) -> None:
         if not args:
             return
 

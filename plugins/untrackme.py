@@ -53,7 +53,7 @@ ChatTabs = Union[
     tabs.PrivateTab,
 ]
 
-RE_URL: re.Pattern = re.compile('https?://(?P<host>[^/]+)(?P<rest>[^ ]*)')
+RE_URL: re.Pattern[str] = re.compile('https?://(?P<host>[^/]+)(?P<rest>[^ ]*)')
 
 SERVICES: Dict[str, Tuple[str, bool]] = {  # host: (service, proxy)
     'm.youtube.com': ('invidious', False),
@@ -96,7 +96,7 @@ class Plugin(BasePlugin):
         },
     }
 
-    def init(self):
+    def init(self) -> None:
         nitter_img = self.config.get('nitter', section='services') + '/pic/'
         self.config.set('nitter_img', nitter_img, section='services')
 
@@ -108,7 +108,7 @@ class Plugin(BasePlugin):
         self.api.add_event_handler('conversation_msg', self.handle_msg)
         self.api.add_event_handler('private_msg', self.handle_msg)
 
-    def map_services(self, match: re.Match) -> str:
+    def map_services(self, match: re.Match[str]) -> str:
         """
             If it matches a host that we know about, change the domain for the
             alternative service. Some hosts needs to be proxied instead (such
@@ -118,6 +118,7 @@ class Plugin(BasePlugin):
 
         host = match.group('host')
 
+        result: str
         dest = SERVICES.get(host)
         if dest is None:
             return match.group(0)

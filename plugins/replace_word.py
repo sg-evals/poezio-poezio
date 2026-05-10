@@ -17,16 +17,18 @@ Just use the word in a message. It will be replaced automatically.
 """
 
 from poezio.plugin import BasePlugin
+from slixmpp import Message
+from typing import Any
 import re
 
 
 class Plugin(BasePlugin):
-    def init(self):
+    def init(self) -> None:
         self.api.add_event_handler('conversation_say', self.replace_pattern)
         self.api.add_event_handler('muc_say', self.replace_pattern)
         self.api.add_event_handler('private_say', self.replace_pattern)
 
-    def replace_pattern(self, message, tab):
+    def replace_pattern(self, message: Message, tab: Any) -> None:
         """
         Look for a given word in the message and replace it by the corresponding word.
         """

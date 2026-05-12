@@ -100,7 +100,7 @@ class AckError(Exception):
     pass
 
 
-@dataclass
+@dataclass(slots=True)
 class HistoryGap:
     """Class representing a period of non-presence inside a MUC"""
     leave_message: Optional[BaseMessage]

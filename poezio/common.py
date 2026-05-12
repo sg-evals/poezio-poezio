@@ -576,7 +576,7 @@ class PresenceError(Exception):
     pass
 
 
-@dataclass
+@dataclass(slots=True)
 class DissectedPresence:
     from_nick: str
     from_room: str

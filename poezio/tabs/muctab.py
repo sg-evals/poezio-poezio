@@ -85,7 +85,7 @@ def compare_users_last_talked(user: User) -> datetime:
     return user.last_talked
 
 
-@dataclass
+@dataclass(slots=True)
 class MessageData:
     message: SMessage
     delayed: bool

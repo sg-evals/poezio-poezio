@@ -38,9 +38,8 @@ POSSIBLE_SHOW = {
 }
 
 
-@dataclass
+@dataclass(slots=True)
 class Status:
-    __slots__ = ('show', 'message')
     show: str
     message: str
 
@@ -49,7 +48,7 @@ class Completion:
     """
     A completion result essentially currying the input completion call.
     """
-    __slots__ = ['func', 'args', 'kwargs', 'comp_list']
+    __slots__ = ('func', 'args', 'kwargs', 'comp_list')
 
     def __init__(
         self,
@@ -74,9 +73,8 @@ GenericCompletion = (
 )
 
 
-@dataclass
+@dataclass(slots=True)
 class Command:
-    __slots__ = ('func', 'desc', 'comp', 'short_desc', 'usage')
     func: Callable[..., Any]
     desc: str
     comp: Optional[Callable[['windows.Input'], Completion | None]]

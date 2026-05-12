@@ -71,9 +71,11 @@ class LogLoader:
     Loading from local logs is blocked until history has been fetched from
     MAM to fill the local archive.
     """
+    __slots__ = ('logger', 'tab', 'mam_only', 'done_event')
     logger: Logger
     tab: tabs.ChatTab
     mam_only: bool
+    done_event: asyncio.Event | None
 
     def __init__(self, logger: Logger, tab: tabs.ChatTab,
                  local_logs: bool = True,
@@ -325,11 +327,14 @@ class LogLoader:
 class MAMFiller:
     """Class that loads messages from MAM history into the local logs.
     """
+    __slots__ = ('tab', 'end_date', 'logger', 'future',
+                 'done', 'limit', 'end_date', 'result')
     tab: tabs.ChatTab
     logger: Logger
     future: asyncio.Task[None]
     done: asyncio.Event
     limit: int
+    result: int
     end_date: datetime | None
 
     def __init__(self, logger: Logger, tab: tabs.ChatTab, limit: int = 2000,

@@ -34,6 +34,7 @@ INFO_LOG_RE = re.compile(r'^MI (\d{4})(\d{2})(\d{2})T'
 
 
 class LogItem:
+    __slots__ = ('time', 'nb_lines', 'text')
     time: datetime
     nb_lines: int
     text: str
@@ -53,6 +54,7 @@ class LogInfo(LogItem):
 
 
 class LogMessage(LogItem):
+    __slots__ = ('nick', )
     nick: str
 
     def __init__(self, year: str, month: str, day: str, hour: str, minute: str,

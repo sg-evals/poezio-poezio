@@ -60,7 +60,7 @@ class Plugin(BasePlugin):
             self.api.information(iq['error']['text'] or iq['error']['condition'], 'Error')
             return
 
-        def describe(item):
+        def describe(item: tuple[str, str | None, str | None]) -> str:
             text = item[0]
             node = item[1]
             name = item[2]

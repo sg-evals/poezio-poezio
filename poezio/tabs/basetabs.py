@@ -533,6 +533,7 @@ class ChatTab(Tab):
     def __init__(self, core: 'Core', jid: Union[JID, str]) -> None:
         Tab.__init__(self, core)
 
+        self.e2e_encryption = None
         if not isinstance(jid, JID):
             jid = JID(jid)
         assert jid.domain

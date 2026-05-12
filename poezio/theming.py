@@ -71,6 +71,7 @@ from datetime import datetime
 from importlib import machinery
 from os import path
 from pathlib import Path
+from typing import ClassVar
 
 from poezio import colors, xdg
 try:
@@ -83,7 +84,9 @@ finder = machinery.PathFinder()
 log = logging.getLogger(__name__)
 
 
-TextStyle = tuple[int, int] | tuple[int, int, str]
+TextStyleNoAttr = tuple[int, int]
+TextStyleAttr = tuple[int, int, str]
+TextStyle = TextStyleNoAttr | TextStyleAttr
 
 
 class Theme:
@@ -147,21 +150,21 @@ class Theme:
         return sub_mapping.get(sub, '')
 
     # Short date format (only show time)
-    SHORT_TIME_FORMAT = '%H:%M:%S'
-    SHORT_TIME_FORMAT_LENGTH = len(datetime.now().strftime(SHORT_TIME_FORMAT))
+    SHORT_TIME_FORMAT: ClassVar[str] = '%H:%M:%S'
+    SHORT_TIME_FORMAT_LENGTH: ClassVar[int] = len(datetime.now().strftime(SHORT_TIME_FORMAT))
 
     # Long date format (show date and time)
-    LONG_TIME_FORMAT = '%Y-%m-%d %H:%M:%S'
-    LONG_TIME_FORMAT_LENGTH = len(datetime.now().strftime(LONG_TIME_FORMAT))
+    LONG_TIME_FORMAT: ClassVar[str] = '%Y-%m-%d %H:%M:%S'
+    LONG_TIME_FORMAT_LENGTH: ClassVar[int] = len(datetime.now().strftime(LONG_TIME_FORMAT))
 
     # Message text color
-    COLOR_NORMAL_TEXT = (-1, -1)
-    COLOR_INFORMATION_TEXT = (5, -1)  # TODO
-    COLOR_WARNING_TEXT = (1, -1)
-    COLOR_REACTIONS_TEXT = COLOR_INFORMATION_TEXT
+    COLOR_NORMAL_TEXT: ClassVar[TextStyle] = (-1, -1)
+    COLOR_INFORMATION_TEXT: ClassVar[TextStyle] = (5, -1)  # TODO
+    COLOR_WARNING_TEXT: ClassVar[TextStyle] = (1, -1)
+    COLOR_REACTIONS_TEXT: ClassVar[TextStyle] = COLOR_INFORMATION_TEXT
 
     # Color of the commands in the help message
-    COLOR_HELP_COMMANDS = (208, -1)
+    COLOR_HELP_COMMANDS: ClassVar[TextStyle] = (208, -1)
 
     # "reverse" is a special value, available only for this option. It just
     # takes the nick colors and reverses it. A theme can still specify a
@@ -169,82 +172,82 @@ class Theme:
     COLOR_HIGHLIGHT_NICK: str | TextStyle = "reverse"
 
     # Color of the participant JID in a MUC
-    COLOR_MUC_JID = (4, -1)
+    COLOR_MUC_JID: ClassVar[TextStyle] = (4, -1)
 
     # User list color
-    COLOR_USER_VISITOR = (239, -1)
-    COLOR_USER_PARTICIPANT = (4, -1)
-    COLOR_USER_NONE = (0, -1)
-    COLOR_USER_MODERATOR = (1, -1)
+    COLOR_USER_VISITOR: ClassVar[TextStyle] = (239, -1)
+    COLOR_USER_PARTICIPANT: ClassVar[TextStyle] = (4, -1)
+    COLOR_USER_NONE: ClassVar[TextStyle] = (0, -1)
+    COLOR_USER_MODERATOR: ClassVar[TextStyle] = (1, -1)
 
     # nickname colors
-    COLOR_REMOTE_USER = (5, -1)
+    COLOR_REMOTE_USER: ClassVar[TextStyle] = (5, -1)
 
     # The character printed in color (COLOR_STATUS_*) before the nickname
     # in the user list
-    CHAR_STATUS = '|'
+    CHAR_STATUS: ClassVar[str] = '|'
 
     # The characters used for the chatstates in the user list
     # in a MUC
-    CHAR_CHATSTATE_ACTIVE = 'A'
-    CHAR_CHATSTATE_COMPOSING = 'X'
-    CHAR_CHATSTATE_PAUSED = 'p'
+    CHAR_CHATSTATE_ACTIVE: ClassVar[str] = 'A'
+    CHAR_CHATSTATE_COMPOSING: ClassVar[str] = 'X'
+    CHAR_CHATSTATE_PAUSED: ClassVar[str] = 'p'
 
     # These characters are used for the affiliation wherever needed, e.g., in
     # the user list in a MUC, or when displaying affiliation lists.
-    CHAR_AFFILIATION_OWNER = '~'
-    CHAR_AFFILIATION_ADMIN = '&'
-    CHAR_AFFILIATION_MEMBER = '+'
-    CHAR_AFFILIATION_NONE = '-'
-    CHAR_AFFILIATION_OUTCAST = '!'
+    CHAR_AFFILIATION_OWNER: ClassVar[str] = '~'
+    CHAR_AFFILIATION_ADMIN: ClassVar[str] = '&'
+    CHAR_AFFILIATION_MEMBER: ClassVar[str] = '+'
+    CHAR_AFFILIATION_NONE: ClassVar[str] = '-'
+    CHAR_AFFILIATION_OUTCAST: ClassVar[str] = '!'
 
     # XML Tab
-    CHAR_XML_IN = 'IN '
-    CHAR_XML_OUT = 'OUT'
-    COLOR_XML_IN = (1, -1)
-    COLOR_XML_OUT = (2, -1)
+    CHAR_XML_IN: ClassVar[str] = 'IN '
+    CHAR_XML_OUT: ClassVar[str] = 'OUT'
+    COLOR_XML_IN: ClassVar[TextStyle] = (1, -1)
+    COLOR_XML_OUT: ClassVar[TextStyle] = (2, -1)
 
     # Color for the /me message
-    COLOR_ME_MESSAGE = (6, -1)
+    COLOR_ME_MESSAGE: ClassVar[TextStyle] = (6, -1)
 
     # Color for the number of revisions of a message
-    COLOR_REVISIONS_MESSAGE = (3, -1, 'b')
+    COLOR_REVISIONS_MESSAGE: ClassVar[TextStyle] = (3, -1, 'b')
 
     # Color for various important text. For example the "?" before JIDs in
     # the roster that require a user action.
-    COLOR_IMPORTANT_TEXT = (3, 5, 'b')
+    COLOR_IMPORTANT_TEXT: ClassVar[TextStyle] = (3, 5, 'b')
 
     # Separators
-    COLOR_VERTICAL_SEPARATOR = (4, -1)
-    COLOR_NEW_TEXT_SEPARATOR = (2, -1)
-    COLOR_MORE_INDICATOR = (6, 4)
+    COLOR_VERTICAL_SEPARATOR: ClassVar[TextStyle] = (4, -1)
+    COLOR_NEW_TEXT_SEPARATOR: ClassVar[TextStyle] = (2, -1)
+    COLOR_MORE_INDICATOR: ClassVar[TextStyle] = (6, 4)
 
     # Time
-    CHAR_TIME_LEFT = ''
-    CHAR_TIME_RIGHT = ''
-    COLOR_TIME_STRING = (-1, -1)
+    CHAR_TIME_LEFT: ClassVar[str] = ''
+    CHAR_TIME_RIGHT: ClassVar[str] = ''
+    COLOR_TIME_STRING: ClassVar[TextStyle] = (-1, -1)
 
     # Tabs
-    COLOR_TAB_NORMAL = (7, 4)
-    COLOR_TAB_NONEMPTY = (7, 4)
-    COLOR_TAB_SCROLLED = (5, 4)
-    COLOR_TAB_JOINED = (82, 4)
-    COLOR_TAB_CURRENT = (7, 6)
-    COLOR_TAB_COMPOSING = (7, 5)
-    COLOR_TAB_NEW_MESSAGE = (7, 5)
-    COLOR_TAB_HIGHLIGHT = (7, 3)
-    COLOR_TAB_PRIVATE = (7, 2)
-    COLOR_TAB_ATTENTION = (7, 1)
-    COLOR_TAB_DISCONNECTED = (7, 8)
+    COLOR_TAB_NORMAL: ClassVar[TextStyle] = (7, 4)
+    COLOR_TAB_NONEMPTY: ClassVar[TextStyle] = (7, 4)
+    COLOR_TAB_SCROLLED: ClassVar[TextStyle] = (5, 4)
+    COLOR_TAB_JOINED: ClassVar[TextStyle] = (82, 4)
+    COLOR_TAB_CURRENT: ClassVar[TextStyle] = (7, 6)
+    COLOR_TAB_COMPOSING: ClassVar[TextStyle] = (7, 5)
+    COLOR_TAB_NEW_MESSAGE: ClassVar[TextStyle] = (7, 5)
+    COLOR_TAB_HIGHLIGHT: ClassVar[TextStyle] = (7, 3)
+    COLOR_TAB_PRIVATE: ClassVar[TextStyle] = (7, 2)
+    COLOR_TAB_ATTENTION: ClassVar[TextStyle] = (7, 1)
+    COLOR_TAB_DISCONNECTED: ClassVar[TextStyle] = (7, 8)
 
     # If autocolor_tab_names is set to true, the following modes are used to
     # distinguish tabs with normal and important messages.
-    MODE_TAB_NORMAL = ''
-    MODE_TAB_IMPORTANT = 'r'  # reverse video mode
+    MODE_TAB_NORMAL: ClassVar[str] = ''
+    MODE_TAB_IMPORTANT: ClassVar[str] = 'r'  # reverse video mode
 
     # This is the mode used for the tab name in the info bar of MUC and 1:1
     # chat tabs.
-    MODE_TAB_NAME = 'r'
+    MODE_TAB_NAME: ClassVar[str] = 'r'
 
     COLOR_VERTICAL_TAB_NORMAL = (4, -1)
     COLOR_VERTICAL_TAB_NONEMPTY = (4, -1)
@@ -264,7 +267,7 @@ class Theme:
     # A list of colors randomly attributed to nicks in MUCs
     # Setting more colors makes it harder to have two nicks with the same color,
     # avoiding confusions.
-    LIST_COLOR_NICKNAMES = [
+    LIST_COLOR_NICKNAMES: ClassVar[list[TextStyleNoAttr]] = [
             (1, -1), (2, -1), (3, -1), (4, -1), (5, -1), (6, -1), (9, -1),
             (10, -1), (11, -1), (12, -1), (13, -1), (14, -1), (19, -1),
             (20, -1), (21, -1), (22, -1), (23, -1), (24, -1), (25, -1),
@@ -304,83 +307,83 @@ class Theme:
     # XEP-0392 consistent color generation palette placeholder
     # it’s generated on first use when accessing the ccg_palette property
     CCG_PALETTE: dict[float, int] | None = None
-    CCG_Y = 0.5**0.45
+    CCG_Y: float = 0.5**0.45
 
     # yapf: enable
 
     # This is your own nickname
-    COLOR_OWN_NICK = (254, -1)
+    COLOR_OWN_NICK: ClassVar[TextStyle] = (254, -1)
 
-    COLOR_LOG_MSG = (5, -1)
+    COLOR_LOG_MSG: ClassVar[TextStyle] = (5, -1)
     # This is for in-tab error messages
-    COLOR_ERROR_MSG = (9, 7, 'b')
+    COLOR_ERROR_MSG: ClassVar[TextStyle] = (9, 7, 'b')
     # Status color
-    COLOR_STATUS_XA = (16, 90)
-    COLOR_STATUS_NONE = (16, 4)
-    COLOR_STATUS_DND = (16, 1)
-    COLOR_STATUS_AWAY = (16, 3)
-    COLOR_STATUS_CHAT = (16, 2)
-    COLOR_STATUS_UNAVAILABLE = (-1, 247)
-    COLOR_STATUS_ONLINE = (16, 4)
+    COLOR_STATUS_XA: ClassVar[TextStyle] = (16, 90)
+    COLOR_STATUS_NONE: ClassVar[TextStyle] = (16, 4)
+    COLOR_STATUS_DND: ClassVar[TextStyle] = (16, 1)
+    COLOR_STATUS_AWAY: ClassVar[TextStyle] = (16, 3)
+    COLOR_STATUS_CHAT: ClassVar[TextStyle] = (16, 2)
+    COLOR_STATUS_UNAVAILABLE: ClassVar[TextStyle] = (-1, 247)
+    COLOR_STATUS_ONLINE: ClassVar[TextStyle] = (16, 4)
 
     # Bars
-    COLOR_WARNING_PROMPT = (16, 1, 'b')
-    COLOR_INFORMATION_BAR = (7, 4)
-    COLOR_TOPIC_BAR = (7, 4)
-    COLOR_SCROLLABLE_NUMBER = (220, 4, 'b')
-    COLOR_SELECTED_ROW = (-1, 33)
-    COLOR_PRIVATE_NAME = (-1, 4)
-    COLOR_CONVERSATION_NAME = (2, 4)
-    COLOR_CONVERSATION_RESOURCE = (121, 4)
-    COLOR_GROUPCHAT_NAME = (7, 4)
-    COLOR_COLUMN_HEADER = (36, 4)
-    COLOR_COLUMN_HEADER_SEL = (4, 36)
+    COLOR_WARNING_PROMPT: ClassVar[TextStyle] = (16, 1, 'b')
+    COLOR_INFORMATION_BAR: ClassVar[TextStyle] = (7, 4)
+    COLOR_TOPIC_BAR: ClassVar[TextStyle] = (7, 4)
+    COLOR_SCROLLABLE_NUMBER: ClassVar[TextStyle] = (220, 4, 'b')
+    COLOR_SELECTED_ROW: ClassVar[TextStyle] = (-1, 33)
+    COLOR_PRIVATE_NAME: ClassVar[TextStyle] = (-1, 4)
+    COLOR_CONVERSATION_NAME: ClassVar[TextStyle] = (2, 4)
+    COLOR_CONVERSATION_RESOURCE: ClassVar[TextStyle] = (121, 4)
+    COLOR_GROUPCHAT_NAME: ClassVar[TextStyle] = (7, 4)
+    COLOR_COLUMN_HEADER: ClassVar[TextStyle] = (36, 4)
+    COLOR_COLUMN_HEADER_SEL: ClassVar[TextStyle] = (4, 36)
 
     # Strings for special messages (like join, quit, nick change, etc)
-    CHAR_BEFORE_NICK_ME = '* '
-    CHAR_AFTER_NICK_ME = ' '
-    CHAR_AFTER_NICK = '> '
-    CHAR_JOIN = '--->'
-    CHAR_QUIT = '<---'
-    CHAR_KICK = '-!-'
-    CHAR_NEW_TEXT_SEPARATOR = '- '
-    CHAR_OK = '✔'
-    CHAR_ERROR = '✖'
-    CHAR_EMPTY = ' '
-    CHAR_ACK_RECEIVED = CHAR_OK
-    CHAR_NACK = CHAR_ERROR
-    CHAR_COLUMN_ASC = ' ▲'
-    CHAR_COLUMN_DESC = ' ▼'
-    CHAR_ROSTER_ERROR = CHAR_ERROR
-    CHAR_ROSTER_TUNE = '♪'
-    CHAR_ROSTER_ASKED = '?'
-    CHAR_ROSTER_ACTIVITY = 'A'
-    CHAR_ROSTER_MOOD = 'M'
-    CHAR_ROSTER_GAMING = 'G'
-    CHAR_ROSTER_FROM = '←'
-    CHAR_ROSTER_BOTH = '↔'
-    CHAR_ROSTER_TO = '→'
-    CHAR_ROSTER_NONE = '⇹'
+    CHAR_BEFORE_NICK_ME: ClassVar[str] = '* '
+    CHAR_AFTER_NICK_ME: ClassVar[str] = ' '
+    CHAR_AFTER_NICK: ClassVar[str] = '> '
+    CHAR_JOIN: ClassVar[str] = '--->'
+    CHAR_QUIT: ClassVar[str] = '<---'
+    CHAR_KICK: ClassVar[str] = '-!-'
+    CHAR_NEW_TEXT_SEPARATOR: ClassVar[str] = '- '
+    CHAR_OK: ClassVar[str] = '✔'
+    CHAR_ERROR: ClassVar[str] = '✖'
+    CHAR_EMPTY: ClassVar[str] = ' '
+    CHAR_ACK_RECEIVED: ClassVar[str] = CHAR_OK
+    CHAR_NACK: ClassVar[str] = CHAR_ERROR
+    CHAR_COLUMN_ASC: ClassVar[str] = ' ▲'
+    CHAR_COLUMN_DESC: ClassVar[str] = ' ▼'
+    CHAR_ROSTER_ERROR: ClassVar[str] = CHAR_ERROR
+    CHAR_ROSTER_TUNE: ClassVar[str] = '♪'
+    CHAR_ROSTER_ASKED: ClassVar[str] = '?'
+    CHAR_ROSTER_ACTIVITY: ClassVar[str] = 'A'
+    CHAR_ROSTER_MOOD: ClassVar[str] = 'M'
+    CHAR_ROSTER_GAMING: ClassVar[str] = 'G'
+    CHAR_ROSTER_FROM: ClassVar[str] = '←'
+    CHAR_ROSTER_BOTH: ClassVar[str] = '↔'
+    CHAR_ROSTER_TO: ClassVar[str] = '→'
+    CHAR_ROSTER_NONE: ClassVar[str] = '⇹'
 
-    COLOR_CHAR_ACK = (2, -1)
-    COLOR_CHAR_NACK = (1, -1)
+    COLOR_CHAR_ACK: ClassVar[TextStyle] = (2, -1)
+    COLOR_CHAR_NACK: ClassVar[TextStyle] = (1, -1)
 
-    COLOR_ROSTER_GAMING = (6, -1)
-    COLOR_ROSTER_MOOD = (2, -1)
-    COLOR_ROSTER_ACTIVITY = (3, -1)
-    COLOR_ROSTER_TUNE = (6, -1)
-    COLOR_ROSTER_ERROR = (1, -1)
-    COLOR_ROSTER_SUBSCRIPTION = (-1, -1)
+    COLOR_ROSTER_GAMING: ClassVar[TextStyle] = (6, -1)
+    COLOR_ROSTER_MOOD: ClassVar[TextStyle] = (2, -1)
+    COLOR_ROSTER_ACTIVITY: ClassVar[TextStyle] = (3, -1)
+    COLOR_ROSTER_TUNE: ClassVar[TextStyle] = (6, -1)
+    COLOR_ROSTER_ERROR: ClassVar[TextStyle] = (1, -1)
+    COLOR_ROSTER_SUBSCRIPTION: ClassVar[TextStyle] = (-1, -1)
 
-    COLOR_JOIN_CHAR = (4, -1)
-    COLOR_QUIT_CHAR = (1, -1)
-    COLOR_KICK_CHAR = (1, -1)
+    COLOR_JOIN_CHAR: ClassVar[TextStyle] = (4, -1)
+    COLOR_QUIT_CHAR: ClassVar[TextStyle] = (1, -1)
+    COLOR_KICK_CHAR: ClassVar[TextStyle] = (1, -1)
 
     # Vertical tab list color
-    COLOR_VERTICAL_TAB_NUMBER = (34, -1)
+    COLOR_VERTICAL_TAB_NUMBER: ClassVar[TextStyle] = (34, -1)
 
     # Info messages color (the part before the ">")
-    INFO_COLORS: dict[str, TextStyle] = {
+    INFO_COLORS: ClassVar[dict[str, TextStyle]] = {
         'info': (5, -1),
         'error': (9, 7, 'b'),
         'warning': (1, -1),

@@ -66,7 +66,7 @@ It is used for example to define color gradient, etc.
 
 import curses
 import functools
-import importlib
+import importlib.util
 import logging
 from datetime import datetime
 from importlib import machinery
@@ -582,7 +582,10 @@ def reload_theme() -> str | None:
     exc = None
     try:
         spec = finder.find_spec(theme_name, path=load_path)
-        if not spec or not spec.loader:
+        if spec and spec.loader:
+            new_theme = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(new_theme)
+        else:
             return 'Failed to load the theme %s' % theme_name
         new_theme = spec.loader.load_module(theme_name)
     except Exception as e:

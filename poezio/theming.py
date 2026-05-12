@@ -66,6 +66,7 @@ It is used for example to define color gradient, etc.
 
 import curses
 import functools
+import importlib
 import logging
 from datetime import datetime
 from importlib import machinery
@@ -538,11 +539,11 @@ def update_themes_dir(option: str | None = None,
 
     # system-wide import
     try:  # noqa: TRY101
-        import poezio_themes
+        poezio_themes = importlib.import_module('poezio_themes')
     except ImportError:
         pass
     else:
-        if poezio_themes.__path__:
+        if poezio_themes and poezio_themes.__path__:
             load_path.append(list(poezio_themes.__path__)[0])
 
     log.debug('Theme load path: %s', load_path)

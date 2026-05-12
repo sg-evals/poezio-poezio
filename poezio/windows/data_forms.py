@@ -10,7 +10,7 @@ from poezio.windows import base_wins
 from poezio.windows.base_wins import Win
 from poezio.windows.inputs import Input
 
-from poezio.theming import to_curses_attr, get_theme
+from poezio.theming import to_curses_attr, get_theme, TextStyle
 from slixmpp.plugins.xep_0004.stanza import Form, FormField
 
 from typing import TypedDict, Any
@@ -49,7 +49,7 @@ class FieldInputWin(Win):
     "Mix both FieldInput and Win"
 
     __slots__ = ('color',)
-    color: tuple[int, int] | tuple[int, int, str]
+    color: TextStyle
 
     def __init__(self) -> None:
         Win.__init__(self)
@@ -58,7 +58,7 @@ class FieldInputWin(Win):
     def is_dummy(self) -> bool:
         return False
 
-    def set_color(self, color: tuple[int, int] | tuple[int, int, str]) -> None:
+    def set_color(self, color: TextStyle) -> None:
         self.color = color
         self.refresh()
 
@@ -105,14 +105,14 @@ class DataFormFieldWin(FieldInputWin):
 class ColoredLabel(Win):
     __slots__ = ('text', 'color')
 
-    color: tuple[int, int] | tuple[int, int, str]
+    color: TextStyle
 
     def __init__(self, text: str) -> None:
         self.text = text
         self.color = get_theme().COLOR_NORMAL_TEXT
         Win.__init__(self)
 
-    def set_color(self, color: tuple[int, int] | tuple[int, int, str]) -> None:
+    def set_color(self, color: TextStyle) -> None:
         self.color = color
         self.refresh()
 

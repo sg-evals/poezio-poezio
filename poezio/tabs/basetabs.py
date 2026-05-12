@@ -30,10 +30,8 @@ from typing import (
     Callable,
     ClassVar,
     Dict,
-    List,
     Optional,
     Union,
-    Tuple,
     TYPE_CHECKING,
 )
 
@@ -49,7 +47,7 @@ from poezio.decorators import command_args_parser, refresh_wrapper
 from poezio.logger import logger
 from poezio.log_loader import MAMFiller, LogLoader
 from poezio.text_buffer import TextBuffer, DeletionError
-from poezio.theming import get_theme, dump_tuple
+from poezio.theming import get_theme, dump_tuple, TextStyle
 from poezio.user import User
 from poezio.ui.funcs import truncate_nick
 from poezio.timed_events import DelayedEvent
@@ -181,11 +179,11 @@ class Tab:
         return self.core.information_win
 
     @property
-    def color(self) -> Union[Tuple[int, int], Tuple[int, int, 'str']]:
+    def color(self) -> TextStyle:
         return STATE_COLORS[self._state]()
 
     @property
-    def vertical_color(self) -> Union[Tuple[int, int], Tuple[int, int, 'str']]:
+    def vertical_color(self) -> TextStyle:
         return VERTICAL_STATE_COLORS[self._state]()
 
     @property
@@ -483,7 +481,7 @@ class Tab:
             self.input.on_delete()
         self.closed = True
 
-    def matching_names(self) -> List[Tuple[int, str]]:
+    def matching_names(self) -> list[tuple[int, str]]:
         """
         Returns a list of strings that are used to name a tab with the /win
         command.  For example you could switch to a tab that returns

@@ -11,7 +11,7 @@ conversations and roster changes
 
 import mmap
 import re
-from typing import List, Optional, IO, Union, Generator, TypedDict
+from typing import IO, Generator, TypedDict
 from datetime import datetime
 from pathlib import Path
 
@@ -75,7 +75,7 @@ LogDict = TypedDict(
 )
 
 
-def parse_log_line(msg: str, jid: str = '') -> Optional[LogItem]:
+def parse_log_line(msg: str, jid: str = '') -> LogItem | None:
     """Parse a log line.
 
     :param msg: The message ligne
@@ -125,12 +125,12 @@ class Logger:
             except Exception:
                 log.debug('Unable to close the roster log')
 
-    def get_file_path(self, jid: Union[str, JID]) -> Path:
+    def get_file_path(self, jid: str | JID) -> Path:
         """Return the log path for a specific jid"""
         jidstr = str(jid).replace('/', '\\')
         return self.log_dir / jidstr
 
-    def fd_busy(self, jid: Union[str, JID]) -> None:
+    def fd_busy(self, jid: str | JID) -> None:
         """Signal to the logger that this logfile is busy elsewhere.
         And that the messages should be queued to be logged later.
 
@@ -141,7 +141,7 @@ class Logger:
         if jidstr not in self._buffered_fds:
             self._buffered_fds[jidstr] = []
 
-    def fd_available(self, jid: Union[str, JID]) -> None:
+    def fd_available(self, jid: str | JID) -> None:
         """Signal to the logger that this logfile is no longer busy.
         And write messages to the end.
 
@@ -186,8 +186,8 @@ class Logger:
             self._check_and_create_log_dir(room)
             log.debug('Log handle for %s re-created', room)
 
-    def _check_and_create_log_dir(self, jid: Union[str, JID],
-                                  open_fd: bool = True) -> Optional[IO[str]]:
+    def _check_and_create_log_dir(self, jid: str | JID,
+                                  open_fd: bool = True) -> IO[str] | None:
         """
         Check that the directory where we want to log the messages
         exists. if not, create it
@@ -218,7 +218,7 @@ class Logger:
 
     def log_message(self,
                     jid: str,
-                    msg: Union[BaseMessage, Message]) -> bool:
+                    msg: BaseMessage | Message) -> bool:
         """
         Log the message in the appropriate file
 
@@ -244,7 +244,7 @@ class Logger:
             return True
         return self.log_raw(jid, logged_msg)
 
-    def log_raw(self, jid: Union[str, JID], logged_msg: str, force: bool = False) -> bool:
+    def log_raw(self, jid: str | JID, logged_msg: str, force: bool = False) -> bool:
         """Log a raw string.
 
         :param jid: filename
@@ -326,7 +326,7 @@ class Logger:
 
 def build_log_message(nick: str | None,
                       msg: str,
-                      date: Optional[datetime] = None,
+                      date: datetime | None = None,
                       prefix: str = 'MI') -> str:
     """
     Create a log message from a nick, a message, optionally a date and type
@@ -352,7 +352,7 @@ def build_log_message(nick: str | None,
     return logged_msg + ''.join(' %s\n' % line for line in lines)
 
 
-def last_message_in_archive(filepath: Path) -> Optional[LogDict]:
+def last_message_in_archive(filepath: Path) -> LogDict | None:
     """Get the last message from the local archive.
 
     :param filepath: the log file path
@@ -400,7 +400,7 @@ def iterate_messages_reverse(filepath: Path) -> Generator[LogDict, None, None]:
         pass
 
 
-def parse_log_lines(lines: List[str], jid: str = '') -> List[LogDict]:
+def parse_log_lines(lines: list[str], jid: str = '') -> list[LogDict]:
     """
     Parse raw log lines into poezio log objects
 
@@ -417,7 +417,7 @@ def parse_log_lines(lines: List[str], jid: str = '') -> List[LogDict]:
             idx += 1
             log.debug('fail?')
             continue
-        log_item = parse_log_line(lines[idx], jid)
+        log_item: LogItem | None = parse_log_line(lines[idx], jid)
         idx += 1
         if not isinstance(log_item, LogItem):
             log.debug('wrong log format? %s', log_item)

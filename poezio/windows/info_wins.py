@@ -342,7 +342,7 @@ class MucInfoWin(InfoWin):
     def write_room_name(self, room: 'MucTab') -> None:
         theme = get_theme()
         color = to_curses_attr(theme.COLOR_INFORMATION_BAR)
-        label_color: tuple[int, int] | tuple[int, int, str] = theme.COLOR_GROUPCHAT_NAME
+        label_color: TextStyle = theme.COLOR_GROUPCHAT_NAME
 
         if config.get('autocolor_tab_names'):
             label_color = ccg_text_to_color(
@@ -454,7 +454,7 @@ class ConfirmStatusWin(Win):
         log.debug('Refresh: %s', self.__class__.__name__)
         self._win.erase()
         theme = get_theme()
-        color: tuple[int, int] | tuple[int, int, str]
+        color: TextStyle
         if self.critical:
             color = theme.COLOR_WARNING_PROMPT
         else:

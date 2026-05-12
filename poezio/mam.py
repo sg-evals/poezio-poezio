@@ -18,7 +18,7 @@ from typing import (
 
 from slixmpp import JID, Message as SMessage
 from slixmpp.exceptions import IqError, IqTimeout
-from poezio.theming import get_theme
+from poezio.theming import get_theme, TextStyle
 from poezio import tabs
 from poezio import colors
 from poezio.common import to_utc
@@ -59,6 +59,7 @@ def make_line(
     # Convert to local timezone
     time = time.replace(tzinfo=timezone.utc).astimezone(tz=None)
     time = time.replace(tzinfo=None)
+    color: TextStyle
 
     if isinstance(tab, tabs.MucTab):
         nick = jid.resource

@@ -12,11 +12,10 @@ A user is a MUC participant, not a roster contact (see contact.py)
 import logging
 from datetime import timedelta, datetime
 from hashlib import md5
-from typing import Optional, Tuple
 
 from poezio import xhtml, colors
 from poezio.common import DissectedPresence
-from poezio.theming import get_theme
+from poezio.theming import get_theme, TextStyle
 from slixmpp import JID
 
 log = logging.getLogger(__name__)
@@ -31,6 +30,7 @@ class User:
     __slots__ = ('last_talked', 'jid', 'chatstate', 'affiliation', 'show',
                  'status', 'role', 'nick', 'color', 'occupant_id')
     last_talked: datetime
+    color: TextStyle
 
     def __init__(self,
                  nick: str,
@@ -41,14 +41,14 @@ class User:
                  jid: JID | None,
                  color: str = '',
                  *,
-                 occupant_id: Optional[str] = None) -> None:
+                 occupant_id: str | None = None) -> None:
         # The oldest possible time
         self.last_talked: datetime = datetime(1, 1, 1)
         self.update(affiliation, show, status, role)
         self.change_nick(nick)
         self.jid = jid
-        self.chatstate: Optional[str] = None
-        self.color: Tuple[int, int] = (1, 1)
+        self.chatstate: str | None = None
+        self.color = (1, 1)
         self.occupant_id = occupant_id
         if color != '':
             self.change_color(color)

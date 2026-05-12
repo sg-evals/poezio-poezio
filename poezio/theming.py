@@ -450,7 +450,7 @@ def dump_tuple(tup: TextStyle) -> str:
     return ','.join(str(i) for i in tup)
 
 
-def read_tuple(_str: str) -> tuple[tuple[int, int], str]:
+def read_tuple(_str: str) -> tuple[TextStyleNoAttr, str]:
     """
     Read a tuple dumped with dump_tumple
     """

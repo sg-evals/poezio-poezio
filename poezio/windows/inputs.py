@@ -104,7 +104,7 @@ class Input(InputLike):
         # first character displayed on the
         # screen
         self.on_input = default_on_input  # callback called on any key pressed
-        self.color: tuple[int, int] | tuple[int, int, str] | None = None  # use this color on addstr
+        self.color: TextStyle | None = None  # use this color on addstr
         self.last_completion: str | None = None
         self.hit_list: list[str] = []
 

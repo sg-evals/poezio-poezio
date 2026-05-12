@@ -262,7 +262,7 @@ class Tabs:
         self._tabs.append(tab)
         for cls in _get_tab_types(tab):
             self._tab_types[cls].append(tab)
-        if hasattr(tab, 'jid'):
+        if isinstance(tab, tabs.ChatTab):
             self._tab_jids[tab.jid] = tab
         self._tab_names[tab.name] = tab
 

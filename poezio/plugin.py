@@ -157,10 +157,7 @@ class PluginAPI:
         :param format: The format of the timestamp.
         :returns: A Message or None
         """
-        messages = self.core.get_conversation_messages()[:-100:-1]
-        if not messages:
-            return None
-        for message in messages:
+        for message in reversed(self.core.get_conversation_messages()):
             if isinstance(message, Message) and \
                message.time.strftime(format) == time:
                 return message

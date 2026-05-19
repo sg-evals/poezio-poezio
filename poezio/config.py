@@ -190,7 +190,7 @@ class Config:
         return str(value)
 
     def read_file(self) -> None:
-        self.configparser.read(str(self.file_name), encoding='utf-8')
+        self.configparser.read(self.file_name, encoding='utf-8')
         # Check config integrity and fix it if it’s wrong
         # only when the object is the main config
         if self.__class__ is Config:
@@ -407,14 +407,9 @@ class Config:
         before copying it to the final destination
         """
         try:
-            filename = self.file_name.parent / (
-                '.%s.tmp' % self.file_name.name)
+            filename = self.file_name.parent / f'.{self.file_name.name}.tmp'
             with os.fdopen(
-                    os.open(
-                        str(filename),
-                        os.O_WRONLY | os.O_CREAT,
-                        0o600,
-                    ),
+                    os.open(filename, os.O_WRONLY | os.O_CREAT, 0o600),
                     'w',
                     encoding='utf-8') as fd:
                 for line in lines:
@@ -585,7 +580,7 @@ def file_ok(filepath: Path) -> bool:
     False otherwise.
     """
     val = filepath.exists()
-    val &= os.access(str(filepath), os.R_OK | os.W_OK)
+    val &= os.access(filepath, os.R_OK | os.W_OK)
     return bool(val)
 
 

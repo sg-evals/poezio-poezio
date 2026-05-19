@@ -180,8 +180,9 @@ class Config:
 
     def __init__(self, file_name: Path, default: ConfigDict | None = None) -> None:
         self.configparser = PoezioConfigParser()
-        # make the options case sensitive
-        self.file_name = file_name
+        # This resolve() call is needed to make sure we follow symlinks if they
+        # exist, instead of replacing the symlink with a new file on write.
+        self.file_name = file_name.resolve()
         self.read_file()
         self.default = default or {}
 

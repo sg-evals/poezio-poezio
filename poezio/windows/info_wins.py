@@ -403,7 +403,7 @@ class ConversationStatusMessageWin(InfoWin):
 
     __slots__ = ()
 
-    def refresh(self, jid: JID | str, contact: Contact) -> None:
+    def refresh(self, jid: JID | str, contact: Contact | None) -> None:
         log.debug('Refresh: %s', self.__class__.__name__)
         try:
             jid = JID(jid)

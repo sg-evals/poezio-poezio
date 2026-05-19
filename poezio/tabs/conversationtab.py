@@ -372,7 +372,7 @@ class ConversationTab(OneToOneTab):
 
         if display_bar:
             self.upper_bar.refresh(self.get_dest_jid(),
-                                   roster.contacts[self.get_dest_jid()])
+                                   roster.contacts.get(self.get_dest_jid()))
         self.get_info_header().refresh(
             self.get_dest_jid(), roster[self.get_dest_jid()], self.text_win,
             self.chatstate, ConversationTab.additional_information)
@@ -518,7 +518,7 @@ class DynamicConversationTab(ConversationTab):
 
         self.text_win.refresh()
         if display_bar:
-            self.upper_bar.refresh(self.jid.bare, roster.contacts[self.jid.bare])
+            self.upper_bar.refresh(self.jid.bare, roster.contacts.get(self.jid.bare))
         displayed_jid = self.jid.bare
         self.get_info_header().refresh(displayed_jid, roster[self.jid.bare],
                                        self.text_win, self.chatstate,

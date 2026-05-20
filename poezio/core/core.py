@@ -62,7 +62,7 @@ from poezio.tabs import (
     DynamicConversationTab, STATE_PRIORITY
 )
 from poezio.common import get_error_message
-from poezio.config import config
+from poezio.config import config, USE_DEFAULT_SECTION
 from poezio.contact import Contact, Resource
 from poezio.daemon import Executor
 from poezio.fifo import Fifo
@@ -449,7 +449,7 @@ class Core:
         Triggers all the handlers associated with the given configuration
         option
         """
-        if section is None:
+        if section in (None, USE_DEFAULT_SECTION):
             # First call the callbacks associated with any configuration change
             for callback in self.configuration_change_handlers[""]:
                 callback(option, value)

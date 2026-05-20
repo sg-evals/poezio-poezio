@@ -276,6 +276,8 @@ class Core:
             '_show_plugins': self.command.plugins,
             '_show_xmltab': self.command.xml_tab,
             '_toggle_pane': self.toggle_left_pane,
+            '_toggle_presences_local': lambda: self.toggle_show_presences(local=True),
+            '_toggle_presences_global': lambda: self.toggle_show_presences(local=False),
             "_go_to_room_name": self.go_to_room_name,
             ###### status actions ######
             '_available': lambda: self.command.status('available'),
@@ -1745,6 +1747,22 @@ class Core:
         if not config.silent_set('enable_vertical_tab_list', str(not enabled)):
             self.information('Unable to write in the config file', 'Error')
         self.call_for_resize()
+
+    def toggle_show_presences(self, local: bool = False) -> None:
+        """
+        Enable/disable showing presences in MUCs.
+        """
+        if not local:
+            section = USE_DEFAULT_SECTION
+            hide_exit_join = 0 if config.getint('hide_exit_join') != 0 else -1
+        elif isinstance(self.tabs.current_tab, MucTab):
+            section = str(self.tabs.current_tab.jid)
+            hide_exit_join = 0 if config.getint('hide_exit_join', section=section) != 0 else -1
+        else:
+            return
+        if not config.silent_set('hide_exit_join', str(hide_exit_join), section=section):
+            self.information('Unable to write in the config file', 'Error')
+        self.trigger_configuration_change('hide_exit_join', str(hide_exit_join), section=section)
 
     def resize_global_information_win(self, ui_config_changed: bool = False) -> None:
         """

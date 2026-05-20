@@ -370,6 +370,10 @@ Actions list
 
     Similar to :term:`/xml_tab`.
 
+**_toggle_presences_local**: Toggles the display of MUC presences in the current tab.
+
+**_toggle_presences_global**: Toggles the display of MUC presences globally.
+
 **_toggle_pane**: Toggles the left pane.
 
     Similar to F4.

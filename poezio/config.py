@@ -345,83 +345,6 @@ class Config:
             section = self.default_section
         return self.getstr(option, section).split(':')
 
-    def write_in_file(self, section: str, option: str,
-                      value: ConfigValue) -> bool:
-        """
-        Our own way to save write the value in the file
-        Just find the right section, and then find the
-        right option, and edit it.
-        """
-        result = parse_file(self.file_name)
-        if not result:
-            return False
-        else:
-            sections, result_lines = result
-
-        if section not in sections:
-            result_lines.append('[%s]' % section)
-            result_lines.append('%s = %s' % (option, value))
-        else:
-            begin, end = sections[section]
-            pos = find_line(result_lines, begin, end, option)
-
-            if pos == -1:
-                result_lines.insert(end, '%s = %s' % (option, value))
-            else:
-                result_lines[pos] = '%s = %s' % (option, value)
-
-        return self._write_file(result_lines)
-
-    def remove_in_file(self, section: str, option: str) -> bool:
-        """
-        Our own way to remove an option from the file.
-        """
-        result = parse_file(self.file_name)
-        if not result:
-            return False
-        else:
-            sections, result_lines = result
-
-        if section not in sections:
-            log.error(
-                'Tried to remove the option %s from a non-'
-                'existing section (%s)', option, section)
-            return True
-        else:
-            begin, end = sections[section]
-            pos = find_line(result_lines, begin, end, option)
-
-            if pos == -1:
-                log.error(
-                    'Tried to remove a non-existing option %s'
-                    ' from section %s', option, section)
-                return True
-            else:
-                del result_lines[pos]
-
-        return self._write_file(result_lines)
-
-    def _write_file(self, lines: list[str]) -> bool:
-        """
-        Write the config file, write to a temporary file
-        before copying it to the final destination
-        """
-        try:
-            filename = self.file_name.parent / f'.{self.file_name.name}.tmp'
-            with os.fdopen(
-                    os.open(filename, os.O_WRONLY | os.O_CREAT, 0o600),
-                    'w',
-                    encoding='utf-8') as fd:
-                for line in lines:
-                    fd.write('%s\n' % line)
-            filename.replace(self.file_name)
-        except Exception:
-            success = False
-            log.exception('Unable to save the config file.')
-        else:
-            success = True
-        return success
-
     def set_and_save(self, option: str, value: ConfigValue,
                      section: str = USE_DEFAULT_SECTION) -> tuple[str, str]:
         """
@@ -453,7 +376,7 @@ class Config:
         else:
             self.add_section(section)
             self.configparser.set(section, option, value)
-        if not self.write_in_file(section, option, value):
+        if not write_in_file(self.file_name, section, option, value):
             return ('Unable to write in the config file', 'Error')
         if isinstance(option, str) and 'password' in option and 'eval_password' not in option:
             value = '********'
@@ -468,7 +391,7 @@ class Config:
             section = self.default_section
         if self.has_section(section):
             self.configparser.remove_option(section, option)
-        if not self.remove_in_file(section, option):
+        if not remove_in_file(self.file_name, section, option):
             return ('Unable to save the config file', 'Error')
         return ('Option %s deleted' % option, 'Info')
 
@@ -484,7 +407,7 @@ class Config:
         else:
             self.add_section(section)
             self.configparser.set(section, option, str(value))
-        return self.write_in_file(section, option, str(value))
+        return write_in_file(self.file_name, section, option, str(value))
 
     def set(self, option: str, value: ConfigValue,
             section: str = USE_DEFAULT_SECTION) -> None:
@@ -508,6 +431,86 @@ class Config:
             for option in self.options(section):
                 res[section][option] = self.get(option, "", section)
         return res
+
+
+def write_in_file(file_name: Path, section: str, option: str,
+                  value: ConfigValue) -> bool:
+    """
+    Our own way to save write the value in the file
+    Just find the right section, and then find the
+    right option, and edit it.
+    """
+    result = parse_file(file_name)
+    if not result:
+        return False
+    else:
+        sections, result_lines = result
+
+    if section not in sections:
+        result_lines.append('[%s]' % section)
+        result_lines.append('%s = %s' % (option, value))
+    else:
+        begin, end = sections[section]
+        pos = find_line(result_lines, begin, end, option)
+
+        if pos == -1:
+            result_lines.insert(end, '%s = %s' % (option, value))
+        else:
+            result_lines[pos] = '%s = %s' % (option, value)
+
+    return write_entire_file(file_name, result_lines)
+
+
+def remove_in_file(file_name: Path, section: str, option: str) -> bool:
+    """
+    Our own way to remove an option from the file.
+    """
+    result = parse_file(file_name)
+    if not result:
+        return False
+    else:
+        sections, result_lines = result
+
+    if section not in sections:
+        log.error(
+            'Tried to remove the option %s from a non-'
+            'existing section (%s)', option, section)
+        return True
+    else:
+        begin, end = sections[section]
+        pos = find_line(result_lines, begin, end, option)
+
+        if pos == -1:
+            log.error(
+                'Tried to remove a non-existing option %s'
+                ' from section %s', option, section)
+            return True
+        else:
+            del result_lines[pos]
+
+    return write_entire_file(file_name, result_lines)
+
+
+def write_entire_file(file_name: Path, lines: list[str]) -> bool:
+    """
+    Write the config file, write to a temporary file
+    before copying it to the final destination
+    """
+    try:
+        filename = file_name.parent / f'.{file_name.name}.tmp'
+        with os.fdopen(
+                os.open(filename, os.O_WRONLY | os.O_CREAT, 0o600),
+                'w',
+                encoding='utf-8') as fd:
+            for line in lines:
+                fd.write('%s\n' % line)
+        filename.replace(file_name)
+    except Exception:
+        success = False
+        log.exception('Unable to save the config file.')
+    else:
+        success = True
+    return success
 
 
 def parse_file(file_name: Path) -> tuple[dict[str, list[int]], list[str]] | None:

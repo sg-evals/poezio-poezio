@@ -352,7 +352,7 @@ class Config:
         Just find the right section, and then find the
         right option, and edit it.
         """
-        result = self._parse_file()
+        result = parse_file(self.file_name)
         if not result:
             return False
         else:
@@ -376,7 +376,7 @@ class Config:
         """
         Our own way to remove an option from the file.
         """
-        result = self._parse_file()
+        result = parse_file(self.file_name)
         if not result:
             return False
         else:
@@ -421,54 +421,6 @@ class Config:
         else:
             success = True
         return success
-
-    def _parse_file(self) -> tuple[dict[str, list[int]], list[str]] | None:
-        """
-        Parse the config file and return the list of sections with
-        their start and end positions, and the lines in the file.
-
-        Duplicate sections are preserved but ignored for the parsing.
-
-        Returns an empty tuple if reading fails
-        """
-        if file_ok(self.file_name):
-            try:
-                with self.file_name.open('r', encoding='utf-8') as df:
-                    lines_before: List[str] = [line.strip() for line in df]
-            except OSError:
-                log.exception(
-                    'Unable to read the config file %s',
-                    self.file_name,
-                )
-                return None
-        else:
-            lines_before = []
-
-        sections: Dict[str, List[int]] = {}
-        duplicate_section = False
-        current_section = ''
-        current_line = 0
-
-        for line in lines_before:
-            if line.startswith('['):
-                if not duplicate_section and current_section:
-                    sections[current_section][1] = current_line
-
-                duplicate_section = False
-                current_section = line[1:-1]
-
-                if current_section in sections:
-                    log.error('Error while reading the configuration file,'
-                              ' skipping until next section')
-                    duplicate_section = True
-                else:
-                    sections[current_section] = [current_line, current_line]
-
-            current_line += 1
-        if not duplicate_section and current_section:
-            sections[current_section][1] = current_line
-
-        return (sections, lines_before)
 
     def set_and_save(self, option: str, value: ConfigValue,
                      section: str = USE_DEFAULT_SECTION) -> tuple[str, str]:
@@ -556,6 +508,55 @@ class Config:
             for option in self.options(section):
                 res[section][option] = self.get(option, "", section)
         return res
+
+
+def parse_file(file_name: Path) -> tuple[dict[str, list[int]], list[str]] | None:
+    """
+    Parse the config file and return the list of sections with
+    their start and end positions, and the lines in the file.
+
+    Duplicate sections are preserved but ignored for the parsing.
+
+    Returns an empty tuple if reading fails
+    """
+    if file_ok(file_name):
+        try:
+            with file_name.open('r', encoding='utf-8') as df:
+                lines_before: List[str] = [line.strip() for line in df]
+        except OSError:
+            log.exception(
+                'Unable to read the config file %s',
+                file_name,
+            )
+            return None
+    else:
+        lines_before = []
+
+    sections: Dict[str, List[int]] = {}
+    duplicate_section = False
+    current_section = ''
+    current_line = 0
+
+    for line in lines_before:
+        if line.startswith('['):
+            if not duplicate_section and current_section:
+                sections[current_section][1] = current_line
+
+            duplicate_section = False
+            current_section = line[1:-1]
+
+            if current_section in sections:
+                log.error('Error while reading the configuration file,'
+                          ' skipping until next section')
+                duplicate_section = True
+            else:
+                sections[current_section] = [current_line, current_line]
+
+        current_line += 1
+    if not duplicate_section and current_section:
+        sections[current_section][1] = current_line
+
+    return (sections, lines_before)
 
 
 def find_line(lines: List[str], start: int, end: int, option: str) -> int:

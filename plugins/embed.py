@@ -29,8 +29,8 @@ class Plugin(BasePlugin):
                 help='Embed an image url into the contact\'s client',
                 usage='<image_url>')
 
-    def embed_image_url(self, url: str) -> None:
-        tab = self.api.current_tab()
+    def embed_image_url(self, url: str, tab: tabs.Tab | None = None) -> None:
+        tab = tab or self.api.current_tab()
         if not isinstance(tab, tabs.ChatTab):
             return
         message = self.core.xmpp.make_message(tab.jid)

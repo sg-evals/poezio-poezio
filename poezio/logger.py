@@ -19,7 +19,7 @@ from poezio import common
 from poezio.config import config
 from poezio.xhtml import clean_text
 from poezio.ui.types import Message, BaseMessage, LoggableTrait
-from slixmpp import JID
+from slixmpp import JID, InvalidJID
 
 import logging
 
@@ -182,9 +182,10 @@ class Logger:
         log.debug('All log file handles closed')
         if not_closed:
             log.error('Unable to close log files for: %s', not_closed)
-        for room in self._fds:
-            self._check_and_create_log_dir(room)
-            log.debug('Log handle for %s re-created', room)
+        for room in list(self._fds):
+            self._fds.pop(room, None)
+            if self._check_and_create_log_dir(room) is not None:
+                log.debug('Log handle for %s re-created', room)
 
     def _check_and_create_log_dir(self, jid: str | JID,
                                   open_fd: bool = True) -> IO[str] | None:
@@ -196,24 +197,26 @@ class Logger:
         :param open_fd: if the file should be opened after creating the dir
         :returns: the opened fd or None
         """
-        if not config.get_by_tabname('use_log', JID(jid)):
-            return None
         # POSIX filesystems don't support / in filename, so we replace it with a backslash
-        jid = str(jid).replace('/', '\\')
+        strjid = str(jid).replace('/', '\\')
         try:
+            jid = JID(jid)
+            if not config.get_by_tabname('use_log', jid):
+                return None
             self.log_dir.mkdir(parents=True, exist_ok=True)
+            if open_fd:
+                filename = self.get_file_path(strjid)
+                fd = filename.open('a', encoding='utf-8')
+                self._fds[strjid] = fd
+                return fd
+        except InvalidJID:
+            log.debug('Unable to convert %s to JID', jid)
+            return None
+        except IOError:
+            log.exception('Unable to open the log file (%s)', filename)
         except Exception:
             log.exception('Unable to create the log dir')
             return None
-        if open_fd:
-            filename = self.get_file_path(jid)
-            try:
-                fd = filename.open('a', encoding='utf-8')
-            except IOError:
-                log.exception('Unable to open the log file (%s)', filename)
-            else:
-                self._fds[jid] = fd
-                return fd
         return None
 
     def log_message(self,

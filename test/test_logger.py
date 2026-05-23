@@ -75,13 +75,20 @@ def test_log_message(log_dir):
 
 def test_parse_message():
     line = 'MR 20170909T09:09:09Z 000 <nick>  body'
-    assert vars(parse_log_line(line, 'user@domain')) == vars(LogMessage('2017', '09', '09', '09', '09', '09', '0', 'nick', 'body'))
+    parsed_line = parse_log_line(line, 'user@domain')
+    message = LogMessage('2017', '09', '09', '09', '09', '09', '0', 'nick', 'body')
+
+    for slot in LogMessage.__slots__:
+        assert getattr(parsed_line, slot) == getattr(message, slot)
 
     line = '<>'
     assert parse_log_line(line, 'user@domain') is None
 
     line = 'MR 20170908T07:05:04Z 003 <nick>  '
-    assert vars(parse_log_line(line, 'user@domain')) == vars(LogMessage('2017', '09', '08', '07', '05', '04', '003', 'nick', ''))
+    parsed_line = parse_log_line(line, 'user@domain') 
+    message = LogMessage('2017', '09', '08', '07', '05', '04', '003', 'nick', '')
+    for slot in LogMessage.__slots__:
+        assert getattr(parsed_line, slot) == getattr(message, slot)
 
 
 def test_log_and_parse_messages():

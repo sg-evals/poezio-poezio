@@ -15,9 +15,10 @@ import logging.config
 import os
 import sys
 
-from configparser import RawConfigParser, NoOptionError, NoSectionError
+from configparser import RawConfigParser, NoOptionError, NoSectionError, SectionProxy
+from dataclasses import dataclass, field, asdict
 from pathlib import Path
-from typing import Dict, List, Optional, Union, cast, Any, TypedDict
+from typing import Dict, List, Optional, Union, cast, Any, TypedDict, TypeVar, Generic, final
 
 from poezio import xdg
 from slixmpp import JID, InvalidJID
@@ -29,6 +30,288 @@ ConfigValue = Union[str, int, float, bool]
 ConfigDict = Dict[str, Dict[str, ConfigValue]]
 
 USE_DEFAULT_SECTION = '__DEFAULT SECTION PLACEHOLDER__'
+
+T = TypeVar('T', bound='PoezioTabSection')
+
+
+@dataclass(slots=True)
+class ConfigSection(Generic[T]):
+    _tab_configs: dict[str, T] = field(init=False)
+
+    def __post_init__(self):
+        self._tab_configs = {}
+
+    def as_list(self) -> list[tuple[str, str]]:
+        raise NotImplementedError()
+
+    def from_section(self, section: SectionProxy) -> list[str]:
+        """Initialize the class from a configparser section"""
+        raise NotImplementedError()
+
+    @final
+    def by_tabname(self: T, tabname: str) -> T:
+        """Return a tab-specific config"""
+        return self._tab_configs.get(tabname, self)
+
+    @final
+    def tabnames(self) -> list[str]:
+        return list(self._tab_configs.keys())
+
+    @final
+    def add_tab_config(self: T, tabname: str, section: T) -> None:
+        """Add a tab-specific config to the internal list"""
+        self._tab_configs[tabname] = section
+
+
+@final
+@dataclass(slots=True)
+class VariableConfigSection(ConfigSection):
+    items: dict[str, str] = field(init=False)
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        self.items = {}
+
+    def as_list(self) -> list[tuple[str, str]]:
+        return list(self.items.items())
+
+    def from_section(self, section: SectionProxy) -> list[str]:
+        self.items = dict(section)
+        return []
+
+    def get_value(self, option: str) -> str | None:
+        return self.items.get(option)
+
+    def set_value(self, option: str, value: str) -> None:
+        self.items[option] = value
+
+    def del_value(self, option: str) -> None:
+        self.items.pop(option, None)
+
+
+@dataclass(slots=True)
+class FixedConfigSection(ConfigSection):
+    # When setting an attribute on the root config, the overriden attribute
+    # is used in the children to avoid changing the values specifically set
+    # in the children classes.
+    _overriden: set[str] = field(init=False)
+
+    def __post_init__(self):
+        super().__post_init__()
+        self._overriden = set()
+
+    def is_overriden(self, option: str) -> bool:
+        return option in self._overriden
+
+    def as_list(self) -> list[tuple[str, str]]:
+        return [
+            (name, str(getattr(self, name)))
+            for name in self._overriden
+        ]
+
+    def from_section(self, section: SectionProxy) -> list[str]:
+        errors = []
+        overriden = set()
+        for option, value in section.items():
+            try:
+                current = getattr(self, option)
+            except AttributeError:
+                errors.append(
+                    f'[{section.name}]: Unknown option "{option}"'
+                )
+                continue
+            match current:
+                case bool():
+                    converted = section.getboolean(option)
+                case int():
+                    converted = section.getint(option)
+                case float():
+                    converted = section.gefloat(option)
+                case str():
+                    converted = value
+                case tuple():
+                    converted = tuple(i for i in value.split(':') if i)
+            overriden.add(option)
+            setattr(self, option, converted)
+        self._overriden = overriden
+        return errors
+
+    def set_option(self, option: str, value: Any) -> None:
+        try:
+            current_value = getattr(self, option)
+        except AttributeError:
+            print('unkn')
+            return
+        if type(value) is not type(current_value):
+            print('wrong type')
+            return
+        setattr(self, option, value)
+
+        for config in self._tab_configs.values():
+            if config.is_overriden(option):
+                continue
+            setattr(config, option, value)
+
+    def reset_value(self, option: str) -> None:
+        bare_obj = self.__class__()
+        val = getattr(bare_obj, option)
+        setattr(self, option, val)
+        for config in self._tab_configs.values():
+            if config.is_overriden(option):
+                continue
+            setattr(config, option, val)
+
+
+@dataclass(slots=True)
+class VarSection(FixedConfigSection):
+    """Config section for the variable parts"""
+
+    def __post_init__(self):
+        super().__post_init__()
+
+    info_win_height: int = 2
+    folded_roster_groups: tuple[str, ...] = tuple()
+
+
+@dataclass(slots=True)
+class PoezioSection(FixedConfigSection):
+    """Main poezio config section"""
+
+    def __post_init__(self):
+        super().__post_init__()
+
+    ack_message_receipts: bool = True
+    add_space_after_completion: bool = True
+    after_completion: str = ','
+    alternative_nickname: str = ''
+    auto_reconnect: bool = True
+    autocolor_tab_names: bool = False
+    autorejoin_delay: int = 5
+    autorejoin: bool = False
+    beep_on: tuple[str, ...] = ('highlight', 'private', 'invite', 'disconnect')
+    ca_cert_path: str = ''
+    certificate: str = ''
+    certfile: str = ''
+    ciphers: str = 'HIGH+kEDH:HIGH+kEECDH:HIGH:!PSK:!SRP:!3DES:!aNULL'
+    connection_check_interval: int = 300
+    connection_timeout_delay: int = 30
+    create_gaps: bool = False
+    custom_host: str = ''
+    custom_port: str = ''
+    default_nick: str = ''
+    default_muc_service: str = ''
+    device_id: str = ''
+    nick_color_aliases: bool = True
+    display_activity_notifications: bool = False
+    display_gaming_notifications: bool = False
+    display_mood_notifications: bool = False
+    display_tune_notifications: bool = False
+    display_user_color_in_join_part: bool = True
+    enable_avatars: bool = True
+    enable_carbons: bool = True
+    enable_reactions: bool = True
+    enable_css_parsing: bool = True
+    enable_user_activity: bool = True
+    enable_user_gaming: bool = True
+    enable_user_mood: bool = True
+    enable_user_nick: bool = True
+    enable_user_tune: bool = True
+    enable_vertical_tab_list: bool = True
+    enable_xhtml_im: bool = True
+    enable_smacks: bool = False
+    eval_password: str = ''
+    exec_remote: bool = False
+    extract_inline_images: bool = True
+    filter_info_messages: str = ''
+    force_encryption: bool = True
+    go_to_previous_tab_on_alt_number: bool = False
+    group_corrections: bool = True
+    hide_exit_join: int = -1
+    hide_status_change: int = 120
+    hide_user_list: bool = False
+    highlight_on: str = ''
+    ignore_certificate: bool = False
+    ignore_private: bool = False
+    image_use_half_blocks: bool = False
+    information_buffer_popup_on: tuple[str, ...] = ('error', 'roster', 'warning', 'help', 'info')
+    information_buffer_type_filter: str = ''
+    jid: str = ''
+    keyfile: str = ''
+    lang: str = 'en'
+    lazy_resize: bool = True
+    log_dir: str = ''
+    log_errors: bool = True
+    mam_sync: bool = True
+    mam_sync_limit: int = 2000
+    max_lines_in_memory: int = 2048
+    max_messages_in_memory: int = 2048
+    max_nick_length: int = 25
+    muc_history_length: int = 50
+    notify_messages: bool = True
+    open_all_bookmarks: bool = False
+    password: str = ''
+    plugins_autoload: str = ''
+    plugins_conf_dir: str = ''
+    plugins_dir: str = ''
+    popup_time: int = 4
+    private_auto_response: str = ''
+    remote_fifo_path: str = './'
+    request_message_receipts: bool = True
+    rooms: str = ''
+    roster_group_sort: str = 'name'
+    roster_show_offline: bool = False
+    roster_sort: str = 'jid:show'
+    save_status: bool = True
+    self_ping_interval: int = 600
+    self_ping_timeout: int = 60
+    send_chat_states: bool = True
+    send_initial_presence: bool = True
+    send_os_info: bool = True
+    send_poezio_info: bool = True
+    send_time: bool = True
+    separate_history: bool = False
+    server: str = 'anon.jeproteste.info'
+    show_composing_tabs: str = 'direct'
+    show_inactive_tabs: bool = True
+    show_jid_in_conversations: bool = True
+    show_muc_jid: bool = False
+    show_roster_jids: bool = True
+    show_roster_subscriptions: str = ''
+    show_s2s_errors: bool = True
+    show_tab_names: bool = False
+    show_tab_numbers: bool = True
+    show_timestamps: bool = True
+    show_useless_separator: bool = True
+    status: str = ''
+    status_message: str = ''
+    synchronise_open_rooms: bool = True
+    theme: str = 'default'
+    themes_dir: str = ''
+    tmp_image_dir: str = ''
+    unique_prefix_tab_names: bool = False
+    use_bookmarks_method: str = ''
+    use_log: bool = True
+    use_remote_bookmarks: bool = True
+    user_list_sort: str = 'desc'
+    use_tab_nicks: bool = True
+    tls_verify_cert: bool = True
+    vertical_tab_list_size: int = 20
+    vertical_tab_list_sort: str = 'desc'
+    whitespace_interval: int = 300
+    words: tuple[str, ...] = ('poezio',)
+
+
+class PoezioTabSection(PoezioSection):
+
+    def __post_init__(self):
+        super().__post_init__()
+
+    # E2EE
+    encryption: str = ''
+    # Not necessary as the poezio config already has a password, but this one
+    # is for MUCs instead, so redefine it to make it clearer.
+    password: str = ''
+
 
 DEFAULT_CONFIG: ConfigDict = {
     'Poezio': {
@@ -166,6 +449,70 @@ DEFAULT_CONFIG: ConfigDict = {
 class PoezioConfigParser(RawConfigParser):
     def optionxform(self, value: Any) -> str:
         return str(value)
+
+
+def load_config(file_name: Path) -> PoezioConfigParser:
+    parser = PoezioConfigParser()
+    parser.read(file_name, encoding='utf-8')
+    return parser
+
+
+class Config2:
+    poezio: PoezioSection
+    vars: VarSection
+    bindings: VariableConfigSection
+    muc_colors: VariableConfigSection
+    _file_name: Path | None = None
+    official_sections = ('Poezio', 'var', 'bindings', 'muc_colors')
+
+    def __init__(self, file_name: Path | None = None) -> None:
+        self.poezio = PoezioSection()
+        self.vars = VarSection()
+        self.bindings = VariableConfigSection()
+        self.muc_colors = VariableConfigSection()
+        if file_name:
+            self._file_name = file_name.resolve()
+            self.load()
+
+    def load(self, file_name: Path | None = None):
+        if file_name:
+            self._file_name = file_name.resolve()
+        if self._file_name is not None:
+            cfg = load_config(self._file_name)
+        else:
+            cfg = None
+        errors = []
+        if cfg:
+            for section, obj in (
+                    ('Poezio', self.poezio), ('var', self.vars),
+                    ('bindings', self.bindings), ('muc_colors', self.muc_colors)
+            ):
+                if cfg.has_section(section):
+                    errors.extend(obj.from_section(cfg[section]))
+            # Duplicate the config for each tab
+            config_dict = asdict(self.poezio)
+            # Remove non-relevant fields
+            config_dict.pop('_tab_configs', None)
+            config_dict.pop('_overriden', None)
+            for section in cfg.sections():
+                if section in self.official_sections:
+                    continue
+                section_conf = PoezioTabSection(**config_dict)
+                section_conf.from_section(cfg[section])
+                self.poezio.add_tab_config(section, section_conf)
+
+    def to_dict(self) -> dict[str, list[str, str]]:
+        return_dict = {}
+        return_dict['Poezio'] = self.poezio.as_list()
+        return_dict['vars'] = self.vars.as_list()
+        return_dict['bindings'] = self.bindings.as_list()
+        return_dict['muc_colors'] = self.muc_colors.as_list()
+        for tabname in self.poezio.tabnames():
+            return_dict[tabname] = self.poezio.by_tabname(tabname).as_list()
+        return return_dict
+
+
+config2 = Config2(Path('1.cfg'))
 
 
 class Config:

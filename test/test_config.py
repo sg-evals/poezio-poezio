@@ -112,3 +112,4 @@ class TestTabNames(object):
         assert config_obj.get_by_tabname('test_int', JID('toto@toto.com'), fallback=False) == ''
 
 
+breakpoint()

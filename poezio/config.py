@@ -1014,11 +1014,11 @@ def create_global_config(filename: Path) -> None:
 def setup_logging(debug_file: str = '') -> None:
     "Change the logging config according to the cmdline options and config"
     global LOG_DIR
-    LOG_DIR = config.get('log_dir')
+    LOG_DIR = config.poezio.log_dir
     LOG_DIR = Path(LOG_DIR).expanduser() if LOG_DIR else xdg.DATA_HOME / 'logs'
     from copy import deepcopy
     logging_config = deepcopy(LOGGING_CONFIG)
-    if config.get('log_errors'):
+    if config.poezio.log_errors:
         try:
             LOG_DIR.mkdir(parents=True, exist_ok=True)
         except OSError:

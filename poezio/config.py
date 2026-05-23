@@ -36,12 +36,19 @@ T = TypeVar('T', bound='PoezioTabSection')
 
 @dataclass(slots=True)
 class ConfigSection(Generic[T]):
+    """
+    A generic config section.
+
+    TODO: move _tab_configs to the more specific PoezioConfig?
+    """
     _tab_configs: dict[str, T] = field(init=False)
 
     def __post_init__(self):
         self._tab_configs = {}
 
     def as_list(self) -> list[tuple[str, str]]:
+        """Return all the config options of this section, as a list of string
+        tuples"""
         raise NotImplementedError()
 
     def from_section(self, section: SectionProxy) -> list[str]:
@@ -91,27 +98,31 @@ class VariableConfigSection(ConfigSection):
 
 @dataclass(slots=True)
 class FixedConfigSection(ConfigSection):
-    # When setting an attribute on the root config, the overriden attribute
+    # When setting an attribute on the root config, the overridden attribute
     # is used in the children to avoid changing the values specifically set
     # in the children classes.
-    _overriden: set[str] = field(init=False)
+    _overridden: set[str] = field(init=False)
 
     def __post_init__(self):
         super().__post_init__()
-        self._overriden = set()
+        self._overridden = set()
 
-    def is_overriden(self, option: str) -> bool:
-        return option in self._overriden
+    def is_overridden(self, option: str) -> bool:
+        return option in self._overridden
 
     def as_list(self) -> list[tuple[str, str]]:
         return [
             (name, str(getattr(self, name)))
-            for name in self._overriden
+            for name in self._overridden
         ]
 
     def from_section(self, section: SectionProxy) -> list[str]:
+        """
+        Initialize the values for each attribute with the proper type, thanks
+        to the type of the default values.
+        """
         errors = []
-        overriden = set()
+        overridden = set()
         for option, value in section.items():
             try:
                 current = getattr(self, option)
@@ -131,9 +142,9 @@ class FixedConfigSection(ConfigSection):
                     converted = value
                 case tuple():
                     converted = tuple(i for i in value.split(':') if i)
-            overriden.add(option)
+            overridden.add(option)
             setattr(self, option, converted)
-        self._overriden = overriden
+        self._overridden = overridden
         return errors
 
     def set_option(self, option: str, value: Any) -> None:
@@ -146,10 +157,10 @@ class FixedConfigSection(ConfigSection):
             print('wrong type')
             return
         setattr(self, option, value)
-        self._overriden.add(option)
+        self._overridden.add(option)
 
         for config in self._tab_configs.values():
-            if config.is_overriden(option):
+            if config.is_overridden(option):
                 continue
             setattr(config, option, value)
 
@@ -157,10 +168,10 @@ class FixedConfigSection(ConfigSection):
         bare_obj = self.__class__()
         val = getattr(bare_obj, option)
         setattr(self, option, val)
-        if option in self._overriden:
-            self._overriden.remove(option)
+        if option in self._overridden:
+            self._overridden.remove(option)
         for config in self._tab_configs.values():
-            if config.is_overriden(option):
+            if config.is_overridden(option):
                 continue
             setattr(config, option, val)
 
@@ -305,6 +316,7 @@ class PoezioSection(FixedConfigSection):
 
 
 class PoezioTabSection(PoezioSection):
+    """A tab-specific section"""
 
     def __post_init__(self):
         super().__post_init__()
@@ -462,8 +474,9 @@ def load_config(file_name: Path) -> PoezioConfigParser:
 
 
 class Config2:
+    """Config objects holder"""
     poezio: PoezioSection
-    vars: VarSection
+    var: VarSection
     bindings: VariableConfigSection
     muc_colors: VariableConfigSection
     _file_name: Path | None = None
@@ -471,7 +484,7 @@ class Config2:
 
     def __init__(self, file_name: Path | None = None) -> None:
         self.poezio = PoezioSection()
-        self.vars = VarSection()
+        self.var = VarSection()
         self.bindings = VariableConfigSection()
         self.muc_colors = VariableConfigSection()
         if file_name:
@@ -488,7 +501,7 @@ class Config2:
         errors = []
         if cfg:
             for section, obj in (
-                    ('Poezio', self.poezio), ('var', self.vars),
+                    ('Poezio', self.poezio), ('var', self.var),
                     ('bindings', self.bindings), ('muc_colors', self.muc_colors)
             ):
                 if cfg.has_section(section):
@@ -497,7 +510,7 @@ class Config2:
             config_dict = asdict(self.poezio)
             # Remove non-relevant fields
             config_dict.pop('_tab_configs', None)
-            config_dict.pop('_overriden', None)
+            config_dict.pop('_overridden', None)
             for section in cfg.sections():
                 if section in self.official_sections:
                     continue
@@ -505,10 +518,10 @@ class Config2:
                 section_conf.from_section(cfg[section])
                 self.poezio.add_tab_config(section, section_conf)
 
-    def to_dict(self) -> dict[str, list[str, str]]:
+    def to_dict(self) -> dict[str, list[tuple[str, str]]]:
         return_dict = {}
         return_dict['Poezio'] = self.poezio.as_list()
-        return_dict['vars'] = self.vars.as_list()
+        return_dict['var'] = self.var.as_list()
         return_dict['bindings'] = self.bindings.as_list()
         return_dict['muc_colors'] = self.muc_colors.as_list()
         for tabname in self.poezio.tabnames():
@@ -940,9 +953,9 @@ def file_ok(filepath: Path) -> bool:
 
 
 def get_image_cache() -> Optional[Path]:
-    if not config.get('extract_inline_images'):
+    if not config.poezio.extract_inline_images:
         return None
-    tmp_dir = config.getstr('tmp_image_dir')
+    tmp_dir = config.poezio.tmp_image_dir
     if tmp_dir:
         return Path(tmp_dir)
     return xdg.CACHE_HOME / 'images'
@@ -1069,7 +1082,7 @@ LOGGING_CONFIG: LoggingConfig = {
 }
 
 # Global config object. Is setup for real in poezio.py
-#config = Config(Path('/dev/null'))
+# config = Config(Path('/dev/null'))
 config = config2
 
 # the global log dir

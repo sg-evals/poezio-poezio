@@ -145,7 +145,7 @@ class MucTab(ChatTab):
         # List of ignored users
         self.ignores: List[str] = []
         # Hide
-        hide = config.get_by_tabname("hide_exit_join", self.jid)
+        hide = config.poezio.by_tabname(self.jid).hide_exit_join
         if hide != "":
             self.set_hide_exit_join(hide)
         # keys
@@ -215,10 +215,10 @@ class MucTab(ChatTab):
             seconds = None
             if last_message is not None:
                 seconds = (datetime.now() - last_message.time).seconds
-        use_log = config.get_by_tabname('use_log', self.general_jid)
-        mam_sync = config.get_by_tabname('mam_sync', self.general_jid)
+        use_log = config.poezio.by_tabname(self.general_jid).use_log
+        mam_sync = config.poezio.by_tabname(self.general_jid).mam_sync
         if self.mam_filler is None and use_log and mam_sync:
-            limit = config.get_by_tabname('mam_sync_limit', self.jid)
+            limit = config.poezio.by_tabname(self.jid).mam_sync_limit
             end = datetime.now()
             self.mam_filler = MAMFiller(logger, self, limit, end=end)
         muc.join_groupchat(
@@ -239,8 +239,7 @@ class MucTab(ChatTab):
             char_quit = theme.CHAR_QUIT
             spec_col = dump_tuple(theme.COLOR_QUIT_CHAR)
 
-            if config.get_by_tabname('display_user_color_in_join_part',
-                                     self.general_jid):
+            if config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
                 color = dump_tuple(theme.COLOR_OWN_NICK)
             else:
                 color = "3"
@@ -462,8 +461,7 @@ class MucTab(ChatTab):
             if user:
                 user.change_color(color)
             config.set_and_save(nick, color, 'muc_colors')
-            nick_color_aliases = config.get_by_tabname('nick_color_aliases',
-                                                       self.jid)
+            nick_color_aliases = config.poezio.by_tabname(self.jid).nick_color_aliases
             if nick_color_aliases:
                 # if any user in the room has a nick which is an alias of the
                 # nick, update its color
@@ -488,7 +486,7 @@ class MucTab(ChatTab):
         self.send_composing_chat_state(empty_after)
 
     def get_nick(self) -> str:
-        if config.getbool('show_muc_jid'):
+        if config.poezio.show_muc_jid:
             return cast(str, self.jid)
         bookmark = self.core.bookmarks[self.jid]
         if bookmark is not None and bookmark.name:
@@ -508,19 +506,19 @@ class MucTab(ChatTab):
             self.state = 'disconnected'
         self.text_win.remove_line_separator()
         self.text_win.add_line_separator(self._text_buffer)
-        if config.get_by_tabname('send_chat_states', self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).send_chat_states:
             self.send_chat_state('inactive')
         self.check_scrolled()
 
     def on_gain_focus(self) -> None:
         self.state = 'current'
         if (self.text_win.built_lines and self.text_win.built_lines[-1] is None
-                and not config.getbool('show_useless_separator')):
+                and not config.poezio.show_useless_separator):
             self.text_win.remove_line_separator()
         curses.curs_set(1)
-        if self.joined and config.get_by_tabname(
-                'send_chat_states',
-                self.general_jid) and not self.input.get_text():
+        if (self.joined
+                and config.poezio.by_tabname(self.general_jid).send_chat_states
+                and not self.input.get_text()):
             self.send_chat_state('active')
 
     def handle_retract(self, msg: SMessage) -> None:
@@ -610,7 +608,7 @@ class MucTab(ChatTab):
         await self.core.events.trigger_async('muc_msg', message, self)
         if 'reactions' in message:
             self.handle_reactions(message)
-        use_xhtml = config.get_by_tabname('enable_xhtml_im', room_from)
+        use_xhtml = config.poezio.by_tabname(room_from).enable_xhtml_im
         tmp_dir = get_image_cache()
         body = xhtml.get_body_from_message_stanza(
             message, use_xhtml=use_xhtml, extract_images_to=tmp_dir)
@@ -660,8 +658,7 @@ class MucTab(ChatTab):
         Returns true if a message was actually corrected.
         """
         replaced_id = message.message['replace']['id']
-        if replaced_id != '' and config.get_by_tabname(
-                'group_corrections', JID(message.room_from)):
+        if replaced_id != '' and config.poezio.by_tabname(message.room_from).group_corrections:
             try:
                 delayed_date = message.date or datetime.now()
                 modify_hl = self.modify_message(
@@ -818,8 +815,7 @@ class MucTab(ChatTab):
         theme = get_theme()
         new_user.color = theme.COLOR_OWN_NICK
 
-        if config.get_by_tabname('display_user_color_in_join_part',
-                                 self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
             color = dump_tuple(new_user.color)
         else:
             color = "3"
@@ -863,7 +859,7 @@ class MucTab(ChatTab):
                 ),
             )
         self.core.register_task(LogLoader(
-            logger, self, config.get_by_tabname('use_log', self.general_jid)
+            logger, self, config.poezio.by_tabname(self.general_jid).use_log,
         ).tab_open())
 
     def handle_presence_joined(self, presence: Presence, status_codes: Set[int]) -> None:
@@ -970,8 +966,7 @@ class MucTab(ChatTab):
         """
         user = User.from_presence_and_color(pres, color)
         bisect.insort_left(self.users, user)
-        if config.get_by_tabname('display_user_color_in_join_part',
-                                 self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
             color = dump_tuple(user.color)
         else:
             color = "3"
@@ -1021,8 +1016,7 @@ class MucTab(ChatTab):
         self.users.remove(user)
         bisect.insort_left(self.users, user)
 
-        if config.get_by_tabname('display_user_color_in_join_part',
-                                 self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
             color = dump_tuple(user.color)
             old_color = dump_tuple(old_color_tuple)
         else:
@@ -1078,9 +1072,8 @@ class MucTab(ChatTab):
             self.disconnect()
             self.refresh_tab_win()
             self.core.tabs.current_tab.refresh_input()
-            if config.get_by_tabname('autorejoin', self.general_jid):
-                delay = config.get_by_tabname('autorejoin_delay',
-                                              self.general_jid)
+            if config.poezio.by_tabname(self.general_jid).autorejoin:
+                delay = config.poezio.by_tabname(self.general_jid).autorejoin_delay
                 delay = common.parse_str_to_secs(delay)
                 if delay <= 0:
                     muc.join_groupchat(self.core, self.jid, self.own_nick)
@@ -1091,8 +1084,7 @@ class MucTab(ChatTab):
                                                   self.own_nick))
 
         else:
-            if config.get_by_tabname('display_user_color_in_join_part',
-                                     self.general_jid):
+            if config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
                 color = dump_tuple(user.color)
             else:
                 color = "3"
@@ -1158,9 +1150,8 @@ class MucTab(ChatTab):
             self.refresh_tab_win()
             self.core.tabs.current_tab.refresh_input()
             # try to auto-rejoin
-            if config.get_by_tabname('autorejoin', self.general_jid):
-                delay = config.get_by_tabname('autorejoin_delay',
-                                              self.general_jid)
+            if config.poezio.by_tabname(self.general_jid).autorejoin:
+                delay = config.poezio.by_tabname(self.general_jid).autorejoin_delay
                 delay = common.parse_str_to_secs(delay)
                 if delay <= 0:
                     muc.join_groupchat(self.core, self.jid, self.own_nick)
@@ -1170,8 +1161,7 @@ class MucTab(ChatTab):
                                                   self.core, self.jid,
                                                   self.own_nick))
         else:
-            if config.get_by_tabname('display_user_color_in_join_part',
-                                     self.general_jid):
+            if config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
                 color = dump_tuple(user.color)
             else:
                 color = "3"
@@ -1223,8 +1213,7 @@ class MucTab(ChatTab):
             self.core.disable_private_tabs(from_room.bare)
             self.refresh_tab_win()
 
-        if config.get_by_tabname('display_user_color_in_join_part',
-                                 self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
             color = dump_tuple(user.color)
         else:
             color = "3"
@@ -1275,8 +1264,7 @@ class MucTab(ChatTab):
         # build the message
         display_message = False  # flag to know if something significant enough
         # to be displayed has changed
-        if config.get_by_tabname('display_user_color_in_join_part',
-                                 self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
             color = dump_tuple(user.color)
         else:
             color = "3"
@@ -1312,8 +1300,7 @@ class MucTab(ChatTab):
         if not display_message:
             return
         msg = msg[:-2]  # remove the last ", "
-        hide_status_change = config.get_by_tabname('hide_status_change',
-                                                   self.general_jid)
+        hide_status_change = config.poezio.by_tabname(self.general_jid).hide_status_change
         if hide_status_change < -1:
             hide_status_change = -1
         if ((hide_status_change == -1
@@ -1373,7 +1360,7 @@ class MucTab(ChatTab):
             return
         if message.user:
             message.user.set_last_talked(message.time)
-        if (config.get_by_tabname('notify_messages', self.jid)
+        if (config.poezio.by_tabname(self.jid).notify_messages
                 and self.state != 'current'):
             if message.nickname != self.own_nick and not message.history:
                 self.state = 'message'
@@ -1422,10 +1409,8 @@ class MucTab(ChatTab):
         """
         Enable the ping event.
         """
-        timeout = config.get_by_tabname("self_ping_timeout", self.general_jid)
-        interval = int(
-            config.get_by_tabname("self_ping_interval", self.general_jid)
-        )
+        timeout = config.poezio.by_tabname(self.general_jid).self_ping_timeout
+        interval = config.poezio.by_tabname(self.general_jid).self_ping_interval
         self.disable_self_ping_event()
         if interval <= 0:  # use 0 or some negative value to disable it
             return
@@ -1478,8 +1463,7 @@ class MucTab(ChatTab):
         color = config.getstr(nick, section='muc_colors')
         if color != '':
             return color
-        nick_color_aliases = config.get_by_tabname('nick_color_aliases',
-                                                   self.jid)
+        nick_color_aliases = config.poezio.by_tabname(self.jid).nick_color_aliases
         if nick_color_aliases:
             nick_alias = re.sub('^_*(.*?)_*$', '\\1', nick)
             color = config.getstr(nick_alias, section='muc_colors')
@@ -1528,7 +1512,7 @@ class MucTab(ChatTab):
         Resize the whole window. i.e. all its sub-windows
         """
         self.need_resize = False
-        if config.getbool('hide_user_list') or self.size.tab_degrade_x:
+        if config.poezio.hide_user_list or self.size.tab_degrade_x:
             text_width = self.width
         else:
             text_width = (self.width // 10) * 9
@@ -1563,7 +1547,7 @@ class MucTab(ChatTab):
         if self.need_resize:
             self.resize()
         log.debug('  TAB   Refresh: %s', self.__class__.__name__)
-        if config.getbool('hide_user_list') or self.size.tab_degrade_x:
+        if config.poezio.hide_user_list or self.size.tab_degrade_x:
             display_user_list = False
         else:
             display_user_list = True
@@ -1585,7 +1569,7 @@ class MucTab(ChatTab):
     def on_info_win_size_changed(self) -> None:
         if self.core.information_win_size >= self.height - 3:
             return
-        if config.getbool("hide_user_list"):
+        if config.poezio.hide_user_list:
             text_width = self.width
         else:
             text_width = (self.width // 10) * 9
@@ -1609,10 +1593,7 @@ class MucTab(ChatTab):
         # Don't highlight on info message or our own messages
         if not nickname or nickname == self.own_nick:
             return False
-        highlight_on = config.get_by_tabname(
-            'highlight_on',
-            self.general_jid,
-        ).split(':')
+        highlight_on = config.poezio.by_tabname(self.general_jid).highlight_on
         highlighted = False
         if not history:
             if build_highlight_regex(self.own_nick).search(txt):
@@ -1633,9 +1614,9 @@ class MucTab(ChatTab):
         if highlighted and self.joined and not corrected:
             if self.state != 'current':
                 self.state = 'highlight'
-            beep_on = config.getstr('beep_on').split()
+            beep_on = config.poezio.beep_on
             if 'highlight' in beep_on and 'message' not in beep_on:
-                if not config.get_by_tabname('disable_beep', self.jid):
+                if not config.poezio.by_tabname(self.jid).disable_beep:
                     curses.beep()
             return True
         return False
@@ -2020,7 +2001,7 @@ class MucTab(ChatTab):
             msg.enable('html')
             msg['html']['body'] = xhtml.poezio_colors_to_html(msg['body'])
             msg['body'] = xhtml.clean_text(msg['body'])
-        if config.get_by_tabname('send_chat_states', self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).send_chat_states:
             if chatstate == 'inactive':
                 self.send_chat_state(chatstate, always_send=True)
             else:
@@ -2130,7 +2111,7 @@ class MucTab(ChatTab):
         for user in sorted(self.users, key=compare_users_last_talked, reverse=True):
             if user.nick != self.own_nick:
                 word_list.append(user.nick)
-        after = config.getstr('after_completion') + ' '
+        after = config.poezio.after_completion + ' '
         input_pos = self.input.pos
         text_before = self.input.get_text()[:input_pos]
         if (' ' not in text_before and '\n' not in text_before) or (
@@ -2138,7 +2119,7 @@ class MucTab(ChatTab):
                 self.input.get_text()[:input_pos] == self.input.last_completion + after):
             add_after = after
         else:
-            if not config.getbool('add_space_after_completion'):
+            if not config.poezio.add_space_after_completion:
                 add_after = ''
             else:
                 add_after = ' '
@@ -2175,7 +2156,7 @@ class MucTab(ChatTab):
         """Completion for /nick"""
         nicks_list = [
             os.environ.get('USER'),
-            config.getstr('default_nick'),
+            config.poezio.default_nick,
             self.core.get_bookmark_nickname(self.jid.bare)
         ]
         nicks = [i for i in nicks_list if i]

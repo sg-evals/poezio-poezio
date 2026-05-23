@@ -120,7 +120,7 @@ class TextBuffer:
 
         self.filtered_instances = tuple()
         if messages_nb_limit is None:
-            messages_nb_limit = config.getint('max_messages_in_memory')
+            messages_nb_limit = config.poezio.max_messages_in_memory
         self._messages_nb_limit: int = messages_nb_limit
         # Message objects
         self.messages: List[BaseMessage] = []
@@ -303,8 +303,8 @@ class TextBuffer:
             return 0
 
         ret_val = 0
-        show_timestamps = config.getbool('show_timestamps')
-        nick_size = config.getbool('max_nick_length')
+        show_timestamps = config.poezio.show_timestamps
+        nick_size = config.poezio.max_nick_length
         for window in self._windows:  # make the associated windows
             # build the lines from the new message
             nb = window.build_new_message(

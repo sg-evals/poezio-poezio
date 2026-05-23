@@ -422,7 +422,7 @@ class CommandCore:
         if len(args) == 2:
             password = args[1]
         else:
-            password = config.get_by_tabname('password', JID(room), fallback=False)
+            password = config.poezio.by_tabname(JID(room)).password
 
         if room in self.core.pending_invites:
             del self.core.pending_invites[room]
@@ -442,9 +442,8 @@ class CommandCore:
                 tab.password = password
                 tab.join()
 
-        if config.getbool('synchronise_open_rooms') and room not in self.core.bookmarks:
-            method = 'remote' if config.getbool(
-                'use_remote_bookmarks') else 'local'
+        if config.poezio.synchronise_open_rooms and room not in self.core.bookmarks:
+            method = 'remote' if config.poezio.use_remote_bookmarks else 'local'
             await self._add_bookmark(
                 room=room,
                 nick=nick if not config_nick else None,
@@ -507,7 +506,7 @@ class CommandCore:
             room, nick = tmp_room, tmp_nick
             password = args[2] if len(args) > 2 else None
 
-        method = 'remote' if config.getbool('use_remote_bookmarks') else 'local'
+        method = 'remote' if config.poezio.use_remote_bookmarks else 'local'
         autojoin = (method == 'local' or
                     (len(args) > 1 and args[1].lower() == 'true'))
 

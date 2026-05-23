@@ -635,7 +635,7 @@ class HistoryInput(Input):
         self.current_completed = ''
         self.key_func['^R'] = self.toggle_search
         self.search = False
-        if config.getbool('separate_history'):
+        if config.poezio.separate_history:
             self.history: List[str] = []
         else:
             self.history = self.__class__.global_history

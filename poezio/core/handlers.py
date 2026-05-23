@@ -101,7 +101,7 @@ class HandlerCore:
             rostertab.check_saslexternal(features)
             rostertab.check_blocking(features)
         self.core.check_blocking(features)
-        if (config.getbool('enable_carbons')
+        if (config.poezio.enable_carbons
                 and 'urn:xmpp:carbons:2' in features):
             self.core.xmpp.plugin['xep_0280'].enable()
         await self.core.check_bookmark_storage(features)
@@ -240,7 +240,7 @@ class HandlerCore:
         if password:
             msg += ". The password is \"%s\"." % password
         self.core.information(msg, 'Info')
-        if 'invite' in config.getstr('beep_on').split():
+        if 'invite' in config.poezio.beep_on:
             curses.beep()
         logger.log_roster_change(inviter.full, 'invited you to %s' % jid.full)
         self.core.pending_invites[jid.bare] = inviter.full
@@ -274,7 +274,7 @@ class HandlerCore:
             msg += "\nreason: %s" % reason
 
         self.core.information(msg, 'Info')
-        if 'invite' in config.getstr('beep_on').split():
+        if 'invite' in config.poezio.beep_on:
             curses.beep()
 
         self.core.pending_invites[room.bare] = inviter.full
@@ -403,8 +403,7 @@ class HandlerCore:
         if conversation and 'reactions' in message:
             conversation.handle_reactions(message)
 
-        use_xhtml = config.get_by_tabname('enable_xhtml_im',
-                                          message['from'].bare)
+        use_xhtml = config.poezio.by_tabname(message['from'].bare).enable_xhtml_im
         tmp_dir = get_image_cache()
         if not xhtml.get_body_from_message_stanza(
                 message, use_xhtml=use_xhtml, extract_images_to=tmp_dir):
@@ -424,8 +423,8 @@ class HandlerCore:
         else:
             await conversation.handle_message(message)
 
-        if not own and 'private' in config.getstr('beep_on').split():
-            if not config.get_by_tabname('disable_beep', conv_jid.bare):
+        if not own and 'private' in config.poezio.beep_on:
+            if not config.poezio.by_tabname(conv_jid.bare).disable_beep:
                 curses.beep()
         if self.core.tabs.current_tab is not conversation:
             if not own:
@@ -568,8 +567,8 @@ class HandlerCore:
                 self.core.xmpp, room_from, self.core.own_nick, msg='')
             return
         valid_message = await tab.handle_message(message)
-        if valid_message and 'message' in config.getstr('beep_on').split():
-            if (not config.get_by_tabname('disable_beep', room_from)
+        if valid_message and 'message' in config.poezio.beep_on:
+            if (not config.poezio.by_tabname('room_from').disable_beep
                     and self.core.own_nick != message['from'].resource):
                 curses.beep()
 
@@ -590,20 +589,17 @@ class HandlerCore:
             return
 
         room_from = jid.bare
-        use_xhtml = config.get_by_tabname(
-            'enable_xhtml_im',
-            jid.bare
-        )
+        use_xhtml = config.poezio.by_tabname(jid.bare).enable_xhtml_im
         tmp_dir = get_image_cache()
         body = xhtml.get_body_from_message_stanza(
             message, use_xhtml=use_xhtml, extract_images_to=tmp_dir)
         tab = self.core.tabs.by_name_and_class(
             jid.full,
             tabs.PrivateTab)  # get the tab with the private conversation
-        ignore = config.get_by_tabname('ignore_private', room_from)
+        ignore = config.poezio.by_tabname(room_from).ignore_private
         if ignore and not sent:
             await self.core.events.trigger_async('ignored_private', message, tab)
-            msg = config.get_by_tabname('private_auto_response', room_from)
+            msg = config.poezio.by_tabname(room_from).private_auto_response
             if msg and body:
                 self.core.xmpp.send_message(
                     mto=jid.full, mbody=msg, mtype='chat')
@@ -627,8 +623,8 @@ class HandlerCore:
         else:
             await tab.handle_message(message)
 
-        if not sent and 'private' in config.getstr('beep_on').split():
-            if not config.get_by_tabname('disable_beep', jid.full):
+        if not sent and 'private' in config.poezio.beep_on:
+            if not config.poezio.by_tabname(jid.full).disable_beep:
                 curses.beep()
         if tab is self.core.tabs.current_tab:
             self.core.refresh_window()
@@ -1003,7 +999,7 @@ class HandlerCore:
         """
         When we are disconnected from remote server
         """
-        if 'disconnect' in config.getstr('beep_on').split():
+        if 'disconnect' in config.poezio.beep_on:
             curses.beep()
         # Stop the ping plugin. It would try to send stanza on regular basis
         self.core.xmpp.plugin['xep_0199'].disable_keepalive()
@@ -1012,8 +1008,7 @@ class HandlerCore:
             "Disconnected from server%s." % (event and ": %s" % event or ""),
             msg_typ,
         )
-        if self.core.legitimate_disconnect or not config.getbool(
-                'auto_reconnect'):
+        if self.core.legitimate_disconnect or not config.poezio.auto_reconnect:
             return
         if (self.core.last_stream_error
                 and self.core.last_stream_error[1]['condition'] in (
@@ -1077,7 +1072,7 @@ class HandlerCore:
             self.core.xmpp.get_roster()
             roster.update_contact_groups(self.core.xmpp.boundjid.bare)
             # send initial presence
-            if config.getbool('send_initial_presence'):
+            if config.poezio.send_initial_presence:
                 pres = self.core.xmpp.make_presence()
                 pres['show'] = self.core.status.show
                 pres['status'] = self.core.status.message
@@ -1087,7 +1082,7 @@ class HandlerCore:
         # join all the available bookmarks. As of yet, this is just the local ones
         self.core.join_initial_rooms(self.core.bookmarks.local())
 
-        if config.getbool('enable_user_nick'):
+        if config.poezio.enable_user_nick:
             self.core.xmpp.plugin['xep_0172'].publish_nick(
                 nick=self.core.own_nick, callback=dumb_callback)
         self.core.register_task(self.core.xmpp.plugin['xep_0115'].update_caps())
@@ -1383,9 +1378,9 @@ class HandlerCore:
         """
         Check the server certificate using the slixmpp ssl_cert event
         """
-        if config.getbool('ignore_certificate'):
+        if config.poezio.ignore_certificate:
             return
-        cert = config.getstr('certificate')
+        cert = config.poezio.certificate
         # update the cert representation when it uses the old one
         if cert and ':' not in cert:
             cert = ':'.join(
@@ -1537,7 +1532,7 @@ def _composing_tab_state(tab: tabs.Tab, state: str) -> None:
     else:
         return  # should not happen
 
-    show_str = config.getstr('show_composing_tabs').lower()
+    show_str = config.poezio.show_composing_tabs.lower()
     show = show_str in values
 
     if tab.state != 'composing' and state == 'composing':

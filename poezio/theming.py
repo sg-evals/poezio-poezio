@@ -527,7 +527,7 @@ def update_themes_dir(option: str | None = None,
         load_path.append(default_dir)
 
     # import from the user-defined prefs
-    themes_dir_str = config.getstr('themes_dir')
+    themes_dir_str = config.poezio.themes_dir
     themes_dir = Path(themes_dir_str).expanduser(
     ) if themes_dir_str else xdg.DATA_HOME / 'themes'
     try:
@@ -573,7 +573,7 @@ def prepare_ccolor_palette(theme: Theme) -> None:
 
 
 def reload_theme() -> str | None:
-    theme_name = config.getstr('theme')
+    theme_name = config.poezio.theme
     global theme
     if theme_name == 'default' or not theme_name.strip():
         theme = Theme()

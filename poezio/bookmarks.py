@@ -167,7 +167,7 @@ class Bookmark:
 class BookmarkList:
     def __init__(self) -> None:
         self.bookmarks: list[Bookmark] = []
-        preferred = config.getstr('use_bookmarks_method').lower()
+        preferred = config.poezio.use_bookmarks_method.lower()
         if preferred not in ('pep', 'privatexml'):
             preferred = 'privatexml'
         self.preferred = preferred
@@ -249,7 +249,7 @@ class BookmarkList:
     async def save(self, xmpp: Connection, core=None) -> Iq | None:
         """Save all the bookmarks."""
         self.save_local()
-        if config.getbool('use_remote_bookmarks'):
+        if config.poezio.use_remote_bookmarks:
             try:
                 result = await self.save_remote(xmpp)
             except (IqError, IqTimeout):
@@ -298,7 +298,7 @@ class BookmarkList:
 
     def get_local(self) -> None:
         """Add the locally stored bookmarks to the list."""
-        rooms = config.getlist('rooms')
+        rooms = config.poezio.rooms
         if not rooms:
             return
         for room in rooms:
@@ -312,8 +312,7 @@ class BookmarkList:
                 nick = jid.resource
             else:
                 nick = None
-            passwd = config.get_by_tabname(
-                'password', JID(jid.bare), fallback=False) or None
+            passwd = config.poezio.by_tabname(jid.bare).password or None
             b = Bookmark(
                 jid.bare,
                 jid.user,

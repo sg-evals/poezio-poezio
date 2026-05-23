@@ -46,24 +46,24 @@ class Connection(slixmpp.ClientXMPP):
     core: 'Core | None'
 
     def __init__(self, custom_version: str = '') -> None:
-        keyfile = config.getstr('keyfile')
-        certfile = config.getstr('certfile')
+        keyfile = config.poezio.keyfile
+        certfile = config.poezio.certfile
 
-        device_id = config.getstr('device_id')
+        device_id = config.poezio.device_id
         if not device_id:
             rng = random.SystemRandom()
             device_id = base64.urlsafe_b64encode(
                 rng.getrandbits(24).to_bytes(3, 'little')).decode('ascii')
             config.set_and_save('device_id', device_id)
 
-        if config.getstr('jid'):
+        if config.poezio.jid:
             # Field used to know if we are anonymous or not.
             # many features will be handled differently
             # depending on this setting
             self.anon = False
-            jid_str = config.getstr('jid')
-            password = config.getstr('password')
-            eval_password = config.getstr('eval_password')
+            jid_str = config.poezio.jid
+            password = config.poezio.password
+            eval_password = config.poezio.eval_password
             if not password and not eval_password and not (keyfile
                                                            and certfile):
                 password = getpass.getpass()
@@ -89,7 +89,7 @@ class Connection(slixmpp.ClientXMPP):
                     password = ''
         else:  # anonymous auth
             self.anon = True
-            jid_str = config.getstr('server')
+            jid_str = config.poezio.server
             password = ''
         try:
             jid = JID(jid_str)
@@ -101,9 +101,9 @@ class Connection(slixmpp.ClientXMPP):
             device_id) if jid.resource else 'poezio-%s' % device_id
         # TODO: use the system language
         slixmpp.ClientXMPP.__init__(
-            self, jid, password or '', lang=config.getstr('lang'))
+            self, jid, password or '', lang=config.poezio.lang)
 
-        force_encryption = config.getbool('force_encryption')
+        force_encryption = config.poezio.force_encryption
         if force_encryption:
             self['feature_mechanisms'].unencrypted_plain = False
             self['feature_mechanisms'].unencrypted_digest = False
@@ -120,18 +120,16 @@ class Connection(slixmpp.ClientXMPP):
                 'certfile is present in configuration file without keyfile')
 
         self.core = None
-        self.auto_reconnect = config.getbool('auto_reconnect')
+        self.auto_reconnect = config.poezio.auto_reconnect
         self.auto_authorize = None
         # prosody defaults, lowest is AES128-SHA, it should be a minimum
         # for anything that came out after 2002
-        self.ciphers = config.getstr(
-            'ciphers', 'HIGH+kEDH:HIGH+kEECDH:HIGH:!PSK'
-            ':!SRP:!3DES:!aNULL')
+        self.ciphers = config.poezio.ciphers
         self.ca_certs = None
-        ca_certs = config.getlist('ca_cert_path')
+        ca_certs = config.poezio.ca_cert_path
         if ca_certs and ca_certs != ['']:
-            self.ca_certs = list(map(Path, config.getlist('ca_cert_path')))
-        interval = config.getint('whitespace_interval')
+            self.ca_certs = list(map(Path, config.poezio.ca_cert_path))
+        interval = config.poezio.whitespace_interval
         if int(interval) > 0:
             self.whitespace_keepalive_interval = int(interval)
         else:
@@ -178,21 +176,20 @@ class Connection(slixmpp.ClientXMPP):
             fixes._filter_add_receipt_request,
         )
         self.register_plugin('xep_0184')
-        self.plugin['xep_0184'].auto_ack = config.getbool('ack_message_receipts')
-        self.plugin['xep_0184'].auto_request = config.getbool(
-            'request_message_receipts')
+        self.plugin['xep_0184'].auto_ack = config.poezio.ack_message_receipts
+        self.plugin['xep_0184'].auto_request = config.poezio.request_message_receipts
 
         self.register_plugin('xep_0191')
-        if config.getbool('enable_smacks'):
+        if config.poezio.enable_smacks:
             self.register_plugin('xep_0198')
         self.register_plugin('xep_0199')
 
-        if config.getbool('enable_user_nick'):
+        if config.poezio.enable_user_nick:
             self.register_plugin('xep_0172')
 
-        if config.getbool('send_poezio_info'):
+        if config.poezio.send_poezio_info:
             info = {'name': 'poezio', 'version': custom_version}
-            if config.getbool('send_os_info'):
+            if config.poezio.send_os_info:
                 info['os'] = common.get_os_info()
             self.plugin['xep_0030'].set_identities(identities={('client',
                                                                 'console',
@@ -204,7 +201,7 @@ class Connection(slixmpp.ClientXMPP):
                                                                 'console',
                                                                 None, '')})
         self.register_plugin('xep_0092', pconfig=info)
-        if config.getbool('send_time'):
+        if config.poezio.send_time:
             self.register_plugin('xep_0202')
         self.register_plugin('xep_0203')
         self.register_plugin('xep_0224')
@@ -244,8 +241,8 @@ class Connection(slixmpp.ClientXMPP):
             # Happens when we change the value with /set while we are not
             # connected. Do nothing in that case
             return
-        ping_interval = config.getint('connection_check_interval')
-        timeout_delay = config.getint('connection_timeout_delay')
+        ping_interval = config.poezio.connection_check_interval
+        timeout_delay = config.poezio.connection_timeout_delay
         if timeout_delay <= 0:
             # We help the stupid user (with a delay of 0, poezio will try to
             # reconnect immediately because the timeout is immediately
@@ -265,7 +262,7 @@ class Connection(slixmpp.ClientXMPP):
         (e.g. when testing on localhost)
         """
         ctx = super().get_ssl_context()
-        verify = config.getbool('tls_verify_cert')
+        verify = config.poezio.tls_verify_cert
         if not verify:
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
@@ -275,8 +272,8 @@ class Connection(slixmpp.ClientXMPP):
         """
         Connect and process events.
         """
-        custom_host = config.getstr('custom_host')
-        custom_port = config.get('custom_port', 5222)
+        custom_host = config.poezio.custom_host
+        custom_port = config.poezio.custom_port
         if custom_port == -1:
             custom_port = 5222
         if custom_host:

@@ -82,7 +82,7 @@ def main() -> None:
     from poezio.args import run_cmdline_args
     options, firstrun = run_cmdline_args()
     from poezio import config
-    config.create_global_config(options.filename)
+    # config.create_global_config(options.filename)
     config.setup_logging(options.debug)
 
     import logging

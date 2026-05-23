@@ -196,7 +196,7 @@ class Logger:
         :param open_fd: if the file should be opened after creating the dir
         :returns: the opened fd or None
         """
-        if not config.get_by_tabname('use_log', JID(jid)):
+        if not config.poezio.by_tabname(jid).use_log:
             return None
         # POSIX filesystems don't support / in filename, so we replace it with a backslash
         jid = str(jid).replace('/', '\\')
@@ -226,7 +226,7 @@ class Logger:
         :param msg: Message to log
         :returns: True if no error was encountered
         """
-        if not config.get_by_tabname('use_log', JID(jid)):
+        if not config.poezio.by_tabname(jid).use_log:
             return True
         if not isinstance(msg, LoggableTrait):
             return True
@@ -291,7 +291,7 @@ class Logger:
         :param message: message to log
         :returns: True if no error happened
         """
-        if not config.get_by_tabname('use_log', JID(jid)):
+        if not config.poezio.by_tabname(jid).use_log:
             return True
         self._check_and_create_log_dir('', open_fd=False)
         filename = self.log_dir / 'roster.log'

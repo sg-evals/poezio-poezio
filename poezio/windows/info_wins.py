@@ -190,7 +190,7 @@ class ConversationInfoWin(InfoWin):
         # resource can now be a Resource: user is in the roster and online
         # or resource is None: user is in the roster but offline
         self._win.erase()
-        if config.getbool('show_jid_in_conversations'):
+        if config.poezio.show_jid_in_conversations:
             self.write_contact_jid(jid)
         self.write_contact_information(contact)
         self.write_resource_information(resource)
@@ -236,7 +236,7 @@ class ConversationInfoWin(InfoWin):
         theme = get_theme()
         color = to_curses_attr(theme.COLOR_INFORMATION_BAR)
         name_color: int | TextStyle
-        if config.get('autocolor_tab_names') and contact is not None:
+        if config.poezio.autocolor_tab_names and contact is not None:
             name_color = (
                 ccg_text_to_color(theme.ccg_palette, str(contact.bare_jid)),
                 -1,
@@ -259,7 +259,7 @@ class ConversationInfoWin(InfoWin):
         theme = get_theme()
         color: int = to_curses_attr(theme.COLOR_INFORMATION_BAR)
         name_color: TextStyle
-        if config.get('autocolor_tab_names'):
+        if config.poezio.autocolor_tab_names:
             name_color = (
                 ccg_text_to_color(theme.ccg_palette, str(jid)),
                 -1,
@@ -344,7 +344,7 @@ class MucInfoWin(InfoWin):
         color = to_curses_attr(theme.COLOR_INFORMATION_BAR)
         label_color: TextStyle = theme.COLOR_GROUPCHAT_NAME
 
-        if config.get('autocolor_tab_names'):
+        if config.poezio.autocolor_tab_names:
             label_color = ccg_text_to_color(
                 theme.ccg_palette,
                 room.jid.bare,

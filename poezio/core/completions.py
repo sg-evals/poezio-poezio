@@ -86,7 +86,7 @@ class CompletionCore:
 
     def theme(self, the_input: 'Input') -> Completion | None:
         """ Completion for /theme"""
-        themes_dir_str = config.getstr('themes_dir')
+        themes_dir_str = config.poezio.themes_dir
         themes_dir = Path(themes_dir_str).expanduser(
         ) if themes_dir_str else xdg.DATA_HOME / 'themes'
         try:
@@ -239,7 +239,7 @@ class CompletionCore:
         nicks = [tab.own_nick] if tab else []
         default = os.environ.get('USER') if os.environ.get(
             'USER') else 'poezio'
-        nick = config.getstr('default_nick') or ''
+        nick = config.poezio.default_nick or ''
         if not nick:
             if default and default not in nicks:
                 nicks.append(default)
@@ -473,7 +473,7 @@ class CompletionCore:
         nicks = [tab.own_nick] if tab else []
         default = os.environ.get('USER') if os.environ.get(
             'USER') else 'poezio'
-        nick = config.getstr('default_nick')
+        nick = config.poezio.default_nick
         if not nick:
             if default and default not in nicks:
                 nicks.append(default)

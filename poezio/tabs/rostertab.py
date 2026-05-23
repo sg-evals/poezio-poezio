@@ -532,7 +532,7 @@ class RosterInfoTab(DefaultHelpTab):
                 args[0]
             )
             self.information('Password updated', 'Account')
-            if config.getstr('password'):
+            if config.poezio.password:
                 config.silent_set('password', args[0])
         except (IqError, IqTimeout):
             self.information(

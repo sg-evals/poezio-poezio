@@ -37,12 +37,12 @@ class GlobalInfoBar(Win):
         self.addstr(0, 0, "[",
                     to_curses_attr(theme.COLOR_INFORMATION_BAR))
 
-        show_names = config.getbool('show_tab_names')
-        show_nums = config.getbool('show_tab_numbers')
-        use_nicks = config.getbool('use_tab_nicks')
-        show_inactive = config.getbool('show_inactive_tabs')
-        unique_prefix_tab_names = config.getbool('unique_prefix_tab_names')
-        autocolor_tab_names = config.getbool('autocolor_tab_names')
+        show_names = config.poezio.show_tab_names
+        show_nums = config.poezio.show_tab_numbers
+        use_nicks = config.poezio.use_tab_nicks
+        show_inactive = config.poezio.show_inactive_tabs
+        unique_prefix_tab_names = config.poezio.unique_prefix_tab_names
+        autocolor_tab_names = config.poezio.autocolor_tab_names
 
         if unique_prefix_tab_names:
             unique_prefixes: List[Optional[str]] = [None] * len(self.core.tabs)
@@ -139,7 +139,7 @@ class VerticalGlobalInfoBar(Win):
         self._win.erase()
         sorted_tabs = [tab for tab in self.core.tabs if tab]
         theme = get_theme()
-        if not config.getbool('show_inactive_tabs'):
+        if not config.poezio.show_inactive_tabs:
             sorted_tabs = [
                 tab for tab in sorted_tabs
                 if (
@@ -148,7 +148,7 @@ class VerticalGlobalInfoBar(Win):
                 )
             ]
         nb_tabs = len(sorted_tabs)
-        use_nicks = config.getbool('use_tab_nicks')
+        use_nicks = config.poezio.use_tab_nicks
         if nb_tabs >= height:
             # TODO: As sorted_tabs filters out gap tabs this ensures pos is
             # always set, preventing UnboundLocalError. Now is this how this
@@ -165,7 +165,7 @@ class VerticalGlobalInfoBar(Win):
                 sorted_tabs = sorted_tabs[-height:]
             else:
                 sorted_tabs = sorted_tabs[pos - height // 2:pos + height // 2]
-        asc_sort = (config.getstr('vertical_tab_list_sort') == 'asc')
+        asc_sort = (config.poezio.vertical_tab_list_sort == 'asc')
         for y, tab in enumerate(sorted_tabs):
             color = tab.vertical_color
             if asc_sort:

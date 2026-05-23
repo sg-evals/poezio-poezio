@@ -170,7 +170,7 @@ class Tab:
         Returns 1 or 0, depending on if we are using the vertical tab list
         or not.
         """
-        if config.getbool('enable_vertical_tab_list'):
+        if config.poezio.enable_vertical_tab_list:
             return 0
         return 1
 
@@ -368,7 +368,7 @@ class Tab:
             return False
 
     def refresh_tab_win(self) -> None:
-        if config.getbool('enable_vertical_tab_list'):
+        if config.poezio.enable_vertical_tab_list:
             left_tab_win = self.core.left_tab_win
             if left_tab_win and not self.size.core_degrade_x:
                 left_tab_win.refresh()
@@ -678,7 +678,7 @@ class ChatTab(Tab):
             for word in txt.split():
                 if len(word) >= 4 and word not in words:
                     words.append(word)
-        words.extend([word for word in config.getlist('words') if word])
+        words.extend([word for word in config.poezio.words if word])
         self.input.auto_completion(words, ' ', quotify=False)
 
     def on_enter(self) -> None:
@@ -745,7 +745,7 @@ class ChatTab(Tab):
             if state in ('active', 'inactive',
                          'gone') and self.inactive and not always_send:
                 return
-            if config.get_by_tabname('send_chat_states', self.general_jid):
+            if config.poezio.by_tabname(self.general_jid).send_chat_states:
                 msg: SMessage = self.core.xmpp.make_message(self.get_dest_jid())
                 msg['type'] = self.message_type
                 msg['chat_state'] = state
@@ -761,7 +761,7 @@ class ChatTab(Tab):
         on the the current status of the input
         """
         name = self.general_jid
-        if config.get_by_tabname('send_chat_states', name):
+        if config.poezio.by_tabname(name).send_chat_states:
             needed = 'inactive' if self.inactive else 'active'
             self.cancel_paused_delay()
             if not empty_after:
@@ -776,7 +776,7 @@ class ChatTab(Tab):
         we create a timed event that will put us to paused
         in a few seconds
         """
-        if not config.get_by_tabname('send_chat_states', self.general_jid):
+        if not config.poezio.by_tabname(self.general_jid).send_chat_states:
             return
         # First, cancel the delay if it already exists, before rescheduling
         # it at a new date
@@ -879,8 +879,8 @@ class ChatTab(Tab):
         text_buffer = self._text_buffer
         built_lines = []
         message_count = 0
-        timestamp = config.getbool('show_timestamps')
-        nick_size = config.getint('max_nick_length')
+        timestamp = config.poezio.show_timestamps
+        nick_size = config.poezio.max_nick_length
         for message in text_buffer.messages:
             if not isinstance(message, Message):
                 continue
@@ -1031,7 +1031,7 @@ class ChatTab(Tab):
         if not self.query_status:
             from poezio.log_loader import LogLoader
             self.core.register_task(
-                LogLoader(logger, self, config.getbool('use_log')).scroll_requested()
+                LogLoader(logger, self, config.poezio.use_log).scroll_requested()
             )
         return self.text_win.scroll_up(self.text_win.height - 1)
 
@@ -1077,7 +1077,7 @@ class OneToOneTab(ChatTab):
         Load logs on tab creation. No MAM code because this is shared with
         the private conversations tab.
         """
-        use_log = config.get_by_tabname('use_log', self.jid)
+        use_log = config.poezio.by_tabname(self.jid).use_log
         task = self.core.register_task(
             LogLoader(logger, self, use_log, self._initial_log).tab_open()
         )
@@ -1110,8 +1110,7 @@ class OneToOneTab(ChatTab):
                 or old_status.message != status.message):
             return
         self.__status = status
-        hide_status_change = config.get_by_tabname('hide_status_change',
-                                                   JID(self.jid.bare))
+        hide_status_change = config.poezio.by_tabname(self.jid.bare).hide_status_change
         now = datetime.now()
         dff = now - self.last_remote_message
         if hide_status_change > -1 and dff.total_seconds() > hide_status_change:

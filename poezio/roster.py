@@ -71,7 +71,7 @@ class Roster:
         # on search, for example
         self.contact_filter = self.DEFAULT_FILTER
         self.folded_groups = set(
-            config.getlist('folded_roster_groups', section='var')
+            config.var.folded_roster_groups
         )
         self.groups = {}
         self.contacts = {}

@@ -89,10 +89,10 @@ class ConversationTab(OneToOneTab):
         self.update_keys()
 
     async def init_logs(self, initial: Optional[SMessage] = None) -> None:
-        use_log = config.get_by_tabname('use_log', self.jid)
-        mam_sync = config.get_by_tabname('mam_sync', self.jid)
+        use_log = config.poezio.by_tabname(self.jid).use_log
+        mam_sync = config.poezio.by_tabname(self.jid).mam_sync
         if use_log and mam_sync:
-            limit = config.get_by_tabname('mam_sync_limit', self.jid)
+            limit = config.poezio.by_tabname(self.jid).mam_sync_limit
             mam_filler = MAMFiller(logger, self, limit)
             self.mam_filler = mam_filler
 
@@ -141,10 +141,7 @@ class ConversationTab(OneToOneTab):
             if index != -1:
                 return
 
-        use_xhtml = config.get_by_tabname(
-            'enable_xhtml_im',
-            msg['from'].bare
-        )
+        use_xhtml = config.poezio.by_tabname(msg['from'].bare).enable_xhtml_im
         tmp_dir = get_image_cache()
 
         # normal message, we are the recipient
@@ -175,8 +172,7 @@ class ConversationTab(OneToOneTab):
         replaced = False
         if msg.get_plugin('replace', check=True):
             replaced_id = msg['replace']['id']
-            if replaced_id and config.get_by_tabname('group_corrections',
-                                                     conv_jid.bare):
+            if replaced_id and config.poezio.by_tabname(conv_jid.bare).group_corrections:
                 try:
                     replaced = self.modify_message(
                         body,
@@ -230,7 +226,7 @@ class ConversationTab(OneToOneTab):
             msg.enable('html')
             msg['html']['body'] = xhtml.poezio_colors_to_html(msg['body'])
             msg['body'] = xhtml.clean_text(msg['body'])
-        if config.get_by_tabname('send_chat_states', self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).send_chat_states:
             if self.inactive:
                 self.send_chat_state('inactive', always_send=True)
             else:
@@ -426,7 +422,7 @@ class ConversationTab(OneToOneTab):
             self.state = 'normal'
         self.text_win.remove_line_separator()
         self.text_win.add_line_separator(self._text_buffer)
-        if config.get_by_tabname('send_chat_states', self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).send_chat_states:
             if resource:
                 self.send_chat_state('inactive')
         self.check_scrolled()
@@ -447,7 +443,7 @@ class ConversationTab(OneToOneTab):
 
         self.state = 'current'
         curses.curs_set(1)
-        if (config.get_by_tabname('send_chat_states', self.general_jid)
+        if (config.poezio.by_tabname(self.general_jid).send_chat_states
                 and (not self.input.get_text()
                      or not self.input.get_text().startswith('//'))):
             if resource:
@@ -465,7 +461,7 @@ class ConversationTab(OneToOneTab):
 
     def on_close(self) -> None:
         Tab.on_close(self)
-        if config.get_by_tabname('send_chat_states', self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).send_chat_states:
             self.send_chat_state('gone')
 
     def matching_names(self) -> list[tuple[int, str]]:

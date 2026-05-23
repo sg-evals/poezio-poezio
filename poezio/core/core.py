@@ -155,9 +155,9 @@ class Core:
         self.connection_time = time.time()
         self.last_stream_error = None
         self.stdscr = None
-        status = config.getstr('status')
+        status = config.poezio.status
         status = POSSIBLE_SHOW.get(status) or ''
-        self.status = Status(show=status, message=config.getstr('status_message'))
+        self.status = Status(show=status, message=config.poezio.status_message)
         self.custom_version = custom_version
         self.xmpp = connection.Connection(custom_version)
         self.xmpp.core = self
@@ -172,7 +172,7 @@ class Core:
         # that are displayed in almost all tabs, in an
         # information window.
         self.information_buffer = TextBuffer()
-        self.information_win_size = config.getint('info_win_height', section='var')
+        self.information_win_size = config.var.info_win_height
 
         # Whether the XML tab is opened
         self.xml_tab = None
@@ -187,7 +187,7 @@ class Core:
         self.previous_tab_nb = 0
 
         self.own_nick: str = (
-            config.getstr('default_nick') or self.xmpp.boundjid.user or
+            config.poezio.default_nick or self.xmpp.boundjid.user or
             os.environ.get('USER') or 'poezio_user'
         )
 
@@ -211,7 +211,7 @@ class Core:
         self.register_initial_commands()
 
         # We are invisible
-        if not config.get('send_initial_presence'):
+        if not config.poezio.send_initial_presence:
             del self.commands['status']
             del self.commands['show']
 
@@ -348,12 +348,12 @@ class Core:
         for name, handler in xmpp_event_handlers:
             self.xmpp.add_event_handler(name, handler)
 
-        if config.getbool('enable_avatars'):
+        if config.poezio.enable_avatars:
             self.xmpp.add_event_handler("vcard_avatar_update",
                                         self.handler.on_vcard_avatar)
             self.xmpp.add_event_handler("avatar_metadata_publish",
                                         self.handler.on_0084_avatar)
-        if config.getbool('enable_user_nick'):
+        if config.poezio.enable_user_nick:
             self.xmpp.add_event_handler("user_nick_publish",
                                         self.handler.on_nick_received)
         all_stanzas = Callback('custom matcher', connection.MatchAll(None),
@@ -502,7 +502,7 @@ class Core:
             # been changed for this specific tab, and remove it from the
             # affected tabs if that is the case.
             for tab in tabs[:]:
-                custom_value = config.get_by_tabname(option, tab.jid, fallback=False)
+                custom_value = config.poezio.by_tabname(tab.jid).hide_exit_join
                 if custom_value != '' and custom_value != value:
                     tabs.remove(tab)
         for tab in tabs:
@@ -635,7 +635,7 @@ class Core:
         """
         Load the plugins on startup.
         """
-        plugins = config.getstr('plugins_autoload')
+        plugins = config.poezio.plugins_autoload
         if ':' in plugins:
             for plugin in plugins.split(':'):
                 self.plugin_manager.load(plugin, unload_first=False)
@@ -734,8 +734,10 @@ class Core:
                     except ValueError:
                         pass
                     else:
-                        if self.tabs.current_tab.nb == nb and config.getbool(
-                                'go_to_previous_tab_on_alt_number'):
+                        if (
+                                self.tabs.current_tab.nb == nb
+                                and config.poezio.go_to_previous_tab_on_alt_number
+                        ):
                             self.go_to_previous_tab()
                         else:
                             self.command.win('%d' % nb)
@@ -867,9 +869,9 @@ class Core:
         work. If you try to do anything else, your |, [, <<, etc will be
         interpreted as normal command arguments, not shell special tokens.
         """
-        if config.getbool('exec_remote'):
+        if config.poezio.exec_remote:
             # We just write the command in the fifo
-            fifo_path = config.getstr('remote_fifo_path')
+            fifo_path = config.poezio.remote_fifo_path
             filename = os.path.join(fifo_path, 'poezio.fifo')
             if not self.remote_fifo:
                 try:
@@ -965,7 +967,7 @@ class Core:
         or to use it when joining a new muc)
         """
         self.status = Status(show=pres, message=msg)
-        if config.getbool('save_status'):
+        if config.poezio.save_status:
             ok = config.silent_set('status', pres if pres else '')
             msg = msg.replace('\n', '|') if msg else ''
             ok = ok and config.silent_set('status_message', msg)
@@ -1096,7 +1098,7 @@ class Core:
         # Use config.default_muc_service as muc component if available,
         # otherwise find muc component by disco#items-ing the user domain.
         # If not, give up
-        default_muc = config.get('default_muc_service', muc_from_identity)
+        default_muc = config.poezio.default_muc_service or muc_from_identity
         if not default_muc:
             self.information(
                 "Error finding a MUC service to join. If your server does not "
@@ -1226,7 +1228,7 @@ class Core:
         returns False if it could not move the tab, True otherwise
         """
         return self.tabs.insert_tab(old_pos, new_pos,
-                                    config.getbool('create_gaps'))
+                                    config.poezio.create_gaps)
 
     ### Move actions (e.g. go to next room) ###
 
@@ -1494,7 +1496,7 @@ class Core:
         tab.on_close()
         del tab.key_func  # Remove self references
         del tab.commands  # and make the object collectable
-        self.tabs.delete(tab, gap=config.getbool('create_gaps'))
+        self.tabs.delete(tab, gap=config.poezio.create_gaps)
         logger.close(tab.name)
         if was_current:
             self.tabs.current_tab.on_gain_focus()
@@ -1526,13 +1528,13 @@ class Core:
         """
         Displays an informational message in the "Info" buffer
         """
-        filter_types = config.getlist('information_buffer_type_filter')
+        filter_types = config.poezio.information_buffer_type_filter
         if typ.lower() in filter_types:
             log.debug(
                 'Did not show the message:\n\t%s> %s \n\tdue to '
                 'information_buffer_type_filter configuration', typ, msg)
             return False
-        filter_messages = config.getlist('filter_info_messages')
+        filter_messages = config.poezio.filter_info_messages
         for words in filter_messages:
             if words and words in msg:
                 log.debug(
@@ -1548,11 +1550,11 @@ class Core:
                 level=typ,
             )
         )
-        popup_on = config.getlist('information_buffer_popup_on')
+        popup_on = config.poezio.information_buffer_popup_on
         if isinstance(self.tabs.current_tab, RosterInfoTab):
             self.refresh_window()
         elif typ != '' and typ.lower() in popup_on:
-            popup_time = config.getint('popup_time') + (nb_lines - 1) * 2
+            popup_time = config.poezio.popup_time + (nb_lines - 1) * 2
             self._pop_information_win_up(nb_lines, popup_time)
         else:
             if self.information_win_size != 0:
@@ -1743,7 +1745,7 @@ class Core:
         """
         Enable/disable the left panel.
         """
-        enabled = config.getbool('enable_vertical_tab_list')
+        enabled = config.poezio.enable_vertical_tab_list
         if not config.silent_set('enable_vertical_tab_list', str(not enabled)):
             self.information('Unable to write in the config file', 'Error')
         self.call_for_resize()
@@ -1754,10 +1756,10 @@ class Core:
         """
         if not local:
             section = USE_DEFAULT_SECTION
-            hide_exit_join = 0 if config.getint('hide_exit_join') != 0 else -1
+            hide_exit_join = 0 if config.poezio.hide_exit_join != 0 else -1
         elif isinstance(self.tabs.current_tab, MucTab):
             section = str(self.tabs.current_tab.jid)
-            hide_exit_join = 0 if config.getint('hide_exit_join', section=section) != 0 else -1
+            hide_exit_join = 0 if config.poezio.by_tabname(section).hide_exit_join != 0 else -1
         else:
             return
         if not config.silent_set('hide_exit_join', str(hide_exit_join), section=section):
@@ -1782,7 +1784,7 @@ class Core:
         """
         Resize the GlobalInfoBar only once at each resize
         """
-        if config.getbool('enable_vertical_tab_list'):
+        if config.poezio.enable_vertical_tab_list:
 
             if self.size.core_degrade_x:
                 return
@@ -1791,7 +1793,7 @@ class Core:
             try:
                 height, _ = self.stdscr.getmaxyx()
                 truncated_win = self.stdscr.subwin(
-                    height, config.getint('vertical_tab_list_size'), 0, 0)
+                    height, config.poezio.vertical_tab_list_size, 0, 0)
             except Exception:
                 log.exception('Curses error on infobar resize')
                 return
@@ -1820,12 +1822,12 @@ class Core:
         if self.stdscr is None:
             raise ScreenNotAvailable()
         height, width = self.stdscr.getmaxyx()
-        if (config.getbool('enable_vertical_tab_list')
+        if (config.poezio.enable_vertical_tab_list
                 and not self.size.core_degrade_x):
             try:
                 scr = self.stdscr.subwin(
                     0,
-                    config.getint('vertical_tab_list_size')
+                    config.poezio.vertical_tab_list_size
                 )
             except Exception:
                 log.exception('Curses error on resize')
@@ -1837,7 +1839,7 @@ class Core:
         self.resize_global_information_win(ui_config_changed)
         for tab in self.tabs:
             tab.ui_config_changed = True
-            if config.getbool('lazy_resize'):
+            if config.poezio.lazy_resize:
                 tab.need_resize = True
             else:
                 tab.resize()
@@ -1909,7 +1911,7 @@ class Core:
     def join_initial_rooms(self, bookmarks: list[Bookmark]) -> None:
         """Join all rooms given in the iterator `bookmarks`"""
         for bm in bookmarks:
-            if not (bm.autojoin or config.getbool('open_all_bookmarks')):
+            if not (bm.autojoin or config.poezio.open_all_bookmarks):
                 continue
             tab = self.tabs.by_name_and_class(bm.jid, MucTab)
             nick = bm.nick if bm.nick else self.own_nick
@@ -1931,7 +1933,7 @@ class Core:
         self.bookmarks.available_storage['private'] = private
         self.bookmarks.available_storage['pep'] = pep_
 
-        if not self.xmpp.anon and config.getbool('use_remote_bookmarks'):
+        if not self.xmpp.anon and config.poezio.use_remote_bookmarks:
             try:
                 await self.bookmarks.get_remote(self.xmpp, self.information)
             except IqError as error:
@@ -1968,7 +1970,7 @@ class Core:
             )
             tab.add_message(PersistentInfoMessage(msg))
         if code == '409':
-            if config.getstr('alternative_nickname') != '':
+            if config.poezio.alternative_nickname:
                 if not tab.joined:
                     tab.own_nick += config.getstr('alternative_nickname')
                     tab.join()

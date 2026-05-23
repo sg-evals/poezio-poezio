@@ -146,6 +146,7 @@ class FixedConfigSection(ConfigSection):
             print('wrong type')
             return
         setattr(self, option, value)
+        self._overriden.add(option)
 
         for config in self._tab_configs.values():
             if config.is_overriden(option):
@@ -156,6 +157,8 @@ class FixedConfigSection(ConfigSection):
         bare_obj = self.__class__()
         val = getattr(bare_obj, option)
         setattr(self, option, val)
+        if option in self._overriden:
+            self._overriden.remove(option)
         for config in self._tab_configs.values():
             if config.is_overriden(option):
                 continue
@@ -305,6 +308,7 @@ class PoezioTabSection(PoezioSection):
 
     def __post_init__(self):
         super().__post_init__()
+        self.password = ''
 
     # E2EE
     encryption: str = ''
@@ -1065,7 +1069,8 @@ LOGGING_CONFIG: LoggingConfig = {
 }
 
 # Global config object. Is setup for real in poezio.py
-config = Config(Path('/dev/null'))
+#config = Config(Path('/dev/null'))
+config = config2
 
 # the global log dir
 LOG_DIR = Path()

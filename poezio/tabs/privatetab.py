@@ -139,7 +139,7 @@ class PrivateTab(OneToOneTab):
             user.nick for user in sorted(self.parent_muc.users, key=compare_users, reverse=True)
             if user.nick != self.own_nick
         ]
-        after = config.getstr('after_completion') + ' '
+        after = config.poezio.after_completion + ' '
         input_pos = self.input.pos
         if ' ' not in self.input.get_text()[:input_pos] or \
                 (self.input.last_completion and
@@ -161,10 +161,7 @@ class PrivateTab(OneToOneTab):
         if sent:
             sender_nick = (self.own_nick or self.core.own_nick)
         room_from = jid.bare
-        use_xhtml = config.get_by_tabname(
-            'enable_xhtml_im',
-            jid.bare
-        )
+        use_xhtml = config.poezio.by_tabname(jid.bare).enable_xhtml_im
         tmp_dir = get_image_cache()
         if not sent:
             await self.core.events.trigger_async('private_msg', msg, self)
@@ -179,8 +176,7 @@ class PrivateTab(OneToOneTab):
             user = self.parent_muc.get_user_by_name(with_nick)
         if msg.get_plugin('replace', check=True):
             replaced_id = msg['replace']['id']
-            if replaced_id != '' and config.get_by_tabname(
-                    'group_corrections', room_from):
+            if replaced_id != '' and config.poezio.by_tabname(room_from).group_corrections:
                 try:
                     self.modify_message(
                         body,
@@ -241,7 +237,7 @@ class PrivateTab(OneToOneTab):
             msg.enable('html')
             msg['html']['body'] = xhtml.poezio_colors_to_html(msg['body'])
             msg['body'] = xhtml.clean_text(msg['body'])
-        if config.get_by_tabname('send_chat_states', self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).send_chat_states:
             if self.inactive:
                 self.send_chat_state('inactive', always_send=True)
             else:
@@ -347,8 +343,9 @@ class PrivateTab(OneToOneTab):
         self.text_win.remove_line_separator()
         self.text_win.add_line_separator(self._text_buffer)
         tab = self.core.tabs.by_name_and_class(self.jid.bare, MucTab)
-        if tab and tab.joined and config.get_by_tabname(
-                'send_chat_states', self.general_jid) and self.on:
+        if (tab and tab.joined
+                and config.poezio.by_tabname(self.general_jid).send_chat_states
+                and self.on):
             self.send_chat_state('inactive')
         self.check_scrolled()
 
@@ -356,10 +353,10 @@ class PrivateTab(OneToOneTab):
         self.state = 'current'
         curses.curs_set(1)
         tab = self.core.tabs.by_name_and_class(self.jid.bare, MucTab)
-        if tab and tab.joined and config.get_by_tabname(
-                'send_chat_states',
-                self.general_jid,
-        ) and not self.input.get_text() and self.on:
+        if (tab and tab.joined
+                and config.poezio.by_tabname(self.general_jid).send_chat_states
+                and not self.input.get_text()
+                and self.on):
             self.send_chat_state('active')
 
     def on_info_win_size_changed(self) -> None:
@@ -399,12 +396,11 @@ class PrivateTab(OneToOneTab):
         The user left the associated MUC
         """
         self.deactivate()
-        hide = config.get_by_tabname('hide_exit_join', self.general_jid)
+        hide = config.poezio.by_tabname(self.general_jid).hide_exit_join
         if hide == 0:
             return self.core.tabs.current_tab is self
         theme = get_theme()
-        if config.get_by_tabname('display_user_color_in_join_part',
-                                 self.general_jid):
+        if config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
             color = dump_tuple(user.color)
         else:
             color = dump_tuple(theme.COLOR_REMOTE_USER)
@@ -445,7 +441,7 @@ class PrivateTab(OneToOneTab):
         The user (or at least someone with the same nick) came back in the MUC
         """
         self.activate()
-        hide = config.get_by_tabname('hide_exit_join', self.general_jid)
+        hide = config.poezio.by_tabname(self.general_jid).hide_exit_join
         if hide == 0:
             return self.core.tabs.current_tab is self
         muctab = self.parent_muc
@@ -455,8 +451,7 @@ class PrivateTab(OneToOneTab):
             return False
         theme = get_theme()
         color = dump_tuple(theme.COLOR_REMOTE_USER)
-        if muctab and config.get_by_tabname('display_user_color_in_join_part',
-                                            self.general_jid):
+        if muctab and config.poezio.by_tabname(self.general_jid).display_user_color_in_join_part:
             user = muctab.get_user_by_name(nick)
             if user:
                 color = dump_tuple(user.color)

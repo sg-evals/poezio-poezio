@@ -590,6 +590,11 @@
 
     <release>
         <Version>
+            <revision>0.18</revision>
+            <created>2026-05-25</created>
+            <file-release rdf:resource="https://codeberg.org/poezio/poezio/archive/v0.18.tar.gz"/>
+        </Version>
+        <Version>
             <revision>0.17</revision>
             <created>2026-04-21</created>
             <file-release rdf:resource="https://codeberg.org/poezio/poezio/archive/v0.17.tar.gz"/>

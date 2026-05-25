@@ -1,6 +1,6 @@
 [project]
 name = "poezio"
-version = "0.17"
+version = "0.18"
 description = "A console XMPP client"
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"

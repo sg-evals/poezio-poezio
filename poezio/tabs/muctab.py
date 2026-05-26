@@ -842,6 +842,7 @@ class MucTab(ChatTab):
             self.add_message(
                 PersistentInfoMessage('Info: The room has been created'),
             )
+            self.core.register_task(self.redisco())
         if 170 in status_codes:
             self.add_message(
                 InfoMessage(
@@ -865,6 +866,26 @@ class MucTab(ChatTab):
         self.core.register_task(LogLoader(
             logger, self, config.get_by_tabname('use_log', self.general_jid)
         ).tab_open())
+
+    async def redisco(self) -> None:
+        """
+        Do a disco on the room again (for example if we just created the
+        room, the disco before did not yield relevant results).
+
+        Sets the disco results for stanza_id, occupant_id and moderation.
+        """
+        try:
+            iq = await self.core.xmpp.plugin['xep_0030'].get_info(jid=self.jid)
+            features = iq['disco_info'].get_features()
+            has_occupant_id = 'urn:xmpp:occupant-id:0' in features
+            has_moderation = 'urn:xmpp:message-moderate:1' in features
+            has_stanzaid = 'urn:xmpp:sid:0' in features
+            self.supports_occupantid = has_occupant_id
+            self.supports_moderation = has_moderation
+            self.supports_stanzaid = has_stanzaid
+        except (IqError, IqTimeout):
+            pass
+
 
     def handle_presence_joined(self, presence: Presence, status_codes: Set[int]) -> None:
         """

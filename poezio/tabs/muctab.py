@@ -886,7 +886,6 @@ class MucTab(ChatTab):
         except (IqError, IqTimeout):
             pass
 
-
     def handle_presence_joined(self, presence: Presence, status_codes: Set[int]) -> None:
         """
         Handle new presences when we are already in the room

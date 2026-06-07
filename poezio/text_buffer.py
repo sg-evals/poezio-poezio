@@ -544,7 +544,10 @@ class TextBuffer:
             highlight=highlight,
             old_message=msg,
             revisions=msg.revisions + 1,
-            jid=jid)
+            jid=jid,
+            stanza_id=msg.stanza_id,
+            reactions=msg.reactions,
+        )
         self.messages[i] = message
         for window in self._windows:
             window.modify_message(orig_id, message)

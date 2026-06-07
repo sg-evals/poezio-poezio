@@ -1260,7 +1260,14 @@ class HandlerCore:
         """
         When a data form is received
         """
-        self.core.information(str(message))
+        associated_muctab = self.core.tabs.by_name_and_class(
+            message['from'], tabs.MucTab,
+        )
+        if associated_muctab:
+            associated_muctab.handle_voice_request(message)
+        else:
+            # Do not process unknown forms
+            log.warning('Unhandled form received: %s', message)
 
     async def on_attention(self, message: Message) -> None:
         """

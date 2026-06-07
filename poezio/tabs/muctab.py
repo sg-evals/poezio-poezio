@@ -523,6 +523,23 @@ class MucTab(ChatTab):
                 self.general_jid) and not self.input.get_text():
             self.send_chat_state('active')
 
+    def handle_voice_request(self, msg: SMessage) -> None:
+        """
+        Handle mediated MUC voice requests, by printing a message in the
+        info buffer.
+        """
+        values = msg['form'].get_values()
+        if 'http://jabber.org/protocol/muc#request' in values['FORM_TYPE']:
+            message = (
+                f'Voice request: user {values["muc#roomnick"]} ({values["muc#jid"]})'
+                f' is requesting an elevation to the {values["muc#role"]} role.'
+                f'\nUse "/role {values["muc#roomnick"]} {values["muc#role"]}"'
+                'to grant their request.'
+            )
+            self.information(message, 'Info')
+        else:
+            log.warning('Unhandled message form: %s', msg)
+
     def handle_retract(self, msg: SMessage) -> None:
         """
         Handle a retraction in a groupchat.

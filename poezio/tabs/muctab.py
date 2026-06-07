@@ -360,7 +360,7 @@ class MucTab(ChatTab):
                 self.jid, nick, role=role, reason=reason
             )
             self.information(
-                f'Role of {nick} changed to {role} successfully.'
+                f'Role of {nick} changed to {role} successfully.',
                 'Info'
             )
         except (IqError, IqTimeout) as e:

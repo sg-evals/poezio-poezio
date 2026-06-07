@@ -88,7 +88,7 @@
         </ul>
         <p>Fixes:</p>
         <ul>
-          <li>The API used internally for message retraction or moderation is no longer limited to the last 100 messagess.</li>
+          <li>The API used internally for message retraction or moderation is no longer limited to the last 100 messages.</li>
           <li>Fixed the config file handling on Guix or related distributions where the config file could actually be a symlink (in which case it produced undesired behavior).</li>
           <li>Custom plugin and theme load should keep working on python 3.15, which removes a number of deprecated APIs in python’s <code>importlib</code>.</li>
           <li>The <code>/xhtml</code> command had been broken for a while.</li>

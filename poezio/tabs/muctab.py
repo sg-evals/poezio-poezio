@@ -191,14 +191,14 @@ class MucTab(ChatTab):
         """
         The user do not want to send their config, send an iq cancel
         """
-        self.core.register_task(self.core.xmpp['xep_0045'].cancel_config(self.jid))
+        self.core.register_task(self.core.xmpp.plugin['xep_0045'].cancel_config(self.jid))
         self.core.close_tab()
 
     def send_config(self, form: Form) -> None:
         """
         The user sends their config to the server
         """
-        self.core.register_task(self.core.xmpp['xep_0045'].set_room_config(self.jid, form))
+        self.core.register_task(self.core.xmpp.plugin['xep_0045'].set_room_config(self.jid, form))
         self.core.close_tab()
 
     def join(self) -> None:
@@ -319,7 +319,7 @@ class MucTab(ChatTab):
         try:
             if affiliation != 'member':
                 nick = None
-            await self.core.xmpp['xep_0045'].set_affiliation(
+            await self.core.xmpp.plugin['xep_0045'].set_affiliation(
                 self.jid,
                 jid=jid,
                 nick=nick,
@@ -356,7 +356,7 @@ class MucTab(ChatTab):
             return
 
         try:
-            await self.core.xmpp['xep_0045'].set_role(
+            await self.core.xmpp.plugin['xep_0045'].set_role(
                 self.jid, nick, role=role, reason=reason
             )
             self.information(
@@ -1989,10 +1989,10 @@ class MucTab(ChatTab):
         members: list[JID]
         outcasts: list[JID]
         owners, admins, members, outcasts = await asyncio.gather(
-            self.core.xmpp['xep_0045'].get_affiliation_list(jid, 'owner'),
-            self.core.xmpp['xep_0045'].get_affiliation_list(jid, 'admin'),
-            self.core.xmpp['xep_0045'].get_affiliation_list(jid, 'member'),
-            self.core.xmpp['xep_0045'].get_affiliation_list(jid, 'outcast'),
+            self.core.xmpp.plugin['xep_0045'].get_affiliation_list(jid, 'owner'),
+            self.core.xmpp.plugin['xep_0045'].get_affiliation_list(jid, 'admin'),
+            self.core.xmpp.plugin['xep_0045'].get_affiliation_list(jid, 'member'),
+            self.core.xmpp.plugin['xep_0045'].get_affiliation_list(jid, 'outcast'),
             return_exceptions=True,
         )
 
@@ -2150,7 +2150,7 @@ class MucTab(ChatTab):
         else:
             role = 'participant'
 
-        self.core.xmpp['xep_0045'].request_voice(room, role)
+        self.core.xmpp.plugin['xep_0045'].request_voice(room, role)
 
 ########################## COMPLETIONS #################################
 

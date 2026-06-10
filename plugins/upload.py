@@ -44,9 +44,9 @@ class Plugin(BasePlugin):
     def init(self) -> None:
         self.embed = self.refs['embed']
 
-        if not self.core.xmpp['xep_0363']:
+        if not self.core.xmpp.plugin['xep_0363']:
             raise HTTPUploadNotFound()
-        if not self.core.xmpp['xep_0453']:
+        if not self.core.xmpp.plugin['xep_0453']:
             self.api.information(
                 'slixmpp XEP-0454 plugin failed to load. '
                 'Will not be able to encrypt uploaded files.',
@@ -64,9 +64,9 @@ class Plugin(BasePlugin):
 
     async def upload(self, filename: Path, encrypted: bool = False) -> str | None:
         try:
-            upload_file = self.core.xmpp['xep_0363'].upload_file
+            upload_file = self.core.xmpp.plugin['xep_0363'].upload_file
             if encrypted:
-                upload_file = self.core.xmpp['xep_0454'].upload_file
+                upload_file = self.core.xmpp.plugin['xep_0454'].upload_file
             url = cast(str, await upload_file(filename))
         except UploadServiceNotFound:
             self.api.information('HTTP Upload service not found.', 'Error')
@@ -97,7 +97,7 @@ class Plugin(BasePlugin):
             return
         filename_str, = args
         filename = Path(expanduser(filename_str))
-        encrypted = self.core.xmpp['xep_0454'] and tab.e2e_encryption is not None
+        encrypted = self.core.xmpp.plugin['xep_0454'] and tab.e2e_encryption is not None
         self.core.register_task(self.send_upload(filename, tab, encrypted))
 
     @staticmethod

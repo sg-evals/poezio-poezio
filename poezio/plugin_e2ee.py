@@ -664,7 +664,7 @@ class E2EEPlugin(BasePlugin):
             message['eme']['name'] = self.encryption_name
 
             if self.replace_body_with_eme:
-                self.core.xmpp['xep_0380'].replace_body_with_eme(message)
+                self.core.xmpp.plugin['xep_0380'].replace_body_with_eme(message)
 
         # Filter stanza with the whitelist. Plugins doing stanza encryption
         # will have to include these in their encrypted container beforehand.

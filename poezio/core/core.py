@@ -1060,7 +1060,7 @@ class Core:
             ('boolean', 'muc#roomconfig_mam', True),  # Ejabberd saas
         ]
 
-        form = self.xmpp['xep_0004'].make_form()
+        form = self.xmpp.plugin['xep_0004'].make_form()
         form['type'] = 'submit'
         for field in fields:
             form.add_field(
@@ -1085,7 +1085,7 @@ class Core:
         contacts to join in.
         """
 
-        results = await self.xmpp['xep_0030'].get_info_from_domain()
+        results = await self.xmpp.plugin['xep_0030'].get_info_from_domain()
 
         muc_from_identity = ''
         for info in results:
@@ -1122,7 +1122,7 @@ class Core:
                 return None
 
             try:
-                await self.xmpp['xep_0030'].get_info(
+                await self.xmpp.plugin['xep_0030'].get_info(
                     jid=room,
                     cached=False,
                 )

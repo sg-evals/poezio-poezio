@@ -1156,7 +1156,7 @@ class CommandCore:
         """
         async def do_destroy(room: JID, reason: str, altroom: JID | None) -> None:
             try:
-                await self.core.xmpp['xep_0045'].destroy(room, reason, altroom)
+                await self.core.xmpp.plugin['xep_0045'].destroy(room, reason, altroom)
             except (IqError, IqTimeout) as e:
                 self.core.information('Unable to destroy room %s: %s' % (room, e), 'Info')
             else:

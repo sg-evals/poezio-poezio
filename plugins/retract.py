@@ -107,6 +107,6 @@ class Plugin(BasePlugin):
                 return
 
         jid = tab.jid
-        self.core.xmpp['xep_0424'].send_retraction(jid, id_, mtype=mtype)
+        self.core.xmpp.plugin['xep_0424'].send_retraction(jid, id_, mtype=mtype)
         if isinstance(tab, tabs.OneToOneTab) and found_msg.jid:
             tab.handle_retract_values(id_, found_msg.jid)

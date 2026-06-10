@@ -83,14 +83,14 @@ class Plugin(BasePlugin):
 
         # For logging
         nickname = found_msg.nickname
-        namespace = self.core.xmpp['xep_0425'].namespace
+        namespace = self.core.xmpp.plugin['xep_0425'].namespace
 
         tab = self.api.current_tab()
         if not isinstance(tab, MucTab):
             return
         jid = tab.jid
         try:
-            await self.core.xmpp['xep_0425'].moderate(jid, id_, reason)
+            await self.core.xmpp.plugin['xep_0425'].moderate(jid, id_, reason)
         except IqError as exn:
             if exn.iq['error']['text']:
                 text = f"\n{exn.iq['error']['text']}"

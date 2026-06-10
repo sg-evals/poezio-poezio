@@ -108,7 +108,7 @@ class HandlerCore:
 
     def find_identities(self, _: Any) -> None:
         self.core.register_task(
-            self.core.xmpp['xep_0030'].get_info_from_domain(),
+            self.core.xmpp.plugin['xep_0030'].get_info_from_domain(),
         )
 
     def is_known_muc_pm(self, message: Message, with_jid: JID) -> bool | None:
@@ -463,7 +463,7 @@ class HandlerCore:
             # If we didn’t have any, query the data instead.
             if not info['url']:
                 try:
-                    result = await self.core.xmpp['xep_0084'].retrieve_avatar(
+                    result = await self.core.xmpp.plugin['xep_0084'].retrieve_avatar(
                         jid, avatar_hash, timeout=60)
                     avatar = result['pubsub']['items']['item']['avatar_data'][
                         'value']
@@ -510,7 +510,7 @@ class HandlerCore:
 
         # If we didn’t have any, query the vCard instead.
         try:
-            result = await self.core.xmpp['xep_0054'].get_vcard(
+            result = await self.core.xmpp.plugin['xep_0054'].get_vcard(
                 jid, cached=True, timeout=60)
             avatar = result['vcard_temp']['PHOTO']
             binval = avatar['BINVAL']

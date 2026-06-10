@@ -191,7 +191,7 @@ class Plugin(BasePlugin):
             mfrom=self.core.xmpp.boundjid,
         )
         try:
-            self.core.xmpp['xep_0444'].set_reactions(msg, id_, emoji_set)
+            self.core.xmpp.plugin['xep_0444'].set_reactions(msg, id_, emoji_set)
         except ValueError as exc:
             self.api.information(f'Failed setting reactions: {exc.args[0]}', 'Error')
         else:

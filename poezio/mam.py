@@ -139,7 +139,7 @@ async def get_mam_iterator(
     args['total'] = amount
     args['start'] = start
     args['end'] = end
-    return core.xmpp['xep_0313'].iterate(**args)  # type: ignore
+    return core.xmpp.plugin['xep_0313'].iterate(**args)  # type: ignore
 
 
 class MessageDict(TypedDict):

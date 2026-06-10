@@ -89,7 +89,7 @@ class Plugin(BasePlugin):
 
         vcard = iq['vcard_temp']
 
-        form = self.core.xmpp['xep_0004'].make_form(
+        form = self.core.xmpp.plugin['xep_0004'].make_form(
             ftype='result', title='vCard of %s' % jid)
 
         # TODO: implement the other fields.

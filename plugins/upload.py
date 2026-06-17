@@ -46,7 +46,7 @@ class Plugin(BasePlugin):
 
         if not self.core.xmpp.plugin['xep_0363']:
             raise HTTPUploadNotFound()
-        if not self.core.xmpp.plugin['xep_0453']:
+        if not self.core.xmpp.plugin['xep_0454']:
             self.api.information(
                 'slixmpp XEP-0454 plugin failed to load. '
                 'Will not be able to encrypt uploaded files.',

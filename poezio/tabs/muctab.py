@@ -25,6 +25,7 @@ from typing import (
     Dict,
     Callable,
     List,
+    Literal,
     Optional,
     Tuple,
     Union,
@@ -296,6 +297,10 @@ class MucTab(ChatTab):
                 'The affiliation must be one of ' +
                 ', '.join(valid_affiliations), 'Error')
             return
+        affiliation = cast(
+            Literal['outcast', 'none', 'member', 'admin', 'owner'],
+            affiliation,
+        )
         jid = None
         nick = None
         for user in self.users:
@@ -347,6 +352,7 @@ class MucTab(ChatTab):
             self.information(
                 'The role must be one of ' + ', '.join(valid_roles), 'Error')
             return
+        role = cast(Literal['none', 'visitor', 'participant', 'moderator'], role)
 
         try:
             target_jid = JID(self.jid)
@@ -1988,10 +1994,10 @@ class MucTab(ChatTab):
         await self.change_affiliation(nick, affiliation)
 
     async def get_users_affiliations(self, jid: JID) -> None:
-        owners: list[JID]
-        admins: list[JID]
-        members: list[JID]
-        outcasts: list[JID]
+        owners: list[JID] | BaseException
+        admins: list[JID] | BaseException
+        members: list[JID] | BaseException
+        outcasts: list[JID] | BaseException
         owners, admins, members, outcasts = await asyncio.gather(
             self.core.xmpp.plugin['xep_0045'].get_affiliation_list(jid, 'owner'),
             self.core.xmpp.plugin['xep_0045'].get_affiliation_list(jid, 'admin'),

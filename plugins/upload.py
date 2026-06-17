@@ -17,7 +17,7 @@ This plugin adds a command to the chat tabs.
 
 """
 
-from typing import cast
+from typing import cast, Coroutine, Any, Callable
 
 import traceback
 from os.path import expanduser
@@ -64,6 +64,7 @@ class Plugin(BasePlugin):
 
     async def upload(self, filename: Path, encrypted: bool = False) -> str | None:
         try:
+            upload_file: Callable[..., Coroutine[Any, Any, str]]
             upload_file = self.core.xmpp.plugin['xep_0363'].upload_file
             if encrypted:
                 upload_file = self.core.xmpp.plugin['xep_0454'].upload_file
@@ -97,7 +98,7 @@ class Plugin(BasePlugin):
             return
         filename_str, = args
         filename = Path(expanduser(filename_str))
-        encrypted = self.core.xmpp.plugin['xep_0454'] and tab.e2e_encryption is not None
+        encrypted = bool(self.core.xmpp.plugin['xep_0454'] and tab.e2e_encryption is not None)
         self.core.register_task(self.send_upload(filename, tab, encrypted))
 
     @staticmethod

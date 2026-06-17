@@ -739,7 +739,11 @@ class MucTab(ChatTab):
             )
         self.add_message(ui_msg)
         if highlight:
-            await self.core.events.trigger_async('highlight', message, self)
+            await self.core.events.trigger_async(
+                'highlight',
+                message.message,
+                self,
+            )
 
     def handle_presence(self, presence: Presence) -> None:
         """Handle MUC presence"""

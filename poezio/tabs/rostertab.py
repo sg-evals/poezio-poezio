@@ -211,15 +211,14 @@ class RosterInfoTab(DefaultHelpTab):
         /certs
         """
         try:
-            iq = await self.core.xmpp.plugin['xep_0257'].get_certs(timeout=3)
+            result = await self.core.xmpp.plugin['xep_0257'].get_certs(timeout=3)
         except (IqError, IqTimeout):
             self.information(
                 'Unable to retrieve the certificate list.', 'Error')
             return
         certs = []
-        for item in iq['sasl_certs']['items']:
-            users = '\n'.join(item['users'])
-            certs.append((item['name'], users))
+        for name, _, users in result:
+            certs.append((name, '\n'.join(users)))
 
         if not certs:
             self.information('No certificates found', 'Info')
@@ -329,7 +328,7 @@ class RosterInfoTab(DefaultHelpTab):
         path = args[1]
 
         try:
-            iq = await self.core.xmpp.plugin['xep_0257'].get_certs()
+            result = await self.core.xmpp.plugin['xep_0257'].get_certs()
         except (IqError, IqTimeout):
             self.information(
                 'Unable to fetch the certificate.',
@@ -337,9 +336,9 @@ class RosterInfoTab(DefaultHelpTab):
             )
             return
         bytes_cert = None
-        for item in iq['sasl_certs']['items']:
-            if item['name'] == name:
-                bytes_cert = base64.b64decode(item['x509cert'])
+        for item_name, item_cert, _ in result:
+            if item_name == name:
+                bytes_cert = base64.b64decode(item_cert)
                 break
         if not bytes_cert:
             self.information('Certificate not found.', 'Info')

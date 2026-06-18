@@ -17,7 +17,7 @@ This plugin adds a command to the chat tabs.
 
 """
 
-from typing import cast, Coroutine, Any, Callable
+from typing import Coroutine, Any, Callable
 
 import traceback
 from os.path import expanduser
@@ -68,7 +68,7 @@ class Plugin(BasePlugin):
             upload_file = self.core.xmpp.plugin['xep_0363'].upload_file
             if encrypted:
                 upload_file = self.core.xmpp.plugin['xep_0454'].upload_file
-            url = cast(str, await upload_file(filename))
+            url = await upload_file(filename)
         except UploadServiceNotFound:
             self.api.information('HTTP Upload service not found.', 'Error')
             return None

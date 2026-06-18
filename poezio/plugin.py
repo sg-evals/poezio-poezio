@@ -40,7 +40,7 @@ class PluginConfig(config.Config):
         self.read()
 
     def get(self, option: str, default: config.ConfigValue | None = None,
-            section: str | None = None):
+            section: str | None = None) -> Any:
         if not section:
             section = self.module_name
         return config.Config.get(self, option, default, section)
@@ -189,7 +189,7 @@ class PluginAPI:
         """
         return self.core.remove_timed_event(event)
 
-    def create_timed_event(self, *args, **kwargs) -> TimedEvent:
+    def create_timed_event(self, *args: Any, **kwargs: Any) -> TimedEvent:
         """
         Create a timed event, but do not schedule it;
         :py:func:`~PluginAPI.add_timed_event` must be used for that.
@@ -202,7 +202,7 @@ class PluginAPI:
         """
         return TimedEvent(*args, **kwargs)
 
-    def create_delayed_event(self, *args, **kwargs) -> DelayedEvent:
+    def create_delayed_event(self, *args: Any, **kwargs: Any) -> DelayedEvent:
         """
         Create a delayed event, but do not schedule it;
         :py:func:`~PluginAPI.add_timed_event` must be used for that.
@@ -394,7 +394,7 @@ class PluginAPI:
             self.module_name, event_name, handler, priority,
         )
 
-    def del_event_handler(self, event_name: str, handler: Callable) -> None:
+    def del_event_handler(self, event_name: str, handler: Callable[..., Any]) -> None:
         """
         Remove a handler for a poezio event.
 

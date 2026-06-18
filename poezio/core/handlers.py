@@ -12,7 +12,7 @@ import ssl
 import sys
 import time
 from hashlib import sha1, sha256, sha512
-from typing import Any, TYPE_CHECKING
+from typing import Any, TYPE_CHECKING, TypedDict
 
 import pyasn1.codec.der.decoder
 import pyasn1.codec.der.encoder
@@ -59,6 +59,14 @@ if TYPE_CHECKING:
     from poezio.core.core import Core
 
 log = logging.getLogger(__name__)
+
+
+class PingResult(TypedDict):
+    """XEP-0410 result dict"""
+    key: tuple[JID, JID]
+    previous: PingStatus
+    result: PingStatus
+
 
 CERT_WARNING_TEXT = """
 WARNING: CERTIFICATE FOR %s CHANGED
@@ -159,7 +167,7 @@ class HandlerCore:
 
         return None
 
-    def muc_ping_result(self, result: dict) -> None:
+    def muc_ping_result(self, result: PingResult) -> None:
         """The slix 410 plugin got a new result"""
         room_from, _ = result.get('key', (None, None))
         room_from = JID(room_from.bare)

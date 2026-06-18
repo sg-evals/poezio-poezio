@@ -115,8 +115,8 @@ class Plugin(BasePlugin, pyinotify.Notifier):
 
 
 class HandleScreen(pyinotify.ProcessEvent):
-    def my_init(self, **kwargs) -> None:
-        self.plugin = kwargs['plugin']
+    def my_init(self, plugin: Plugin) -> None:
+        self.plugin = plugin
 
-    def process_IN_ATTRIB(self, event) -> None:
+    def process_IN_ATTRIB(self, event: pyinotify.Event) -> None:
         self.plugin.update_screen_state(event.path)

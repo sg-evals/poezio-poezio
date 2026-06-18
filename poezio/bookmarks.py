@@ -35,6 +35,7 @@ from typing import (
     Callable,
     List,
     Union,
+    TYPE_CHECKING,
 )
 from collections.abc import Iterator
 from xml.etree import ElementTree as ET
@@ -48,6 +49,9 @@ from slixmpp import Iq
 from slixmpp.plugins.xep_0048 import Bookmarks, Conference, URL
 from poezio.connection import Connection
 from poezio.config import config
+
+if TYPE_CHECKING:
+    from poezio.core.core import Core
 
 log = logging.getLogger(__name__)
 
@@ -246,7 +250,7 @@ class BookmarkList:
                         if bookmark.method == 'local')
         config.set_and_save('rooms', local)
 
-    async def save(self, xmpp: Connection, core=None) -> Iq | None:
+    async def save(self, xmpp: Connection, core: 'Core | None' = None) -> Iq | None:
         """Save all the bookmarks."""
         self.save_local()
         if config.getbool('use_remote_bookmarks'):

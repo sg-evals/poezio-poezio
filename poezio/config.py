@@ -259,7 +259,7 @@ class Config:
                        tabname: JID,
                        fallback: bool = True,
                        fallback_server: bool = True,
-                       default: str | int | float = ''):
+                       default: str | int | float = '') -> Any:
         """
         Try to get the value for the option. First we look in
         a section named `tabname`, if the option is not present
@@ -280,7 +280,7 @@ class Config:
         return default
 
     def get_by_servname(self, jid: str | JID, option: str, default: str | int | float,
-                        fallback: bool = True):
+                        fallback: bool = True) -> Any:
         """
         Try to get the value of an option for a server
         """

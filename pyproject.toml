@@ -84,6 +84,14 @@ per-file-ignores = [
     'poezio/theming.py:E241',
 ]
 
+[tool.mypy]
+strict = true
+warn_return_any = false
+disallow_untyped_calls = false
+disallow_untyped_defs = false
+disallow_subclassing_any = false
+implicit_reexport = true
+
 
 [tool.pylint.main]
 # Analyse import fallback blocks. This can be used to support both Python 2 and 3

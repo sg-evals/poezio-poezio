@@ -21,12 +21,14 @@ class ConfigShim:
 config = ConfigShim()
 poezio.xhtml.config = config
 
+
 def test_clean_text():
     example_string = '\x191}Toto \x192,-1}titi\x19b Tata'
     assert clean_text(example_string) == 'Toto titi Tata'
 
     clean_string = 'toto titi tata'
     assert clean_text(clean_string) == clean_string
+
 
 def test_poezio_colors_to_html():
     base = "<body xmlns='http://www.w3.org/1999/xhtml'><p>"
@@ -39,6 +41,7 @@ def test_poezio_colors_to_html():
 
     text = '\x19icoucou'
     assert poezio_colors_to_html(text) == base + '<span style="font-style: italic;">coucou</span>' + end
+
 
 def test_xhtml_to_poezio_colors():
     start = b'<body xmlns="http://www.w3.org/1999/xhtml"><p>'
@@ -63,8 +66,13 @@ def test_xhtml_to_poezio_colors():
              b'test <div style="color: blue">test2</div></div></div></div></div>')
     assert xhtml_to_poezio_colors(xhtml, force=True) == '\x1921}Allo \x19196}test \x1921}test2\x19o'
 
+    xhtml = (b'<div><a href="http://toto">toto</a> '
+             b'<span style="text-decoration: strikethrough">titi</span></div>')
+    assert xhtml_to_poezio_colors(xhtml, force=True) == '\x19utoto\x19o (http://toto) ~titi\x19o~'
+
     with pytest.raises(xml.sax._exceptions.SAXParseException):
         xhtml_to_poezio_colors(b'<p>Invalid xml')
+
 
 def test_xhtml_to_poezio_colors_disabled():
     config.value = False
@@ -89,9 +97,13 @@ def test_xhtml_to_poezio_colors_disabled():
 
     config.value = True
 
+
 def test_parse_css():
     example_css = 'text-decoration: underline; color: red;'
-    assert parse_css(example_css) == '\x19u\x19196}'
+    assert parse_css(example_css) == ('\x19u\x19196}', '')
 
     example_css = 'text-decoration: underline coucou color: red;'
-    assert parse_css(example_css) == ''
+    assert parse_css(example_css) == ('\x19u', '')
+
+    example_css = 'text-decoration: underline strikethrough; color: red;'
+    assert parse_css(example_css) == ('\x19u\x19196}', '~')

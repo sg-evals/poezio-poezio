@@ -261,9 +261,13 @@ def _parse_css_color(name: str) -> int:
     return -1
 
 
-def _parse_css(css: str) -> str:
-    """Parse a reduced subset of CSS attributes."""
-    shell = ''
+def _parse_css(css: str) -> tuple[str, str]:
+    """Parse a reduced subset of CSS attributes.
+
+    Returns a tuple of (prefix, surround), where prefix is what is going to
+    prefix the inner text, and surround is going to be put at the end
+    (currently only linethrough)."""
+    prefix, surround = [], []
     rules = css.split(';')
     for rule in rules:
         if ':' not in rule:
@@ -276,21 +280,24 @@ def _parse_css(css: str) -> str:
         elif key == 'color':
             color = _parse_css_color(value)
             if color != -1:
-                shell += '\x19%d}' % color
+                prefix.append('\x19%d}' % color)
         elif key == 'font-style':
-            shell += '\x19i'
+            prefix.append('\x19i')
         elif key == 'font-weight':
-            shell += '\x19b'
+            prefix.append('\x19b')
         elif key == 'margin-left':
-            shell += '    '
+            prefix.append('    ')
         elif key == 'text-align':
             pass
         elif key == 'text-decoration':
-            if value == 'underline':
-                shell += '\x19u'
-            elif value == 'blink':
-                shell += '\x19a'
-    return shell
+            for single_value in value.split():
+                if single_value == 'underline':
+                    prefix.append('\x19u')
+                elif single_value == 'blink':
+                    prefix.append('\x19a')
+                elif single_value == 'strikethrough':
+                    surround.append('~')
+    return (''.join(prefix), ''.join(surround))
 
 
 def _trim(string: str) -> str:
@@ -313,6 +320,7 @@ class XHTMLHandler(ContentHandler):
                  tmp_image_dir: Path | None = None) -> None:
         self.builder: List[str] = []
         self.formatting: List[str] = []
+        self.surround: list[str] = []
         self.attrs: List[Dict[str, str]] = []
         self.list_state: List[Union[str, int]] = []
         self.cids: Dict[str, Optional[str]] = {}
@@ -330,13 +338,16 @@ class XHTMLHandler(ContentHandler):
                            ''.join(self.builder).strip())
         return re.sub(poezio_format_trim, '\x19o', sanitized)
 
-    def append_formatting(self, formatting: str) -> None:
+    def append_formatting(self, formatting: str, surround: str = '') -> None:
         self.formatting.append(formatting)
+        self.builder.append(surround)
         self.builder.append(formatting)
+        self.surround.append(surround)
 
     def pop_formatting(self) -> None:
         self.formatting.pop()
-        self.builder.append('\x19o' + ''.join(self.formatting))
+        surround = self.surround.pop()
+        self.builder.append('\x19o' + surround + ''.join(self.formatting))
 
     def characters(self, characters: str) -> None:
         self.builder.append(characters if self.is_pre else _trim(characters))
@@ -354,8 +365,8 @@ class XHTMLHandler(ContentHandler):
         self.attrs.append(cleaned_attrs)
 
         if 'style' in cleaned_attrs and self.enable_css_parsing:
-            style = _parse_css(cleaned_attrs['style'])
-            self.append_formatting(style)
+            prefix, surround = _parse_css(cleaned_attrs['style'])
+            self.append_formatting(prefix, surround=surround)
 
         attr_name = name[1]
         if attr_name == 'a':

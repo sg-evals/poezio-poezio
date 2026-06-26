@@ -349,8 +349,8 @@ class XHTMLHandler(ContentHandler):
         surround = self.surround.pop()
         self.builder.append('\x19o' + surround + ''.join(self.formatting))
 
-    def characters(self, characters: str) -> None:
-        self.builder.append(characters if self.is_pre else _trim(characters))
+    def characters(self, content: str) -> None:
+        self.builder.append(content if self.is_pre else _trim(content))
 
     def startElementNS(self, name: tuple[str | None, str],
                        qname: str | None, attrs: AttributesNSImpl) -> None:

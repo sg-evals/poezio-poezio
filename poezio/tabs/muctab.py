@@ -541,7 +541,7 @@ class MucTab(ChatTab):
                 f' is requesting an elevation to the {values["muc#role"]} role'
                 f' in room {self.jid}.'
                 f'\nUse "/role {values["muc#roomnick"]} {values["muc#role"]}"'
-                'to grant their request.'
+                ' to grant their request.'
             )
             self.information(message, 'Info')
         else:

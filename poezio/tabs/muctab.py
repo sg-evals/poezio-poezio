@@ -538,7 +538,8 @@ class MucTab(ChatTab):
         if 'http://jabber.org/protocol/muc#request' in values['FORM_TYPE']:
             message = (
                 f'Voice request: user {values["muc#roomnick"]} ({values["muc#jid"]})'
-                f' is requesting an elevation to the {values["muc#role"]} role.'
+                f' is requesting an elevation to the {values["muc#role"]} role'
+                f' in room {self.jid}.'
                 f'\nUse "/role {values["muc#roomnick"]} {values["muc#role"]}"'
                 'to grant their request.'
             )

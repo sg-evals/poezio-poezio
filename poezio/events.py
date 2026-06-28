@@ -10,7 +10,6 @@ http://poezio.eu/doc/en/plugins.html#_poezio_events
 """
 import logging
 
-from collections import OrderedDict
 from inspect import iscoroutinefunction
 from typing import Callable, List, Any
 
@@ -52,9 +51,9 @@ class EventHandler:
             'ignored_private',
             'tab_change',
         ]
-        self.events: dict[str, OrderedDict[int, List[Callable[..., Any]]]] = {}
+        self.events: dict[str, dict[int, List[Callable[..., Any]]]] = {}
         for event in events:
-            self.events[event] = OrderedDict()
+            self.events[event] = {}
 
     def add_event_handler(self, name: str, callback: Callable[..., Any],
                           priority: int = 50) -> bool:
@@ -86,7 +85,8 @@ class EventHandler:
         callbacks = self.events.get(name, None)
         if callbacks is None:
             return
-        for priority in callbacks.values():
+        priorities = sorted(callbacks.items(), reverse=True)
+        for _, priority in priorities:
             for callback in priority:
                 if iscoroutinefunction(callback):
                     await callback(*args, **kwargs)
@@ -100,7 +100,8 @@ class EventHandler:
         callbacks = self.events.get(name, None)
         if callbacks is None:
             return
-        for priority in callbacks.values():
+        priorities = sorted(callbacks.items(), reverse=True)
+        for _, priority in priorities:
             for callback in priority:
                 if not iscoroutinefunction(callback):
                     callback(*args, **kwargs)

@@ -44,7 +44,7 @@ class Plugin(BasePlugin):
         if the_input.get_argument_position() != 1:
             return None
 
-        all_messages = self.api.get_conversation_messages()[:-100:-1]
+        all_messages = self.api.get_conversation_messages()[::-1]
         filtered_messages = filter(
             lambda m: isinstance(m, Message) and m.nickname and m.stanza_id,
             all_messages,

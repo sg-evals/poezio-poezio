@@ -916,15 +916,17 @@ class RosterInfoTab(DefaultHelpTab):
         """
         Show or hide offline contacts
         """
-        option = 'roster_show_offline'
-        value = config.getbool(option)
-        success = config.silent_set(option, str(not value))
-        roster.modified()
-        if not success:
+        try:
+            value = config.poezio.roster_show_offline
+            config.poezio.set_option('roster_show_offline', not value)
+        except ValueError:
             self.information(
                 'Unable to write in the config file',
                 'Error',
             )
+            return False
+        else:
+            roster.modified()
         return True
 
     def on_lose_focus(self) -> None:

@@ -2039,7 +2039,7 @@ def replace_key_with_bound(key: str) -> str:
     Replace an inputted key with the one defined as its replacement
     in the config
     """
-    return config.get(key, default=key, section='bindings') or key
+    return config.bindings.get_value(key) or key
 
 
 def replace_line_breaks(key: str) -> str:

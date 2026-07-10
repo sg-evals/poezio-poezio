@@ -1011,7 +1011,7 @@ class MucTab(ChatTab):
             user.change_nick(new_nick)
         else:
             user.change_nick(new_nick)
-            color = config.getstr(new_nick, section='muc_colors') or None
+            color = config.muc_colors.get_value(new_nick)
             user.change_color(color)
         self.users.remove(user)
         bisect.insort_left(self.users, user)
@@ -1460,13 +1460,13 @@ class MucTab(ChatTab):
         Also, look at the colors of its possible aliases if nick_color_aliases
         is set.
         """
-        color = config.getstr(nick, section='muc_colors')
+        color = config.muc_colors.get_value(nick)
         if color != '':
             return color
         nick_color_aliases = config.poezio.by_tabname(self.jid).nick_color_aliases
         if nick_color_aliases:
             nick_alias = re.sub('^_*(.*?)_*$', '\\1', nick)
-            color = config.getstr(nick_alias, section='muc_colors')
+            color = config.muc_colors.get_value(nick_alias)
         return color
 
     def reset_lag(self) -> None:
@@ -1771,7 +1771,7 @@ class MucTab(ChatTab):
         /close [msg]
         """
         self.leave_room(msg)
-        if config.getbool('synchronise_open_rooms'):
+        if config.poezio.synchronise_open_rooms:
             if self.jid in self.core.bookmarks:
                 bookmark = self.core.bookmarks[self.jid]
                 if bookmark:

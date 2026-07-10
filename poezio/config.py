@@ -16,9 +16,9 @@ import os
 import sys
 
 from configparser import RawConfigParser, NoOptionError, NoSectionError, SectionProxy
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Dict, List, Optional, Union, cast, Any, TypedDict, TypeVar, Generic, final
+from typing import Dict, List, Optional, Union, cast, Any, TypedDict, TypeVar, Generic, final, Type
 
 from poezio import xdg
 from slixmpp import JID, InvalidJID
@@ -42,6 +42,12 @@ class ConfigSection(Generic[T]):
     TODO: move _tab_configs to the more specific PoezioConfig?
     """
     _tab_configs: dict[str, T] = field(init=False)
+    # Filename: path to the config file, which will be used in i/o operations
+    _file_name: Path | None
+    # Name of the section: mandatory
+    _section_name: str
+    # Optional parent config
+    _parent: T | None = None
 
     def __post_init__(self):
         self._tab_configs = {}
@@ -68,11 +74,20 @@ class ConfigSection(Generic[T]):
     def add_tab_config(self: T, tabname: str, section: T) -> None:
         """Add a tab-specific config to the internal list"""
         self._tab_configs[tabname] = section
+        section._parent = self
 
 
 @final
 @dataclass(slots=True)
 class VariableConfigSection(ConfigSection):
+    """
+    Describes a variable config section.
+
+    This config section can only contain string values, and the schema
+    is not fixed, so any key can be set.
+
+    It has therefore a specific interface to manipulate values.
+    """
     items: dict[str, str] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -89,8 +104,10 @@ class VariableConfigSection(ConfigSection):
     def get_value(self, option: str) -> str | None:
         return self.items.get(option)
 
-    def set_value(self, option: str, value: str) -> None:
+    def set_value(self, option: str, value: str, write: bool = True) -> None:
         self.items[option] = value
+        if write:
+            write_in_file(self._file_name, self._section_name, option, value)
 
     def del_value(self, option: str) -> None:
         self.items.pop(option, None)
@@ -115,6 +132,18 @@ class FixedConfigSection(ConfigSection):
             (name, str(getattr(self, name)))
             for name in self._overridden
         ]
+
+    @classmethod
+    def init_from_parent(cls: Type[T], parent: T, section_name: str) -> T:
+        # We need replace() and not asdict() because the objects have cycles
+        # and asdict() goes depth-first before providing anything to the
+        # dict_factory that can be provided.
+        instance = replace(
+            parent,
+            _section_name=section_name,
+            _parent=parent,
+        )
+        return instance
 
     def from_section(self, section: SectionProxy) -> list[str]:
         """
@@ -147,29 +176,51 @@ class FixedConfigSection(ConfigSection):
         self._overridden = overridden
         return errors
 
-    def set_option(self, option: str, value: Any) -> None:
+    def set_value(self, option: str, value: Any, write: bool = True) -> None:
         try:
             current_value = getattr(self, option)
         except AttributeError:
-            print('unkn')
-            return
-        if type(value) is not type(current_value):
-            print('wrong type')
-            return
+            raise ValueError(f'Config option {option} does not exist.')
+        # Special case for boolean toggle
+        if value == 'toggle' and isinstance(current_value, bool):
+            value = not current_value
+        elif type(value) is not type(current_value):
+            raise ValueError(f'Config option {option} does not have this type')
         setattr(self, option, value)
+        if write:
+            match current_value:
+                case float():
+                    converted = str(value)
+                case int():
+                    # int() catches booleans too, and we want those lowercased
+                    converted = str(value).lower()
+                case str():
+                    converted = value
+                case tuple():
+                    converted = ':'.join(value)
+            write_in_file(self._file_name, self._section_name, option, converted)
         self._overridden.add(option)
 
         for config in self._tab_configs.values():
             if config.is_overridden(option):
                 continue
-            setattr(config, option, value)
+            config.set_value(option, value, write=False)
 
-    def reset_value(self, option: str) -> None:
-        bare_obj = self.__class__()
-        val = getattr(bare_obj, option)
+    def reset_value(self, option: str, write: bool = True) -> None:
+        val = None
+        if self._parent:
+            try:
+                val = getattr(self._parent, option)
+            except AttributeError:
+                pass
+        if val is None:
+            bare_obj = self.__class__(_section_name=self._section_name)
+            val = getattr(bare_obj, option)
         setattr(self, option, val)
         if option in self._overridden:
             self._overridden.remove(option)
+        if write:
+            remove_in_file(self._file_name, self._section_name, option)
         for config in self._tab_configs.values():
             if config.is_overridden(option):
                 continue
@@ -179,6 +230,7 @@ class FixedConfigSection(ConfigSection):
 @dataclass(slots=True)
 class VarSection(FixedConfigSection):
     """Config section for the variable parts"""
+    _section_name: str = 'var'
 
     def __post_init__(self):
         super().__post_init__()
@@ -190,6 +242,7 @@ class VarSection(FixedConfigSection):
 @dataclass(slots=True)
 class PoezioSection(FixedConfigSection):
     """Main poezio config section"""
+    _section_name: str = 'Poezio'
 
     def __post_init__(self):
         super().__post_init__()
@@ -483,12 +536,19 @@ class Config2:
     official_sections = ('Poezio', 'var', 'bindings', 'muc_colors')
 
     def __init__(self, file_name: Path | None = None) -> None:
-        self.poezio = PoezioSection()
-        self.var = VarSection()
-        self.bindings = VariableConfigSection()
-        self.muc_colors = VariableConfigSection()
         if file_name:
-            self._file_name = file_name.resolve()
+            self._file_name = Path(file_name.resolve())
+        self.poezio = PoezioSection(_file_name=self._file_name)
+        self.var = VarSection(_file_name=self._file_name)
+        self.bindings = VariableConfigSection(
+            _file_name=self._file_name,
+            _section_name='bindings',
+        )
+        self.muc_colors = VariableConfigSection(
+            _file_name=self._file_name,
+            _section_name='muc_colors',
+        )
+        if file_name:
             self.load()
 
     def load(self, file_name: Path | None = None):
@@ -506,15 +566,13 @@ class Config2:
             ):
                 if cfg.has_section(section):
                     errors.extend(obj.from_section(cfg[section]))
-            # Duplicate the config for each tab
-            config_dict = asdict(self.poezio)
-            # Remove non-relevant fields
-            config_dict.pop('_tab_configs', None)
-            config_dict.pop('_overridden', None)
             for section in cfg.sections():
                 if section in self.official_sections:
                     continue
-                section_conf = PoezioTabSection(**config_dict)
+                section_conf = PoezioTabSection.init_from_parent(
+                    parent=self.poezio,
+                    section_name=section,
+                )
                 section_conf.from_section(cfg[section])
                 self.poezio.add_tab_config(section, section_conf)
 
